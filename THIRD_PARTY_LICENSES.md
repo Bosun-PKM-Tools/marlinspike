@@ -1,5 +1,5 @@
 # Third-Party Licenses & Provenance Notice
-> **Repository: sws-multitool**
+> **Repository: see-what-sticks**
 
 This repository is developed in accordance with the strict ethical, legal, and licensing standards of the **STAX Solopreneur Command Center**.
 
