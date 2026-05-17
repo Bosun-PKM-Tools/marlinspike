@@ -100,6 +100,8 @@ git push -u origin main
 - Web-clipper artifacts (style attributes, inline CSS) pass through `markdownify`'s defaults — usually fine, occasionally noisy. Open `enex2obsidian.py` and tweak the `ENMLConverter` if you hit specific patterns you want cleaned up.
 - Reminders, business-card OCR text, and presentation mode metadata are not surfaced. Add them to `_frontmatter()` if you need them.
 
-## License
+## License & Ethical Standards
 
-No license file included by default. Add one (MIT, Apache-2.0, etc.) to suit your needs before publishing.
+This repository is licensed under the terms of the **MIT License**.
+
+All package dependencies, licensing audits, clean-room originality verifications, and synthetic test fixture provenance are fully documented under [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) to maintain absolute legal, ethical, and open-source cleanliness.
