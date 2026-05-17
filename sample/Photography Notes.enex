@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">
+<en-export export-date="20251215T120000Z" application="Evernote" version="10.0">
+
+<note>
+<title>Rocket Launch Photography Notes</title>
+<content><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd">
+<en-note>
+<h1>Long Lens Setup for SpaceX</h1>
+<div>Quick reference for shooting from the press site at <b>LC-39A</b>.</div>
+<h2>Gear checklist</h2>
+<div><en-todo checked="true"/>600mm f/4 lens</div>
+<div><en-todo checked="true"/>Sturdy tripod + gimbal head</div>
+<div><en-todo checked="false"/>Sound-triggered remote</div>
+<div><en-todo checked="false"/>Spare batteries (cold weather drains fast)</div>
+<h2>Recommended settings</h2>
+<table>
+<tr><th>Phase</th><th>Shutter</th><th>Aperture</th><th>ISO</th></tr>
+<tr><td>Pre-launch</td><td>1/250</td><td>f/8</td><td>200</td></tr>
+<tr><td>Ignition</td><td>1/2000</td><td>f/5.6</td><td>400</td></tr>
+<tr><td>Streak shot</td><td>30s (bulb)</td><td>f/11</td><td>100</td></tr>
+</table>
+<h2>Sample frame</h2>
+<en-media hash="ee76702403cd15dbc71587365494cbe5" type="image/png"/>
+<h2>Related</h2>
+<div>See also: <a href="evernote:///view/123/s1/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/">Press Site Logistics</a></div>
+<h2>Quick exposure formula</h2>
+<en-codeblock>EV = log2(N^2 / t)
+# N = aperture, t = shutter seconds
+# Add 1 EV per ISO doubling above 100</en-codeblock>
+</en-note>]]></content>
+<created>20240310T143000Z</created>
+<updated>20241101T091500Z</updated>
+<tag>photography</tag>
+<tag>rocket launches</tag>
+<tag>reference</tag>
+<note-attributes>
+<source-url>https://example.com/spacex-press</source-url>
+<author>Alan</author>
+</note-attributes>
+<guid>11111111-2222-3333-4444-555555555555</guid>
+<resource>
+<data encoding="base64">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC</data>
+<mime>image/png</mime>
+<resource-attributes>
+<file-name>sample-frame.png</file-name>
+</resource-attributes>
+</resource>
+</note>
+
+<note>
+<title>Press Site Logistics</title>
+<content><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd">
+<en-note>
+<h1>Cape Canaveral Press Site</h1>
+<div>Logistics notes for credentialed media access.</div>
+<h2>Day-of timing</h2>
+<ul>
+<li>Arrive at gate <b>4 hours</b> before T-0</li>
+<li>Bus to remote camera site: T-3:00</li>
+<li>Return for launch viewing: T-0:30</li>
+</ul>
+<h2>Approved badge holders only</h2>
+<div><en-todo checked="false"/>Confirm credentials emailed by NASA PAO</div>
+<div><en-todo checked="false"/>Print backup copy</div>
+<h2>Reference doc</h2>
+<en-media hash="49e42ba0d2089b103c76ad68fb47ad19" type="application/pdf"/>
+<div>Back to <a href="evernote:///view/123/s1/11111111-2222-3333-4444-555555555555/11111111-2222-3333-4444-555555555555/">Rocket Launch Photography Notes</a>.</div>
+</en-note>]]></content>
+<created>20240315T100000Z</created>
+<updated>20241105T143000Z</updated>
+<tag>photography</tag>
+<tag>logistics</tag>
+<note-attributes>
+<author>Alan</author>
+</note-attributes>
+<guid>aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee</guid>
+<resource>
+<data encoding="base64">JVBERi0xLjQKJWZha2UtcGRmLWZvci1kZW1vCjEgMCBvYmo8PC9UeXBlL0NhdGFsb2c+PmVuZG9iagp0cmFpbGVyPDw+PgolJUVPRgo=</data>
+<mime>application/pdf</mime>
+<resource-attributes>
+<file-name>nasa-press-site-map.pdf</file-name>
+</resource-attributes>
+</resource>
+</note>
+
+<note>
+<title>Quick idea: interview series intro</title>
+<content><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd">
+<en-note>
+<div>Pitch angle for the blog: <i>"What does it actually take to capture humanity's loudest, brightest moments?"</i></div>
+<div>Start local — Houston rodeo, regional motorsport — then scale to SpaceX, ULA, Rocket Lab launch photogs.</div>
+</en-note>]]></content>
+<created>20250220T080000Z</created>
+<updated>20250220T080000Z</updated>
+<tag>ideas</tag>
+<tag>blog</tag>
+</note>
+
+</en-export>
