@@ -33,9 +33,9 @@ web/
 ## 2. CLI & Backend Boundaries: Offline-First Constraints
 
 To comply with the **STAX Soul** (zero monthly subscription costs, offline security, clean local storage):
-*   **Static Fixture Generation**: The frontend does not write directly to server databases. Instead, the SWS CLI acts as the secure compiler, exporting clean canonical databases to `stax/data/canonical_notes.json`.
-*   **Static Asset Middleware**: Large images or XML vectors are served as local files via relative URLs (`/attachments/notes/<note-id>/`) resolving directly against the static Obsidian Vault cache.
-*   **WebSocket Hot Reload**: In production, the React client listens to local port `8080` (WebSocket) and swaps note lists dynamically whenever the background sync daemon or importer updates the dataset on disk.
+*   **Static Fixture Generation**: The frontend does not write directly to server databases. Instead, the SWS CLI acts as the secure compiler, exporting clean canonical databases to local paths (`./data/canonical_notes.json`).
+*   **Static Asset Middleware**: Large images or XML vectors are served as local files via relative URLs resolving directly against local attachments caches.
+*   **Daemon Orchestration**: The background sync daemon (`sync_daemon.py`) runs independently. The React client can eventually listen via WebSocket to swap note lists dynamically when the daemon updates local files.
 
 ---
 

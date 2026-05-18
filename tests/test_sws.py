@@ -322,7 +322,7 @@ class TestPKMMultitool(unittest.TestCase):
 <en-export>
   <note>
     <title>Edge Case Note</title>
-    <content><![CDATA[<en-note>Standard note body</en-note>]]></content>
+    <content><![CDATA[<en-note>Standard note body<span style="font-weight: bold;">  </span><div class="test"></div></en-note>]]></content>
     <guid>guid-edge-case</guid>
     <created></created>
     <updated/>

@@ -11,11 +11,10 @@ class IdGenerator:
     """
     def __init__(self, data_dir: Path = None):
         if data_dir is None:
-            # Default fallback to stax/data directory
-            # SWS src is at stax/projects/see-what-sticks/src/sws
-            # stax/data is at ../../../data relative to src
-            src_dir = Path(__file__).resolve().parent.parent.parent
-            data_dir = src_dir.parent.parent / "data"
+            if Path("stax").exists():
+                data_dir = Path("stax/data")
+            else:
+                data_dir = Path("data")
             
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)

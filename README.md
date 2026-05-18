@@ -1,107 +1,65 @@
-# enex2obsidian
+# STAX PKM Multitool
 
-Convert Evernote `.enex` exports into a clean Obsidian vault, with sensible defaults and a single `CONFIG` block at the top of the script for customization.
+**A precision, offline-first data liberation engine and solopreneur dashboard.**
 
-## What it handles
+The STAX PKM Multitool extracts raw data from closed platforms (like Evernote), maps it through a high-fidelity canonical model, and outputs it to clean Markdown structures or structured databases. It features a robust Python CLI, a premium React/Vite local dashboard, and a background sync daemon.
 
-- **ENML → Markdown** via `markdownify`, with subclassed converters for Evernote-specific tags (`<en-todo>`, `<en-media>`, `<en-codeblock>`, `<en-crypt>`).
-- **Tags** preserved in YAML frontmatter (or inline `#tags` if you prefer).
-- **Attachments** referenced by Evernote's MD5 hash mechanism, written to a centralized `attachments/` folder and deduped by content hash across notes.
-- **Internal `evernote:///` note links** resolved to `[[wikilinks]]` when the target note is in the same export batch.
-- **Tables, checkboxes, and code blocks** convert faithfully.
-- **Filename sanitization** — invalid characters stripped, length capped, collisions get numbered suffixes within each folder.
-- **Encrypted blocks** become a flagged Obsidian callout rather than silently dropping.
+## Architecture
 
-## Installation
+*   **`src/sws/`**: The core Python package handling parsing, canonical modeling, sequential IDs, and translations.
+*   **`web/`**: A Vite + React + Vanilla CSS glassmorphic frontend shell for triaging and reviewing notes.
+*   **`tests/`**: A hardened `unittest` suite covering edge cases and sync payload translations.
+*   **`docs/`**: Comprehensive specifications and architectural plans.
+
+*Note: The Python package retains the `sws` (See-What-Sticks) namespace for historical continuity and internal monorepo compatibility.*
+
+## Standalone Setup & Execution
+
+You can clone and run this repository entirely independently of the STAX command center monorepo.
+
+### 1. Python Environment Setup
 
 ```bash
+# Install requirements
 pip install -r requirements.txt
 ```
 
-## Usage
+### 2. Running the CLI & Tests
+
+The CLI commands (`migrate`, `triage`) can be executed locally. To run the tests, ensure `src` is in your PYTHONPATH:
+
+```powershell
+# Run the test suite
+$env:PYTHONPATH="src"; python -m unittest tests/test_sws.py
+
+# Run the CLI
+python src/sws/cli.py --help
+```
+
+### 3. Running the React Dashboard
+
+The frontend is a lightweight SPA built with Vite.
 
 ```bash
-python enex2obsidian.py "MyNotebook.enex" "AnotherNotebook.enex" -o my-vault
+cd web
+npm install
+npm run dev
 ```
 
-Each `.enex` file becomes one folder in the output vault. Attachments share a single `attachments/` folder at the vault root.
+### 4. Running the Sync Daemon
 
-## Customization
-
-Edit the `CONFIG` dict at the top of `enex2obsidian.py`:
-
-| Key | Effect |
-| --- | --- |
-| `notebook_as_folder` | `True` makes each `.enex` a folder; `False` produces a flat vault |
-| `attachments_dir` | Folder name for binaries (relative to vault root) |
-| `dedupe_attachments_by_hash` | Identical files share one copy across notes |
-| `frontmatter_fields` | Which metadata fields to emit (created, updated, source, author, notebook, tags, evernote_guid) |
-| `tags_in_frontmatter` | `False` switches to inline `#tags` at top of note |
-| `date_format` | strftime pattern for created/updated |
-| `resolve_internal_links` | Convert in-export `evernote:///` URLs to `[[wikilinks]]` |
-| `image_embed_style` | `"wikilink"` (Obsidian-native, `![[file.png]]`) or `"markdown"` |
-| `code_block_lang` | Default fence language for `<en-codeblock>`; empty string for none |
-| `max_filename_length` | Cap on sanitized title length |
-| `filename_invalid_chars` | Regex for characters stripped from filenames |
-| `fallback_title` | Used when a note has no title |
-
-## Sample run
-
-The repo includes a synthetic export at `sample/Photography Notes.enex` and its conversion result at `sample-output/`. The sample exercises:
-
-- Two notes that link to each other (round-trip wikilink resolution)
-- Mixed checked/unchecked todos
-- A 4-column table
-- An image embed and a PDF attachment
-- A code block
-- Multiple tags including one with a space (`rocket launches` → `rocket-launches`)
-- A third short note with no attachments to confirm the simple case still works
-
-Regenerate it with:
+The sync daemon translates canonical data into Plane REST payloads. In standalone mode, it defaults to a safe dry-run logging mode using local paths:
 
 ```bash
-python make_sample.py
-python enex2obsidian.py "sample/Photography Notes.enex" -o sample-output
+python src/sws/sync_daemon.py --dry-run
 ```
 
-## Repository layout
+Logs will be written to `logs/plane_sync_dry_run.log`.
 
-```
-enex2obsidian/
-├── enex2obsidian.py        # the converter (CLI + library)
-├── make_sample.py          # generates a synthetic .enex for testing
-├── requirements.txt
-├── README.md
-├── .gitignore
-├── sample/
-│   └── Photography Notes.enex
-├── sample-output/          # what the converter produces from the sample
-│   ├── attachments/
-│   └── Photography Notes/
-└── docs/
-    ├── TRANSCRIPT.md       # conversation that produced this project
-    └── BUILD_LOG.md        # commands run and their outputs
-```
+## Legacy Scripts
 
-## Pushing to a remote
+Early prototype conversion scripts (like `enex2obsidian.py`) have been preserved in the root directory for historical reference but are not part of the active, modular `sws` package ecosystem.
 
-The repo is initialized with an initial commit. To push to GitHub (or any remote):
+## Governance & Identity
 
-```bash
-cd enex2obsidian
-git remote add origin git@github.com:YOUR_USERNAME/enex2obsidian.git
-git branch -M main
-git push -u origin main
-```
-
-## Known limitations
-
-- Handwritten-note ink data (Evernote Penultimate / Skitch ink layers) is not interpreted; the rendered image, if present in the resource list, is preserved.
-- Web-clipper artifacts (style attributes, inline CSS) pass through `markdownify`'s defaults — usually fine, occasionally noisy. Open `enex2obsidian.py` and tweak the `ENMLConverter` if you hit specific patterns you want cleaned up.
-- Reminders, business-card OCR text, and presentation mode metadata are not surfaced. Add them to `_frontmatter()` if you need them.
-
-## License & Ethical Standards
-
-This repository is licensed under the terms of the **MIT License**.
-
-All package dependencies, licensing audits, clean-room originality verifications, and synthetic test fixture provenance are fully documented under [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) to maintain absolute legal, ethical, and open-source cleanliness.
+Please see `docs/IDENTITY.md` and `docs/GOVERNANCE.md` for information regarding naming conventions and how this standalone repository interacts with the broader STAX ecosystem.

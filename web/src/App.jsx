@@ -264,6 +264,28 @@ export default function App() {
 
         {/* Notes Grid Feed */}
         <main className="notes-feed">
+          {/* Aggregate Dashboard Banner */}
+          <div className="aggregate-dashboard" style={{marginBottom: '2rem', padding: '1.5rem', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '12px', border: 'var(--glass-border)', display: 'flex', gap: '2rem'}}>
+            <div className="stat-card">
+              <span style={{fontSize: '0.8rem', color: 'var(--text-secondary)'}}>Total Imported</span>
+              <div style={{fontSize: '2rem', fontWeight: '700', color: 'var(--text-primary)'}}>{filteredNotes.length}</div>
+            </div>
+            <div className="stat-card">
+              <span style={{fontSize: '0.8rem', color: 'var(--text-secondary)'}}>Awaiting Triage</span>
+              <div style={{fontSize: '2rem', fontWeight: '700', color: 'var(--neon-purple)'}}>{filteredNotes.filter(n => n.personal_excitement === null).length}</div>
+            </div>
+            <div className="stat-card">
+              <span style={{fontSize: '0.8rem', color: 'var(--text-secondary)'}}>Hot Opportunities</span>
+              <div style={{fontSize: '2rem', fontWeight: '700', color: 'var(--neon-cyan)'}}>{filteredNotes.filter(n => isHotIdea(n)).length}</div>
+            </div>
+            <div className="stat-card">
+              <span style={{fontSize: '0.8rem', color: 'var(--text-secondary)'}}>Avg Fidelity Score</span>
+              <div style={{fontSize: '2rem', fontWeight: '700', color: 'var(--neon-green)'}}>
+                {filteredNotes.length > 0 ? Math.round(filteredNotes.reduce((acc, n) => acc + (n.fidelity?.score || 0), 0) / filteredNotes.length) : 0}%
+              </div>
+            </div>
+          </div>
+
           <div className="notes-grid">
             {filteredNotes.map(note => {
               const isHot = isHotIdea(note);
@@ -287,6 +309,7 @@ export default function App() {
                   
                   <div className="card-footer">
                     <span>{note.lane}</span>
+                    {note.fidelity?.assets < 100 && <span style={{fontSize: '0.7rem', color: 'var(--neon-cyan)'}}>🖼️ Compressed Assets</span>}
                     {logicMode ? (
                       <span className="score-badge logic">
                         Score: {score > 0 ? `${score} (Ex:${note.personal_excitement} + Pr:${note.potential_profit})` : 'UNASSAYED'}
@@ -316,6 +339,22 @@ export default function App() {
             <p style={{fontSize: '0.95rem', color: 'var(--text-secondary)', lineHeight: '1.5'}}>
               {selectedNote.blurb}
             </p>
+            
+            {/* Asset handling visibility */}
+            {selectedNote.fidelity?.assets < 100 && (
+               <div style={{fontSize: '0.8rem', padding: '0.5rem', background: 'rgba(0, 255, 255, 0.05)', borderRadius: '6px', marginBottom: '1rem', color: 'var(--text-secondary)'}}>
+                 <strong style={{color: 'var(--neon-cyan)'}}>🖼️ Asset Handling:</strong> Large images or complex SVGs were detected and successfully downscaled or cleaned to maintain local vault performance.
+               </div>
+            )}
+            
+            {/* Explainability Feature */}
+            {logicMode && getNoteScore(selectedNote) > 0 && (
+               <div style={{fontSize: '0.85rem', padding: '0.8rem', background: 'rgba(255, 255, 255, 0.02)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '6px', marginBottom: '1rem'}}>
+                 <strong style={{color: 'var(--text-primary)'}}>🧠 Why this score?</strong><br/>
+                 This idea scored <strong>{getNoteScore(selectedNote)}</strong> because it has a Personal Excitement of <em>{selectedNote.personal_excitement}</em> and Potential Profit of <em>{selectedNote.potential_profit}</em>. 
+                 {isHotIdea(selectedNote) ? " This crosses the 'Hot' threshold (>=16), signaling immediate viability." : " It is below the 'Hot' threshold, meaning it remains safely parked in the backlog."}
+               </div>
+            )}
 
             {/* Fidelity Breakdown Meter */}
             <div className="fidelity-card">

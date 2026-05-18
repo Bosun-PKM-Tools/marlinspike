@@ -100,6 +100,10 @@ def parse_evernote_enex(enex_path: Path) -> tuple[List[CanonicalNote], List[str]
         if raw_content.strip().startswith("<en-note>"):
             raw_content = raw_content.replace("<en-note>", "").replace("</en-note>", "")
             
+        # EDGE CASE: Strip out empty span/div tags left by Evernote Web Clipper
+        # E.g. <span style="font-weight: bold;"> </span>
+        raw_content = re.sub(r'<(span|div)[^>]*>\s*</\1>', '', raw_content, flags=re.IGNORECASE)
+            
         guid_el = note_el.find("guid")
         guid = guid_el.text if guid_el is not None and guid_el.text else hashlib.md5(title.encode()).hexdigest()
         

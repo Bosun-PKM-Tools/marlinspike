@@ -100,7 +100,13 @@ class PlaneSyncDaemon:
             self.log(f"⚙️ Translated canonical note to Plane payload for project '{payload['project_key']}' with '{payload['priority']}' priority.")
 
             if self.dry_run:
-                self.log(f"🛡️ [DRY RUN] Writing mock Plane sync API post payload:")
+                self.log(f"🛡️ [DRY RUN] Execution Plan for Note {note.id}:")
+                self.log(f"   ► Mapping Lane '{note.lane}' -> Plane Project '{payload['project_key']}'")
+                score = (note.personal_excitement or 0) + (note.potential_profit or 0)
+                self.log(f"   ► Mapping Score {score}/20 -> Priority '{payload['priority']}'")
+                self.log(f"   ► Applying Labels -> {payload['labels']}")
+                self.log(f"   ► Injecting Source Telemetry into Markdown Body")
+                self.log(f"🛡️ [DRY RUN] Compiled Plane API REST Payload:")
                 self.log(json.dumps(payload, indent=2))
                 self.log(f"🟢 [DRY RUN] Note {note.id} successfully processed and marked SYNCED locally!")
                 return True
@@ -158,7 +164,8 @@ class PlaneSyncDaemon:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="STAX Plane Sync background daemon prototype")
     parser.add_argument("--dry-run", action="store_true", default=True, help="Run in mock logging-only dry run mode")
-    parser.add_argument("--queue", type=str, default="stax/data/plane_sync_queue.json", help="Path to JSON sync queue file")
+    default_queue = "stax/data/plane_sync_queue.json" if Path("stax").exists() else "data/plane_sync_queue.json"
+    parser.add_argument("--queue", type=str, default=default_queue, help="Path to JSON sync queue file")
     
     args = parser.parse_args()
     
