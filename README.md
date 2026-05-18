@@ -1,8 +1,8 @@
-# STAX PKM Multitool
+# PKM Multitool
 
 **A precision, offline-first data liberation engine and solopreneur dashboard.**
 
-The STAX PKM Multitool extracts raw data from closed platforms (like Evernote), maps it through a high-fidelity canonical model, and outputs it to clean Markdown structures or structured databases. It features a robust Python CLI, a premium React/Vite local dashboard, and a background sync daemon.
+The PKM Multitool extracts raw data from closed platforms (like Evernote), maps it through a high-fidelity canonical model, and outputs it to clean Markdown structures or structured databases. It features a robust Python CLI, a premium React/Vite local dashboard, and a background sync daemon.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ The STAX PKM Multitool extracts raw data from closed platforms (like Evernote), 
 
 ## Standalone Setup & Execution
 
-You can clone and run this repository entirely independently of the STAX command center monorepo.
+You can clone and run this repository entirely independently.
 
 ### 1. Python Environment Setup
 

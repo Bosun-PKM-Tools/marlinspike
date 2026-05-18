@@ -17,10 +17,7 @@ class PlaneSyncDaemon:
         if log_file:
             self.log_file = log_file
         else:
-            if Path("stax").exists():
-                self.log_file = Path("stax/logs/plane_sync_dry_run.log")
-            else:
-                self.log_file = Path("logs/plane_sync_dry_run.log")
+            self.log_file = Path("logs/plane_sync_dry_run.log")
         
         # Ensure log directories exist
         if self.dry_run:
@@ -162,9 +159,9 @@ class PlaneSyncDaemon:
             time.sleep(interval)
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="STAX Plane Sync background daemon prototype")
+    parser = argparse.ArgumentParser(description="PKM Plane Sync background daemon prototype")
     parser.add_argument("--dry-run", action="store_true", default=True, help="Run in mock logging-only dry run mode")
-    default_queue = "stax/data/plane_sync_queue.json" if Path("stax").exists() else "data/plane_sync_queue.json"
+    default_queue = "data/plane_sync_queue.json"
     parser.add_argument("--queue", type=str, default=default_queue, help="Path to JSON sync queue file")
     
     args = parser.parse_args()

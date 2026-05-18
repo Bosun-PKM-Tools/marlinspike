@@ -209,7 +209,7 @@ export default function App() {
     <div className="app-container">
       {/* Header */}
       <header className="header">
-        <h1>STAX PKM MULTITOOL</h1>
+        <h1>PKM MULTITOOL</h1>
         <button 
           className={`logic-toggle ${logicMode ? 'active' : ''}`}
           onClick={() => setLogicMode(!logicMode)}

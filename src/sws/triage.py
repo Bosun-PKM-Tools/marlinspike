@@ -5,7 +5,7 @@ from sws.canonical.models import CanonicalNote
 def print_triage_header():
     """Prints a beautiful dashboard header to the console."""
     print("\033[95m" + "="*70 + "\033[0m")
-    print("\033[96m" + "          STAX PKM MULTITOOL -- METADATA TRIAGE DASHBOARD v1.0" + "\033[0m")
+    print("\033[96m" + "          PKM MULTITOOL -- METADATA TRIAGE DASHBOARD v1.0" + "\033[0m")
     print("\033[95m" + "="*70 + "\033[0m")
     print("  Help enrich your raw ideas with score metrics. Ctrl+C to abort.")
     print("  Actions: [1-10] = Set | s = Skip (or ENTER) | e = Estimate (5) | u = Unknown | q = Save & Quit")

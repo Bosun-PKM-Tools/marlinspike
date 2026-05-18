@@ -11,10 +11,7 @@ class IdGenerator:
     """
     def __init__(self, data_dir: Path = None):
         if data_dir is None:
-            if Path("stax").exists():
-                data_dir = Path("stax/data")
-            else:
-                data_dir = Path("data")
+            data_dir = Path("data")
             
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)

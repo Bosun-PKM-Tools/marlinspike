@@ -74,7 +74,7 @@ def save_notes_to_json(notes: list[CanonicalNote], path: Path):
         json.dump([n.to_dict() for n in notes], f, indent=2)
 
 def main():
-    parser = argparse.ArgumentParser(description="STAX PKM Multitool CLI")
+    parser = argparse.ArgumentParser(description="PKM Multitool CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
     
     # 1. Import subcommand

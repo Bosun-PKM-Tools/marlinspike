@@ -1,10 +1,9 @@
-# STAX PKM Multitool: Repository Governance
+# PKM Multitool: Repository Governance
 
-## The Orchestration Source of Truth
-The **STAX monorepo** (`/stax`) remains the orchestration source of truth for the Solopreneur Command Center. It manages global automation, overarching master plans, and centralized reporting.
+## Standalone Product Identity
+This repository (`sws-multitool`) is the exclusive home of the **PKM Multitool**. It is a standalone, fully self-sufficient product. 
+It does **not** depend on the STAX monorepo or any external orchestrator to function. 
 
-## The Standalone Repository (`sws-multitool`)
-This repository serves as the dedicated, decoupled product shell for the **STAX PKM Multitool**. It is designed to be fully self-sufficient. 
-- **Code Portability**: Modules should use dynamic path resolvers to work in both environments.
-- **Run Logs**: Executed command logs and historical handoff documentation generated within the context of STAX are mirrored here to ensure product history remains intact for downstream developers.
-- **Product Focus**: Issues, PRs, and features built here must exclusively serve the PKM translation and frontend product goals.
+- **Independence**: The codebase, testing suites, UI, and data models have zero external dependencies on STAX.
+- **Product Focus**: Issues, PRs, and features built here strictly serve the PKM translation and local dashboard frontend goals.
+- **Interoperability**: External systems (like a user's digital brain or the STAX operating system) may consume the data this tool exports, but the tool itself remains completely isolated and agnostic to those consumers.
