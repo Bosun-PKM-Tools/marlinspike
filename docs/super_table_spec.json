@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "See What Sticks Super-Table Specification",
+  "description": "Mapping from Evernote tags/properties, through intermediate Canonical model fields, to final Obsidian GFM formatting.",
+  "mappings": [
+    {
+      "source_evernote_element": "note/title",
+      "canonical_field": "title",
+      "obsidian_markdown_representation": "Heading Level 1 (# Title) or yaml frontmatter title",
+      "required": true,
+      "fallback": "Untitled Note"
+    },
+    {
+      "source_evernote_element": "note/content",
+      "canonical_field": "body",
+      "obsidian_markdown_representation": "GFM standard markdown blocks (paragraphs, lists, etc.)",
+      "required": true,
+      "fallback": ""
+    },
+    {
+      "source_evernote_element": "note/created",
+      "canonical_field": "created_at",
+      "obsidian_markdown_representation": "YAML Frontmatter `created: YYYY-MM-DDTHH:MM:SS`",
+      "required": true,
+      "fallback": "Current Time"
+    },
+    {
+      "source_evernote_element": "note/updated",
+      "canonical_field": "updated_at",
+      "obsidian_markdown_representation": "YAML Frontmatter `updated: YYYY-MM-DDTHH:MM:SS`",
+      "required": false,
+      "fallback": "Null"
+    },
+    {
+      "source_evernote_element": "note-attributes/author",
+      "canonical_field": "properties/author",
+      "obsidian_markdown_representation": "YAML Frontmatter `author: String`",
+      "required": false,
+      "fallback": "Null"
+    },
+    {
+      "source_evernote_element": "note-attributes/source-url",
+      "canonical_field": "properties/source_url",
+      "obsidian_markdown_representation": "YAML Frontmatter `source: URL`",
+      "required": false,
+      "fallback": "Null"
+    },
+    {
+      "source_evernote_element": "note/tag",
+      "canonical_field": "tags",
+      "obsidian_markdown_representation": "YAML Frontmatter `tags: List` or inline `#tag-name`",
+      "required": false,
+      "fallback": "[]"
+    },
+    {
+      "source_evernote_element": "en-todo",
+      "canonical_field": "blocks/list_item",
+      "obsidian_markdown_representation": "- [ ] (unchecked) or - [x] (checked) task item",
+      "required": false,
+      "fallback": "- [ ]"
+    },
+    {
+      "source_evernote_element": "en-media",
+      "canonical_field": "attachments",
+      "obsidian_markdown_representation": "![[filename.png]] (images) or [[filename.pdf]] (binaries)",
+      "required": false,
+      "fallback": ""
+    },
+    {
+      "source_evernote_element": "en-codeblock",
+      "canonical_field": "blocks/code_fence",
+      "obsidian_markdown_representation": "```[lang]\\ncontent\\n``` fenced block",
+      "required": false,
+      "fallback": "```\\ncontent\\n```"
+    },
+    {
+      "source_evernote_element": "en-crypt",
+      "canonical_field": "blocks/callout",
+      "obsidian_markdown_representation": "> [!warning] Encrypted Evernote block callout containing cipher",
+      "required": false,
+      "fallback": ""
+    },
+    {
+      "source_evernote_element": "svg / svg+xml",
+      "canonical_field": "attachments/inline_svg",
+      "obsidian_markdown_representation": "Extracted standalone `.svg` reference `![[file.svg]]` or fallback HTML inline",
+      "required": false,
+      "fallback": ""
+    }
+  ]
+}

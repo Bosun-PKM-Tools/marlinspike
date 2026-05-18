@@ -1,0 +1,13 @@
+[
+  {
+    "Design ID": "guid-123456",
+    "Title": "SVG Graphics Note [SwS]",
+    "Concept": "Here is a valid inline vector logo:\n\n![[vector_extract_1.svg]]\n\nHere is a malformed inline vector:\n<svg><circle cx=\"50\" cy=\"50\" fill=\"red\"</svg>\n\nSome checklist items:\n- [x] Done task\n- [ ] Unfinished task",
+    "Created Date": "2026-05-17T20:19:29+00:00",
+    "Last Updated": "2026-05-17T21:07:55+00:00",
+    "Niche Name": "see-what-sticks",
+    "Tags": ["see-what-sticks", "[SwS] tag"],
+    "Quality Rating": 5,
+    "Owner / Creator": "Alan Turing"
+  }
+]

@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+import sys
+import io
+import json
+import re
+import argparse
+from pathlib import Path
+
+# Insulate Windows Shell against cp1252 crashes
+if sys.platform.startswith("win"):
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8")
+
+from sws.importers.evernote import parse_evernote_enex
+from sws.exporters.obsidian import export_note_to_obsidian
+from sws.exporters.airtable_exporter import export_canonical_to_airtable_jsonl
+from sws.adapters.airtable_poc import parse_airtable_json
+from sws.reports import generate_integrity_report
+from sws.adapters import registry
+from sws.canonical.models import CanonicalNote
+from sws.canonical.id_generator import IdGenerator
+from sws.canonical.migration import migrate_notes
+from sws.triage import run_triage_loop
+
+def validate_note(note) -> list[str]:
+    """Validates required canonical note fields according to CANONICAL_MODEL.md and extended specs."""
+    errors = []
+    if not note.id:
+        errors.append("Missing required field: 'id'")
+    elif not re.match(r"^ID\d{7}$", note.id):
+        errors.append(f"Field 'id' must follow sequential 'ID0000001' format, got '{note.id}'")
+        
+    if not note.title:
+        errors.append("Missing required field: 'title'")
+    if not note.body:
+        errors.append("Missing required field: 'body'")
+    if not note.created_at:
+        errors.append("Missing required field: 'created_at'")
+    if not note.source_system:
+        errors.append("Missing required field: 'source_system'")
+        
+    # Extended enum validations
+    allowed_lanes = ["software", "see-what-sticks", "access-paralegal", "podcasting", "branding"]
+    if note.lane and note.lane not in allowed_lanes:
+        errors.append(f"Invalid lane '{note.lane}'. Must be one of {allowed_lanes}")
+        
+    allowed_types = ["micro-utility", "saas", "info-product", "newsletter", "sandbox"]
+    if note.type and note.type not in allowed_types:
+        errors.append(f"Invalid type '{note.type}'. Must be one of {allowed_types}")
+        
+    allowed_states = ["Inbox", "Triage", "Enriched", "Reviewed", "Promoted", "Archived"]
+    if note.workflow_state and note.workflow_state not in allowed_states:
+        errors.append(f"Invalid workflow_state '{note.workflow_state}'. Must be one of {allowed_states}")
+        
+    allowed_tree = ["Seedling", "Sapling", "Young Tree", "Mature Tree", "Old Growth"]
+    if note.tree_stage and note.tree_stage not in allowed_tree:
+        errors.append(f"Invalid tree_stage '{note.tree_stage}'. Must be one of {allowed_tree}")
+        
+    allowed_star = ["Nebula", "Protostar", "Main Sequence", "Red Giant", "Supernova"]
+    if note.star_stage and note.star_stage not in allowed_star:
+        errors.append(f"Invalid star_stage '{note.star_stage}'. Must be one of {allowed_star}")
+        
+    return errors
+
+def load_notes_from_json(path: Path) -> list[CanonicalNote]:
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if isinstance(data, list):
+        return [CanonicalNote.from_dict(d) for d in data]
+    return [CanonicalNote.from_dict(data)]
+
+def save_notes_to_json(notes: list[CanonicalNote], path: Path):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump([n.to_dict() for n in notes], f, indent=2)
+
+def main():
+    parser = argparse.ArgumentParser(description="STAX PKM Multitool CLI")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    
+    # 1. Import subcommand
+    import_parser = subparsers.add_parser("import", help="Import Evernote ENEX to Obsidian vault")
+    import_parser.add_argument("enex_file", type=str, help="Path to raw .enex source file")
+    import_parser.add_argument("-o", "--output", type=str, required=True, help="Obsidian vault output directory")
+    import_parser.add_argument("--compress", action="store_true", help="Enable Pillow image downscaling (1500px)")
+    
+    # 2. Canonical Export subcommand
+    export_parser = subparsers.add_parser("canonical-export", help="Export canonical JSON ready for Airtable ingestion")
+    export_parser.add_argument("enex_file", type=str, help="Path to raw .enex source file")
+    export_parser.add_argument("-o", "--output", type=str, required=True, help="Output target JSONL file path")
+    
+    # 3. Canonical Validate subcommand
+    validate_parser = subparsers.add_parser("canonical-validate", help="Validate canonical data against specification rules")
+    validate_parser.add_argument("source_file", type=str, help="Path to raw .enex or .json canonical database")
+    
+    # 4. Reports Adapters subcommand
+    reports_parser = subparsers.add_parser("reports-adapters", help="Generate cross-adapter validation report")
+    reports_parser.add_argument("--enex", type=str, required=True, help="Path to Evernote ENEX file")
+    reports_parser.add_argument("--airtable", type=str, required=True, help="Path to mock Airtable JSON file")
+    
+    # 5. Migrate subcommand
+    migrate_parser = subparsers.add_parser("migrate", help="Migrate legacy notes to the canonical STAX Idea System schema")
+    migrate_parser.add_argument("input_file", type=str, help="Path to legacy Evernote ENEX or canonical JSON database")
+    migrate_parser.add_argument("-o", "--output", type=str, required=True, help="Output migrated JSON database path")
+    migrate_parser.add_argument("--data-dir", type=str, default=None, help="Custom folder path for ID counter state")
+
+    # 6. Triage subcommand
+    triage_parser = subparsers.add_parser("triage", help="Run interactive metadata triage dashboard")
+    triage_parser.add_argument("database_file", type=str, help="Path to canonical JSON database")
+    triage_parser.add_argument("-o", "--output", type=str, required=True, help="Target file to save triaged updates")
+
+    args = parser.parse_args()
+    
+    if args.command == "import":
+        print(f"📖 Importing Evernote Notes from {args.enex_file}...")
+        notes, warnings = parse_evernote_enex(Path(args.enex_file))
+        for w in warnings:
+            print(f"⚠️ Warning: {w}")
+            
+        print(f"💾 Saving notes into Obsidian Vault at {args.output}...")
+        for note in notes:
+            path = export_note_to_obsidian(args.output, note, compress_images=args.compress)
+            print(f"✅ Exported: {path.name}")
+            
+        print(f"🚀 Finished converting {len(notes)} notes successfully!")
+        
+    elif args.command == "canonical-export":
+        print(f"📊 Creating Airtable canonical export from {args.enex_file}...")
+        notes, warnings = parse_evernote_enex(Path(args.enex_file))
+        export_canonical_to_airtable_jsonl(notes, Path(args.output))
+        print(f"✅ Generated Airtable-ready JSONL: {args.output}")
+        
+    elif args.command == "canonical-validate":
+        print(f"🔍 Validating notes from {args.source_file} against specs...")
+        if args.source_file.endswith(".json"):
+            notes = load_notes_from_json(Path(args.source_file))
+        else:
+            notes, _ = parse_evernote_enex(Path(args.source_file))
+            
+        total_errors = 0
+        for note in notes:
+            errors = validate_note(note)
+            if errors:
+                print(f"❌ Note '{note.title}' (ID: {note.id}) is INVALID:")
+                for err in errors:
+                    print(f"   - {err}")
+                total_errors += len(errors)
+        if total_errors == 0:
+            print("✅ All notes are 100% compliant with Canonical Model & STAX specifications!")
+        else:
+            print(f"❌ Validation failed with {total_errors} errors.")
+            sys.exit(1)
+            
+    elif args.command == "reports-adapters":
+        print("📊 Compiling cross-adapter data integrity report...")
+        ev_notes, _ = parse_evernote_enex(Path(args.enex))
+        
+        with open(args.airtable, "r", encoding="utf-8") as f:
+            at_content = f.read()
+        at_notes = parse_airtable_json(at_content)
+        
+        report = generate_integrity_report(ev_notes, at_notes)
+        print(report)
+        
+    elif args.command == "migrate":
+        print(f"🔄 Migrating {args.input_file} to canonical STAX schema...")
+        if args.input_file.endswith(".json"):
+            notes = load_notes_from_json(Path(args.input_file))
+        else:
+            notes, _ = parse_evernote_enex(Path(args.input_file))
+            
+        data_dir = Path(args.data_dir) if args.data_dir else None
+        id_gen = IdGenerator(data_dir=data_dir)
+        migrated = migrate_notes(notes, id_gen)
+        
+        save_notes_to_json(migrated, Path(args.output))
+        print(f"✅ Successfully migrated and saved {len(migrated)} notes to {args.output}!")
+        
+    elif args.command == "triage":
+        print(f"🛠️ Starting Triage loop for {args.database_file}...")
+        notes = load_notes_from_json(Path(args.database_file))
+        
+        triaged_notes = run_triage_loop(notes)
+        save_notes_to_json(triaged_notes, Path(args.output))
+        print(f"💾 Changes successfully saved to {args.output}!")
+
+if __name__ == "__main__":
+    main()

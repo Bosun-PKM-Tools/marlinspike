@@ -1,0 +1,75 @@
+import logging
+from typing import Callable, Any, Dict, List
+from sws.canonical.models import CanonicalNote
+from sws.importers.evernote import parse_evernote_enex
+from sws.exporters.obsidian import export_note_to_obsidian
+from sws.adapters.airtable_poc import parse_airtable_json
+
+logger = logging.getLogger("sws.adapters")
+
+class AdapterRegistry:
+    """
+    Standardized PKM Multitool Adapter Registry.
+    Standard Signatures:
+      - import_to_canonical(source_config: dict) -> List[CanonicalNote]
+      - export_from_canonical(notes: List[CanonicalNote], target_config: dict)
+    """
+    def __init__(self):
+        self._importers: Dict[str, Callable[[Dict[str, Any]], List[CanonicalNote]]] = {}
+        self._exporters: Dict[str, Callable[[List[CanonicalNote], Dict[str, Any]], Any]] = {}
+        
+    def register_importer(self, name: str, func: Callable[[Dict[str, Any]], List[CanonicalNote]]):
+        self._importers[name] = func
+        logger.info(f"Registered importer: {name}")
+        
+    def register_exporter(self, name: str, func: Callable[[List[CanonicalNote], Dict[str, Any]], Any]):
+        self._exporters[name] = func
+        logger.info(f"Registered exporter: {name}")
+        
+    def get_importer(self, name: str) -> Callable[[Dict[str, Any]], List[CanonicalNote]]:
+        if name not in self._importers:
+            raise KeyError(f"No importer registered for: {name}")
+        return self._importers[name]
+        
+    def get_exporter(self, name: str) -> Callable[[List[CanonicalNote], Dict[str, Any]], Any]:
+        if name not in self._exporters:
+            raise KeyError(f"No exporter registered for: {name}")
+        return self._exporters[name]
+
+# Global Registry Instance
+registry = AdapterRegistry()
+
+# 1. Evernote Importer Adapter wrapper
+def evernote_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    enex_path = source_config.get("path")
+    if not enex_path:
+        raise ValueError("Evernote importer requires 'path' setting.")
+    from pathlib import Path
+    notes, warnings = parse_evernote_enex(Path(enex_path))
+    return notes
+
+# 2. Obsidian Exporter Adapter wrapper
+def obsidian_export_adapter(notes: List[CanonicalNote], target_config: Dict[str, Any]) -> List[str]:
+    vault_root = target_config.get("vault_root")
+    if not vault_root:
+        raise ValueError("Obsidian exporter requires 'vault_root' setting.")
+    compress = target_config.get("compress_images", False)
+    paths = []
+    for note in notes:
+        path = export_note_to_obsidian(vault_root, note, compress_images=compress)
+        paths.append(str(path))
+    return paths
+
+# 3. Airtable Mock Importer Adapter wrapper
+def airtable_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    json_path = source_config.get("path")
+    if not json_path:
+        raise ValueError("Airtable importer requires 'path' setting.")
+    with open(json_path, "r", encoding="utf-8") as f:
+        content = f.read()
+    return parse_airtable_json(content)
+
+# Register default adapters
+registry.register_importer("evernote", evernote_import_adapter)
+registry.register_importer("airtable_poc", airtable_import_adapter)
+registry.register_exporter("obsidian", obsidian_export_adapter)
