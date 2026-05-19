@@ -44,6 +44,11 @@ def downscale_image(image_bytes: bytes, max_long_side: int = 1500) -> bytes:
     """Downscales a raster image targeting max_long_side on its longest dimension."""
     try:
         img = Image.open(io.BytesIO(image_bytes))
+        
+        # Do not compress/downscale GIF format (including animated GIFs)
+        if img.format and img.format.upper() == "GIF":
+            return image_bytes
+            
         width, height = img.size
         
         if width <= max_long_side and height <= max_long_side:

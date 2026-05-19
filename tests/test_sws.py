@@ -173,6 +173,30 @@ class TestPKMMultitool(unittest.TestCase):
         comp_img = Image.open(abs_comp)
         self.assertEqual(comp_img.size[0], 1500)
         
+    def test_gif_downscaling_immunity(self):
+        # Create a large mock GIF image (2000 x 1000 px)
+        img = Image.new("RGB", (2000, 1000), color="red")
+        buf = io.BytesIO()
+        img.save(buf, format="GIF")
+        raw_bytes = buf.getvalue()
+        
+        # Test downscale logic directly - should return unmodified bytes
+        scaled_bytes = downscale_image(raw_bytes, max_long_side=1500)
+        self.assertEqual(scaled_bytes, raw_bytes)
+        
+        # Verify attachment pipeline respects this
+        attachment = CanonicalAttachment(
+            md5="gif-hash",
+            mime_type="image/gif",
+            filename="large_animation.gif",
+            data=raw_bytes
+        )
+        
+        # Toggled True: Compression enabled, but GIF should still remain original size
+        path = process_attachment(str(self.vault_path), "note-gif", attachment, compress_images=True)
+        abs_path = self.vault_path / path
+        self.assertEqual(os.path.getsize(abs_path), len(raw_bytes))
+
     def test_airtable_poc_adapter_and_registry(self):
         # 1. Parse Airtable mock row
         airtable_json = json.dumps([MOCK_AIRTABLE_ROW])
