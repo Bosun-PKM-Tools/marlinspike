@@ -29,7 +29,7 @@ This roadmap tracks the development progress of `sws-multitool`. Features are pa
 *   **Airtable POC**: A local, offline adapter mapping Airtable-shaped JSON exports to `CanonicalNote` objects and back.
 *   **Cross-Adapter Validation & Verification**: CLI commands (`canonical-validate`) to verify integrity and compile reports.
 *   **React Glassmorphic Dashboard**: A modern frontend UI built with Vite and React to monitor sync statuses and visualize note hierarchies and opportunity scatter plots.
-*   **Decoupled Sync Daemon**: A background service that runs independently of web interfaces to orchestrate sync pipelines.
+*   **Decoupled Sync Daemon (Plane Integration)**: A background service that runs independently of web interfaces to orchestrate sync pipelines. Equipped with live-ready Plane API endpoints, environment gating, and remote duplicate check safeguards.
 *   **CLI Error-Hardening**: Captures common operator errors (file not found, XML parse failure, JSON decode failure) and exits cleanly with exit code 1 and a user-friendly error output, avoiding Python tracebacks.
 *   **Obsidian Note-Title Collision Safeguards**: Writes unique note IDs to the frontmatter (`id:` property) and dynamically checks for note-title duplicates during export, appending the note ID to the output filename to ensure data isolation while remaining idempotent.
 

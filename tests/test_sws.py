@@ -433,6 +433,99 @@ class TestPKMMultitool(unittest.TestCase):
         self.assertIn("micro-utility", payload["labels"])
         self.assertIn("court", payload["labels"])
 
+    def test_sync_daemon_dry_run_gating(self):
+        # 1. Defaults to dry-run=True
+        daemon = PlaneSyncDaemon()
+        self.assertTrue(daemon.dry_run)
+        
+        # 2. Refuses to validate credentials in live mode if env is empty
+        live_daemon = PlaneSyncDaemon(dry_run=False)
+        self.assertFalse(live_daemon.validate_credentials())
+        
+        # 3. Validates if env is populated
+        os.environ["PLANE_API_TOKEN"] = "test-token"
+        os.environ["PLANE_WORKSPACE_SLUG"] = "test-slug"
+        try:
+            self.assertTrue(live_daemon.validate_credentials())
+        finally:
+            del os.environ["PLANE_API_TOKEN"]
+            del os.environ["PLANE_WORKSPACE_SLUG"]
+
+    def test_sync_daemon_priority_normalization(self):
+        daemon = PlaneSyncDaemon(dry_run=True)
+        note = CanonicalNote(
+            id="ID0000022",
+            title="Medium Priority Note",
+            body="Content",
+            created_at="2026-05-18T05:00:00Z",
+            updated_at="2026-05-18T05:00:00Z",
+            source_system="evernote",
+            lane="see-what-sticks",
+            personal_excitement=4, # Normal
+            potential_profit=4
+        )
+        payload = daemon.map_to_plane_payload(note)
+        self.assertEqual(payload["priority"], "normal")
+        
+        # Test mapping in process_graduation_event / API mapping
+        # For live API, "normal" should translate to "medium"
+        live_daemon = PlaneSyncDaemon(dry_run=False)
+        live_daemon.workspace_slug = "test-slug"
+        live_daemon.api_token = "test-token"
+        live_daemon.api_host = "https://api.plane.so"
+        live_daemon.validate_credentials = lambda: True
+        live_daemon.fetch_projects = lambda: {"SWS": "sws-project-uuid"}
+        live_daemon.find_existing_issue = lambda project_id, note_id: None
+        
+        requested_payloads = []
+        def mock_send(method, path, payload=None):
+            if method == "POST":
+                requested_payloads.append(payload)
+                return {"id": "mock-created-issue-uuid"}
+            return {}
+        live_daemon._send_request = mock_send
+        
+        note_dict = note.to_dict()
+        note_dict["plane_sync_status"] = "QUEUED"
+        
+        issue_id = live_daemon.process_graduation_event(note_dict)
+        self.assertEqual(issue_id, "mock-created-issue-uuid")
+        self.assertEqual(len(requested_payloads), 1)
+        self.assertEqual(requested_payloads[0]["priority"], "medium") # normal -> medium
+
+    def test_sync_daemon_duplicate_prevention(self):
+        live_daemon = PlaneSyncDaemon(dry_run=False)
+        live_daemon.workspace_slug = "test-slug"
+        live_daemon.api_token = "test-token"
+        live_daemon.api_host = "https://api.plane.so"
+        live_daemon.validate_credentials = lambda: True
+        live_daemon.fetch_projects = lambda: {"SWS": "sws-project-uuid"}
+        
+        # Scenario 1: Issue already exists -> performs PATCH
+        live_daemon.find_existing_issue = lambda project_id, note_id: "existing-issue-uuid"
+        
+        called_methods = []
+        def mock_send(method, path, payload=None):
+            called_methods.append((method, path, payload))
+            return {"id": "existing-issue-uuid"}
+        live_daemon._send_request = mock_send
+        
+        note = CanonicalNote(
+            id="ID0000023",
+            title="Existing Note",
+            body="Content",
+            created_at="2026-05-18T05:00:00Z",
+            updated_at="2026-05-18T05:00:00Z",
+            source_system="evernote",
+            lane="see-what-sticks",
+            personal_excitement=8,
+            potential_profit=8
+        )
+        
+        res = live_daemon.process_graduation_event(note.to_dict())
+        self.assertEqual(res, "existing-issue-uuid")
+        self.assertTrue(any(item[0] == "PATCH" for item in called_methods))
+
     def test_enex_edge_cases(self):
         # Edge case: empty created/updated elements and tags with empty whitespaces
         edge_case_xml = """<?xml version="1.0" encoding="UTF-8"?>

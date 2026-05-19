@@ -35,6 +35,25 @@ The daemon maps SWS Canonical Notes into Plane issues according to the following
 ## 3. Resilience, Conflicts, & Retry Mechanics
 
 To ensure stable synchronization and clean data transfers:
-*   **Exponential Backoff Retry**: If the Plane REST API returns an HTTP 500 error, the sync daemon retries the payload with a backoff delay: `delay = min(2^retry_count * 2, 60) seconds`. Cap retries at `5`. If all retries fail, status is marked `FAILED` with the exact HTTP error code logged.
-*   **Conflict Resolution**: If the note is already synced (`plane_issue_id` is present), the daemon performs a PATCH update rather than posting a duplicate ticket, preserving comments and task sub-trees in Plane.
-*   **Pragmatic "Dry-Run" Mode**: Deploys a safe `--dry-run` console switch, writing all generated JSON payloads to `stax/logs/plane_sync_dry_run.log` instead of hitting external endpoints, enabling easy auditing.
+*   **Exponential Backoff Retry**: If the Plane REST API returns an HTTP error, the sync daemon retries the payload with a backoff delay: `delay = 2^retry_count seconds` for up to 3 attempts.
+*   **Duplicate / Collision Safeguards**: Before posting a new issue, the daemon queries Plane's issue list for the active project, searching for existing issues starting with `[<note_id>]` (e.g. `[ID0000021]`). If a matching issue is found:
+    - It performs a `PATCH` update to synchronize the content.
+    - It updates the local queue's `plane_issue_id` and marks it `SYNCED`.
+*   **Live-Write Safety Gate**: By default, the daemon runs in dry-run mode. Live synchronization requires the explicit `--live` CLI flag. If `--live` is set but the required environment variables are missing, the sync daemon logs a critical error and aborts the sync.
+*   **Logging Behavior**: Logs are printed to stdout and written to a dedicated log file:
+    - Dry-run mode writes to [plane_sync_dry_run.log](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/logs/plane_sync_dry_run.log).
+    - Live mode writes to [plane_sync.log](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/logs/plane_sync.log).
+
+---
+
+## 4. Configuration & Setup
+
+Live synchronization requires environment variables which must be configured in your shell environment or a `.env` loader:
+
+| Environment Variable | Description | Default |
+| :--- | :--- | :--- |
+| `PLANE_API_HOST` | API host base URL. | `https://api.plane.so` |
+| `PLANE_API_TOKEN` | Plane User API Key or Service Account Token. | *Required for live* |
+| `PLANE_WORKSPACE_SLUG` | URL slug of your Plane workspace. | *Required for live* |
+
+A template config is provided at [config.env.example](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/docs/config.env.example).
