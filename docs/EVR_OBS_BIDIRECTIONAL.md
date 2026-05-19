@@ -1,4 +1,21 @@
+---
+id: sws-multitool-bidirectional-sync-feasibility
+title: Evernote Obsidian Bidirectional Sync Feasibility
+type: specification
+status: active
+project: sws-multitool
+created_at: 2026-05-18T23:15:00Z
+updated_at: 2026-05-19T14:29:00Z
+tags:
+  - sync
+  - feasibility-spec
+  - documentation
+---
+
 # Bi-directional Evernote/Obsidian Feasibility Specification
+
+> [!NOTE]
+> This document originated in the legacy `projects/see-what-sticks/docs/` path and now serves as part of the core `sws-multitool` documentation set.
 
 This document details the feasibility, mechanics, and design constraints of round-tripping notes bi-directionally between **Evernote** and **Obsidian** via our centralized intermediate **Canonical Model**.
 

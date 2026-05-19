@@ -1,20 +1,41 @@
-# Canonical Identity: PKM Multitool
+---
+id: sws-multitool-identity
+title: sws-multitool Naming and Identity Guidelines
+type: guidelines
+status: active
+project: sws-multitool
+created_at: 2026-05-19T19:48:00Z
+updated_at: 2026-05-19T19:48:00Z
+tags:
+  - identity
+  - naming-rules
+  - documentation
+---
 
-## Official Name
-**PKM Multitool**
+# sws-multitool — Naming & Identity Guidelines
 
-## Short Description
-A precision, offline-first data liberation engine designed to extract raw data from closed platforms (like Evernote), map it through a high-fidelity canonical model, and output it to clean Markdown structures and structured databases.
+> [!NOTE]
+> This document originated during the repository normalization process to establish consistent project identity guidelines.
 
-## Acceptable Abbreviations & Namespaces
-- **SwS**: Derived from the original code namespace "see-what-sticks". Use `sws` strictly as the Python package name and local CLI command scope (e.g., `src/sws/`).
-- **PKM Multitool**: The core product name.
+This document establishes the official names, descriptors, and import patterns for this project. These guidelines must be followed across all documentation, metadata, configurations, and code to maintain a clean codebase and prevent confusion.
 
-## Deprecated & Legacy Names (Do Not Use)
-- *STAX PKM Multitool* (The product is independent, not a STAX component)
-- *Evernote Bridge*
-- *See What Sticks (as a product title)*
-- *Idea System Converter*
+## Project Metadata
 
-## Independence
-The PKM Multitool is an independent, portable product shell designed for open-sourcing or premium distribution. It relies exclusively on its own local configuration, data, and logging paths.
+*   **Canonical Repo & Project Name**: `sws-multitool`
+    *   *Usage*: Used for GitHub repositories, command-line tool descriptions, and human-facing titles.
+*   **Python Package/Import Name**: `sws_multitool`
+    *   *Usage*: Used for the directory holding python source files and in Python `import` statements (e.g., `import sws_multitool`).
+*   **Descriptive Title**: `PKM Multitool`
+    *   *Usage*: Serves as a descriptive subtitle/phrase to explain what the project does (e.g., `sws-multitool — PKM Multitool`).
+
+## Historical Context
+
+*   **Historical Codenames**:
+    *   `See-What-Sticks` (or `sws` in legacy code/directories).
+    *   `Evernote Bridge` (the original conversion tool).
+    *   *Usage*: These names should be kept only in historical contexts (e.g., legacy directories, changelogs, build history logs) and should not be used as primary identifiers for the active project.
+
+## Isolation from Other Projects
+
+> [!WARNING]
+> `sws-multitool` is a standalone, isolated repository. Do not confuse it or merge its documentation/rules with other multitool repositories in the STAX ecosystem (such as `ap_multitool`). Naming rules and configuration files are specific to this repository and must not be cross-applied without deliberate developer decisions.

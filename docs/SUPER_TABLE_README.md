@@ -1,6 +1,22 @@
+---
+id: sws-multitool-super-table-readme
+title: Super Table Field Mapping Reference
+type: reference
+status: active
+project: sws-multitool
+created_at: 2026-05-18T23:15:00Z
+updated_at: 2026-05-19T14:29:00Z
+tags:
+  - mapping-reference
+  - documentation
+---
+
 # See What Sticks - Super-Table Spec Companion
 
-This companion document explains how the mappings inside [`super_table_spec.json`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/docs/super_table_spec.json) function to translate Evernote metadata and rich markup into standardized Obsidian Markdown formatting via the core **Canonical Model**.
+> [!NOTE]
+> This document originated in the legacy `projects/see-what-sticks/docs/` path and now serves as part of the core `sws-multitool` documentation set.
+
+This companion document explains how the mappings inside [super_table_spec.json](super_table_spec.json) function to translate Evernote metadata and rich markup into standardized Obsidian Markdown formatting via the core **Canonical Model**.
 
 ---
 

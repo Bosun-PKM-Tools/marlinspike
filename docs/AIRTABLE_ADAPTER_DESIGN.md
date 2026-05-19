@@ -1,4 +1,21 @@
+---
+id: sws-multitool-airtable-adapter-design
+title: Airtable Adapter Design
+type: design
+status: active
+project: sws-multitool
+created_at: 2026-05-18T23:15:00Z
+updated_at: 2026-05-19T14:29:00Z
+tags:
+  - airtable
+  - adapter-design
+  - documentation
+---
+
 # Airtable Adapter Design Specification
+
+> [!NOTE]
+> This document originated in the legacy `projects/see-what-sticks/docs/` path and now serves as part of the core `sws-multitool` documentation set.
 
 This document defines how the **Airtable adapter** integrates with the centralized **Canonical Model** to allow bi-directional note and item synchronization.
 

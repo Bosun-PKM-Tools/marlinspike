@@ -1,4 +1,21 @@
+---
+id: sws-multitool-attachments-policy
+title: Attachment Storage & Downscaling Policy
+type: policy
+status: active
+project: sws-multitool
+created_at: 2026-05-18T23:15:00Z
+updated_at: 2026-05-19T14:29:00Z
+tags:
+  - attachments
+  - policy
+  - documentation
+---
+
 # See What Sticks Attachment Storage & Downscaling Policy
+
+> [!NOTE]
+> This document originated in the legacy `projects/see-what-sticks/docs/` path and now serves as part of the core `sws-multitool` documentation set.
 
 This document defines the architectural policy, structures, and optimization workflows for binary assets processed by the PKM Multitool (`see-what-sticks`).
 

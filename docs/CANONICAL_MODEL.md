@@ -1,4 +1,21 @@
+---
+id: sws-multitool-canonical-model
+title: PKM Multitool Canonical Model Specification
+type: specification
+status: active
+project: sws-multitool
+created_at: 2026-05-18T23:15:00Z
+updated_at: 2026-05-19T14:29:00Z
+tags:
+  - canonical-model
+  - specification
+  - documentation
+---
+
 # PKM Multitool Canonical Model Specification v1.0
+
+> [!NOTE]
+> This document originated in the legacy `projects/see-what-sticks/docs/` path and now serves as part of the core `sws-multitool` documentation set.
 
 This document defines the **Canonical Model** at the core of the PKM Multitool (`see-what-sticks`). By defining a unified, intermediate representation, we decouple input adapters (Evernote importer, Airtable row ingestion) from output adapters (Obsidian Markdown export, Airtable API sync).
 

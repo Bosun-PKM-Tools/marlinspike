@@ -1,4 +1,4 @@
-# PKM Multitool
+# sws-multitool — PKM Multitool
 
 **A precision, offline-first data liberation engine and solopreneur dashboard.**
 
@@ -8,10 +8,27 @@ The PKM Multitool extracts raw data from closed platforms (like Evernote), maps 
 
 *   **`src/sws/`**: The core Python package handling parsing, canonical modeling, sequential IDs, and translations.
 *   **`web/`**: A Vite + React + Vanilla CSS glassmorphic frontend shell for triaging and reviewing notes.
-*   **`tests/`**: A hardened `unittest` suite covering edge cases and sync payload translations.
+*   **`tests/`**: A hardened unit test suite covering edge cases and sync payload translations.
 *   **`docs/`**: Comprehensive specifications and architectural plans.
 
 *Note: The Python package retains the `sws` (See-What-Sticks) namespace for historical continuity and internal monorepo compatibility.*
+
+## Documentation Navigation
+
+The core system guidelines and architecture design are fully mapped under the [docs/](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/docs/) directory:
+
+*   [IDENTITY.md](docs/IDENTITY.md): Project naming conventions, namespaces, and guidelines.
+*   [ROADMAP.md](docs/ROADMAP.md): Outline of completed, in-progress, and planned roadmap items.
+*   [CANONICAL_MODEL.md](docs/CANONICAL_MODEL.md): Schema and fields of the adapter-neutral canonical representation.
+*   [PKM_MULTITOOL_MAP.md](docs/PKM_MULTITOOL_MAP.md): Conceptual hub illustrating data flow across adapters.
+*   [SUPER_TABLE_README.md](docs/SUPER_TABLE_README.md): Companion guide describing the mappings across adapters.
+*   [super_table_spec.json](docs/super_table_spec.json): The machine-readable JSON mapping schema.
+*   [ATTACHMENTS_POLICY.md](docs/ATTACHMENTS_POLICY.md): Optimization, downscaling, and directories rules for binary assets.
+*   [AIRTABLE_ADAPTER_DESIGN.md](docs/AIRTABLE_ADAPTER_DESIGN.md): Details of the Airtable sync and mock ingestion adapter.
+*   [EVR_OBS_BIDIRECTIONAL.md](docs/EVR_OBS_BIDIRECTIONAL.md): Feasibility analysis and sequenced blueprint of bidirectional sync.
+*   [TRANSCRIPT.md](docs/TRANSCRIPT.md): Verbatim reconstruction of chat turns.
+*   [BUILD_LOG.md](docs/BUILD_LOG.md): High-level compilation milestones.
+
 
 ## Standalone Setup & Execution
 
