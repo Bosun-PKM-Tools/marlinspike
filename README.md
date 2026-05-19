@@ -53,6 +53,12 @@ $env:PYTHONPATH="src"; python -m unittest tests/test_sws.py
 python src/sws/cli.py --help
 ```
 
+The CLI implements user-friendly error-handling for standard runtime errors (such as missing files, invalid JSON databases, or malformed XML/ENEX formatting). Instead of throwing long python tracebacks, it prints a clean error message to standard error and exits with status code `1`. For example:
+
+```text
+❌ Error: File not found: 'non_existent_file.enex'
+```
+
 ### 3. Running the React Dashboard
 
 The frontend is a lightweight SPA built with Vite.

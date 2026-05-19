@@ -28,7 +28,7 @@ The canonical model implementation consists of four primary active data classes.
 ### 1.1 CanonicalNote
 Represents the container/page level of an entry (e.g., an Evernote note, an Obsidian Markdown file, or a row in Airtable).
 *   **Properties**:
-    *   `id` (String, Required): A unique identifier (legacy source GUID or sequential ID of the format `ID#######`).
+    *   `id` (String, Required): A unique identifier (legacy source GUID or sequential ID of the format `ID#######`). In Obsidian exports, this is written as `id: <value>` in the YAML frontmatter and is utilized to resolve note-title collisions dynamically.
     *   `title` (String, Required): The note title/header.
     *   `body` (String, Required): The text content/payload (represented as CommonMark/GFM markdown).
     *   `created_at` (ISO-8601 String, Required): Date-time of creation.

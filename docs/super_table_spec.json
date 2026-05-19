@@ -4,6 +4,13 @@
   "description": "Mapping from Evernote tags/properties, through intermediate Canonical model fields, to final Obsidian GFM formatting.",
   "mappings": [
     {
+      "source_evernote_element": "note/guid (or generated sequence)",
+      "canonical_field": "id",
+      "obsidian_markdown_representation": "YAML Frontmatter `id: String` (appends ID to output filename on cross-note title collisions)",
+      "required": true,
+      "fallback": "Generated sequential ID"
+    },
+    {
       "source_evernote_element": "note/title",
       "canonical_field": "title",
       "obsidian_markdown_representation": "Heading Level 1 (# Title) or yaml frontmatter title",

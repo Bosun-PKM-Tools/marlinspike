@@ -79,5 +79,6 @@ To optimize disk storage and note rendering performance within Obsidian, the mul
 
 *   **No Cross-Note Deduplication**: Identical attachments across different notes are written to their respective `<note-id>` directories. Global cross-note deduplication of storage is not supported.
 *   **Wikilink Resolution Warning**: Generated markdown files reference attachments using Obsidian wikilinks (`![[filename]]` / `[[filename]]`). Because these do not include the full subfolder path, Obsidian globally resolves them. If two notes contain attachments with the identical base filename (e.g. `vector_extract_1.svg`), resolving display ambiguity depends on Obsidian's internal link settings.
+*   **Note-Title Collision Protection**: If two notes share the exact same title, the first note is exported to `[Sanitized Title].md` and subsequent notes are written to `[Sanitized Title]_[Note ID].md`. This prevents notes from overwriting each other, while preserving idempotency during re-exports.
 *   **Encrypted Blocks**: Encrypted Evernote blocks (`<en-crypt>`) are converted to standard warning callouts displaying the cipher metadata. Decryption of contents is not supported.
 *   **Non-Previewable Binaries**: Non-image binaries are saved but cannot be previewed within the note body (they are linked for download/open-external behavior).

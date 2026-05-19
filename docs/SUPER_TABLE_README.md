@@ -24,6 +24,7 @@ This companion document explains how the mappings inside [super_table_spec.json]
 
 1.  **Strict Metadata Preservation**:
     *   Evernote `<title>`, `<created>`, and `<updated>` properties parse into `CanonicalNote` required attributes, outputting cleanly inside the frontmatter.
+    *   The unique note `id` is written to the frontmatter (`id:` property) in Obsidian exports. The exporter references this ID dynamically to detect title collisions: if a file with the target title already exists and belongs to a different note ID, the exporter appends `_<note-id>` to the output filename to prevent data loss.
     *   Properties like `author` and `source-url` fall into dynamic `properties` maps, serialized as standard frontmatter attributes.
 2.  **Taxonomy Integration**:
     *   Evernote `<tag>` elements translate to canonical `tags` after sanitizing spaces to hyphens (e.g. `rocket launches` $\rightarrow$ `rocket-launches`).

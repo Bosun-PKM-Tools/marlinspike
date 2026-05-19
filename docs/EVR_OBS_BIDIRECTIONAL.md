@@ -60,7 +60,7 @@ An eventual `ObsidianExporter` script would achieve the following sequential pha
 
 ### Phase 1: Ingestion & Parser
 *   Reads individual `.md` files in the vault.
-*   Parses frontmatter (YAML block) to extract system tags, created/updated timestamps, and dynamic properties.
+*   Parses frontmatter (YAML block) to extract the canonical note ID (the `id: <value>` property), system tags, created/updated timestamps, and dynamic properties.
 *   Converts wikilinks `[[WikiLink]]` and image embeds `![[embed.png]]` back into standardized internal links and media references.
 
 ### Phase 2: Markdown $\rightarrow$ ENML Compiler
