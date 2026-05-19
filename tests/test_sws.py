@@ -128,6 +128,7 @@ class TestPKMMultitool(unittest.TestCase):
             content = f.read()
             
         # Verify frontmatter elements
+        self.assertIn("id: test-id", content)
         self.assertIn("title: Design Dashboard Spec", content)
         self.assertIn("tags: ['dashboard', 'solopreneur']", content)
         self.assertIn("lane: see-what-sticks", content)
@@ -140,6 +141,38 @@ class TestPKMMultitool(unittest.TestCase):
         # Verify attachment normalization path
         att_path = self.vault_path / "attachments" / "notes" / "test-id" / "logo.svg"
         self.assertTrue(att_path.exists())
+
+    def test_note_title_collision_mitigation(self):
+        note1 = CanonicalNote(
+            id="ID0000001",
+            title="Duplicate Title",
+            body="First note body.",
+            created_at="2026-05-17T20:19:29",
+            updated_at="2026-05-17T21:07:55",
+            source_system="evernote"
+        )
+        note2 = CanonicalNote(
+            id="ID0000002",
+            title="Duplicate Title",
+            body="Second note body.",
+            created_at="2026-05-17T20:19:29",
+            updated_at="2026-05-17T21:07:55",
+            source_system="evernote"
+        )
+        
+        # Export first note
+        path1 = export_note_to_obsidian(str(self.vault_path), note1)
+        self.assertTrue(path1.exists())
+        self.assertEqual(path1.name, "Duplicate Title.md")
+        
+        # Export second note (different ID, same title)
+        path2 = export_note_to_obsidian(str(self.vault_path), note2)
+        self.assertTrue(path2.exists())
+        self.assertEqual(path2.name, "Duplicate Title_ID0000002.md")
+        
+        # Re-exporting first note (idempotent) should not create duplicate
+        path1_re = export_note_to_obsidian(str(self.vault_path), note1)
+        self.assertEqual(path1_re, path1)
         
     def test_image_downscaling(self):
         # Create a large mock image (2000 x 1000 px)

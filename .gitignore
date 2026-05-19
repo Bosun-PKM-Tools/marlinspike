@@ -28,3 +28,9 @@ env/
 # Don't ignore the sample output — it's a committed demonstration.
 # If you generate your own vaults elsewhere, ignore them by path:
 # /my-vault/
+
+# Local database counters and dry-run logs
+/data/
+/logs/
+/web/node_modules/
+/web/dist/

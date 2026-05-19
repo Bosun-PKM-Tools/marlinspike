@@ -40,3 +40,12 @@ This log tracks the history of key milestones, commands, and file writes.
 *   Hardened the documentation (`docs/ATTACHMENTS_POLICY.md`, `docs/SUPER_TABLE_README.md`, `docs/super_table_spec.json`) regarding SVG extraction, PDF/binary treatment, and Wikilink generation constraints.
 *   Added regression tests for GIF downscaling immunity and PDF/non-image binary attachment linking vs. embedding.
 
+### Phase 5 — Broad Validation Sweep
+*   Conducted a broad validation sweep covering smoke, integration, usability, crash-risk, and collision-risk checks.
+*   Verified core CLI flows and validated the sync daemon's dry-run REST API payload serialization.
+*   Successfully ran local frontend Vite/React dashboard installation and production build verification.
+*   Hardened CLI file handling by implementing error-guarded loaders for ENEX and JSON database files in `src/sws/cli.py` to prevent raw python traceback crashes.
+*   Mitigated note-title collisions during Obsidian exports by writing note `id`s to frontmatter and appending `_<note-id>` to output filenames if a collision with a different note is detected.
+*   Added test cases for note-title collision mitigation and frontmatter metadata verification.
+*   Updated `.gitignore` to exclude local runtime `data/` and `logs/` folders as well as web build artifacts, maintaining a sparse root directory.
+

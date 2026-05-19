@@ -82,6 +82,7 @@ def export_note_to_obsidian(vault_root: str, note: CanonicalNote, compress_image
     # 3. Build Frontmatter
     frontmatter = [
         "---",
+        f"id: {note.id}",
         f"title: {note.title}",
         f"created: {note.created_at}",
         f"updated: {note.updated_at}",
@@ -103,6 +104,25 @@ def export_note_to_obsidian(vault_root: str, note: CanonicalNote, compress_image
     # 4. Write note file
     note_filename = f"{sanitize_filename(note.title)}.md"
     note_path = Path(vault_root) / note_filename
+    
+    # Mitigate note-title collisions
+    if note_path.exists():
+        try:
+            with open(note_path, "r", encoding="utf-8") as f:
+                existing_content = f.read()
+            match = re.search(r"^id:\s*(.+)$", existing_content, re.MULTILINE)
+            if match:
+                existing_id = match.group(1).strip()
+                if existing_id != note.id:
+                    note_filename = f"{sanitize_filename(note.title)}_{note.id}.md"
+                    note_path = Path(vault_root) / note_filename
+            else:
+                note_filename = f"{sanitize_filename(note.title)}_{note.id}.md"
+                note_path = Path(vault_root) / note_filename
+        except Exception:
+            note_filename = f"{sanitize_filename(note.title)}_{note.id}.md"
+            note_path = Path(vault_root) / note_filename
+            
     with open(note_path, "w", encoding="utf-8") as f:
         f.write(final_content)
         

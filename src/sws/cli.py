@@ -62,16 +62,50 @@ def validate_note(note) -> list[str]:
         
     return errors
 
+import xml.etree.ElementTree as ET
+
+def load_evernote_notes(path: Path) -> tuple[list[CanonicalNote], list[str]]:
+    try:
+        return parse_evernote_enex(path)
+    except FileNotFoundError:
+        print(f"❌ Error: File not found: '{path}'", file=sys.stderr)
+        sys.exit(1)
+    except ET.ParseError as e:
+        print(f"❌ Error: Failed to parse Evernote ENEX XML in '{path}': {e}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"❌ Error: Unexpected error parsing Evernote ENEX in '{path}': {e}", file=sys.stderr)
+        sys.exit(1)
+
 def load_notes_from_json(path: Path) -> list[CanonicalNote]:
-    with open(path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    if isinstance(data, list):
-        return [CanonicalNote.from_dict(d) for d in data]
-    return [CanonicalNote.from_dict(data)]
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, list):
+            return [CanonicalNote.from_dict(d) for d in data]
+        return [CanonicalNote.from_dict(data)]
+    except FileNotFoundError:
+        print(f"❌ Error: File not found: '{path}'", file=sys.stderr)
+        sys.exit(1)
+    except json.JSONDecodeError as e:
+        print(f"❌ Error: Failed to parse JSON database in '{path}': {e}", file=sys.stderr)
+        sys.exit(1)
+    except KeyError as e:
+        print(f"❌ Error: Invalid canonical note structure in JSON '{path}': missing key {e}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"❌ Error: Unexpected error loading JSON database in '{path}': {e}", file=sys.stderr)
+        sys.exit(1)
 
 def save_notes_to_json(notes: list[CanonicalNote], path: Path):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump([n.to_dict() for n in notes], f, indent=2)
+    try:
+        # Ensure parent directories exist
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump([n.to_dict() for n in notes], f, indent=2)
+    except Exception as e:
+        print(f"❌ Error: Failed to save JSON database to '{path}': {e}", file=sys.stderr)
+        sys.exit(1)
 
 def main():
     parser = argparse.ArgumentParser(description="PKM Multitool CLI")
@@ -102,17 +136,17 @@ def main():
     migrate_parser.add_argument("input_file", type=str, help="Path to legacy Evernote ENEX or canonical JSON database")
     migrate_parser.add_argument("-o", "--output", type=str, required=True, help="Output migrated JSON database path")
     migrate_parser.add_argument("--data-dir", type=str, default=None, help="Custom folder path for ID counter state")
-
+ 
     # 6. Triage subcommand
     triage_parser = subparsers.add_parser("triage", help="Run interactive metadata triage dashboard")
     triage_parser.add_argument("database_file", type=str, help="Path to canonical JSON database")
     triage_parser.add_argument("-o", "--output", type=str, required=True, help="Target file to save triaged updates")
-
+ 
     args = parser.parse_args()
     
     if args.command == "import":
         print(f"📖 Importing Evernote Notes from {args.enex_file}...")
-        notes, warnings = parse_evernote_enex(Path(args.enex_file))
+        notes, warnings = load_evernote_notes(Path(args.enex_file))
         for w in warnings:
             print(f"⚠️ Warning: {w}")
             
@@ -125,7 +159,7 @@ def main():
         
     elif args.command == "canonical-export":
         print(f"📊 Creating Airtable canonical export from {args.enex_file}...")
-        notes, warnings = parse_evernote_enex(Path(args.enex_file))
+        notes, warnings = load_evernote_notes(Path(args.enex_file))
         export_canonical_to_airtable_jsonl(notes, Path(args.output))
         print(f"✅ Generated Airtable-ready JSONL: {args.output}")
         
@@ -134,7 +168,7 @@ def main():
         if args.source_file.endswith(".json"):
             notes = load_notes_from_json(Path(args.source_file))
         else:
-            notes, _ = parse_evernote_enex(Path(args.source_file))
+            notes, _ = load_evernote_notes(Path(args.source_file))
             
         total_errors = 0
         for note in notes:
@@ -152,11 +186,23 @@ def main():
             
     elif args.command == "reports-adapters":
         print("📊 Compiling cross-adapter data integrity report...")
-        ev_notes, _ = parse_evernote_enex(Path(args.enex))
+        ev_notes, _ = load_evernote_notes(Path(args.enex))
         
-        with open(args.airtable, "r", encoding="utf-8") as f:
-            at_content = f.read()
-        at_notes = parse_airtable_json(at_content)
+        try:
+            with open(args.airtable, "r", encoding="utf-8") as f:
+                at_content = f.read()
+        except FileNotFoundError:
+            print(f"❌ Error: Airtable file not found: '{args.airtable}'", file=sys.stderr)
+            sys.exit(1)
+        except Exception as e:
+            print(f"❌ Error: Failed to read Airtable file: {e}", file=sys.stderr)
+            sys.exit(1)
+            
+        try:
+            at_notes = parse_airtable_json(at_content)
+        except Exception as e:
+            print(f"❌ Error: Failed to parse Airtable JSON: {e}", file=sys.stderr)
+            sys.exit(1)
         
         report = generate_integrity_report(ev_notes, at_notes)
         print(report)
@@ -166,7 +212,7 @@ def main():
         if args.input_file.endswith(".json"):
             notes = load_notes_from_json(Path(args.input_file))
         else:
-            notes, _ = parse_evernote_enex(Path(args.input_file))
+            notes, _ = load_evernote_notes(Path(args.input_file))
             
         data_dir = Path(args.data_dir) if args.data_dir else None
         id_gen = IdGenerator(data_dir=data_dir)
