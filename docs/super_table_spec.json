@@ -62,7 +62,7 @@
     {
       "source_evernote_element": "en-media",
       "canonical_field": "attachments",
-      "obsidian_markdown_representation": "![[filename.png]] (images) or [[filename.pdf]] (binaries)",
+      "obsidian_markdown_representation": "![[filename]] (images) or [[filename]] (binaries)",
       "required": false,
       "fallback": ""
     },
@@ -83,7 +83,7 @@
     {
       "source_evernote_element": "svg / svg+xml",
       "canonical_field": "attachments/inline_svg",
-      "obsidian_markdown_representation": "Extracted standalone `.svg` reference `![[file.svg]]` or fallback HTML inline",
+      "obsidian_markdown_representation": "Extracted standalone `.svg` reference `![[vector_extract_N.svg]]` or fallback HTML inline",
       "required": false,
       "fallback": ""
     }

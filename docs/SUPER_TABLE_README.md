@@ -31,6 +31,7 @@ This companion document explains how the mappings inside [super_table_spec.json]
     *   `<en-todo>` maps to `- [ ]` (or `- [x]` if the tag has `checked="true"` attribute).
     *   `<en-codeblock>` maps to Obsidian code fences using configurable languages.
     *   `<en-crypt>` maps to standard Obsidian admonition/callout blocks containing the encrypted block hint and raw base64 cipher data.
-    *   `<en-media>` parses inline attachments by checking Evernote's reference MD5 hash, finding the resource element, hashing the base64 data, and embedding a Wikilink representation (`![[filename.png]]` or `[[filename.pdf]]`).
+    *   `<en-media>` parses inline attachments by checking Evernote's reference MD5 hash, matching the resource element, decoding the base64 data, and embedding an auto-resolving Obsidian Wikilink representation: `![[filename]]` for images and `[[filename]]` for non-image binaries.
 4.  **Inline SVG vectors**:
-    *   Recognizes raw XML/HTML SVG elements, extracts them to discrete attachments, and embeds standard Markdown image references to minimize note bloat.
+    *   Recognizes raw XML/HTML SVG elements, extracts valid blocks into standalone `.svg` attachment files inside the isolated note directory, and embeds them via standard Obsidian wikilinks `![[vector_extract_N.svg]]` to minimize note bloat.
+

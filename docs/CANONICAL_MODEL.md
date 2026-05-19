@@ -66,9 +66,13 @@ Taxonomy tags used for indexing and categorizing notes.
 Embedded binary files referenced by note elements.
 *   **Properties**:
     *   `md5` (String, Required): Hexadecimal MD5 hash of the raw payload.
-    *   `mime_type` (String, Required): Internet media type (e.g. `image/png`, `application/pdf`, `image/svg+xml`).
+    *   `mime_type` (String, Required): Internet media type (e.g., `image/png`, `application/pdf`, `image/svg+xml`).
     *   `filename` (String, Required): Sanitized reference filename.
     *   `data` (Bytes, Required): Raw binary content.
+*   **Storage & Reference Mapping**:
+    *   Assets are written dynamically into an isolated folder at `attachments/notes/<note-id>/<filename>`.
+    *   Referenced inside the note body markdown using auto-resolving Obsidian Wikilinks: `![[filename]]` for images/embeds and `[[filename]]` for other file downloads.
+
 
 
 ---

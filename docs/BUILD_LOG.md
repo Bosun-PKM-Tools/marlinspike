@@ -32,3 +32,11 @@ This log tracks the history of key milestones, commands, and file writes.
 ### Phase 3 — Repository Assembly
 *   Assembled initial repository structure including tests, CLI entry points, and documentation.
 *   Separated core functionality into the `sws` package.
+
+### Phase 4 — Truth Pass & Attachment Hardening
+*   Re-homed design documentation directly to the root `docs/` folder, normalizing references and markdown links.
+*   Conducted a truth pass of `docs/CANONICAL_MODEL.md` to match the exact attributes defined in the Python `CanonicalNote` object, including extended STAX Idea System fields.
+*   Exempted GIF format files from lossy image downscaling to prevent flattening animations.
+*   Hardened the documentation (`docs/ATTACHMENTS_POLICY.md`, `docs/SUPER_TABLE_README.md`, `docs/super_table_spec.json`) regarding SVG extraction, PDF/binary treatment, and Wikilink generation constraints.
+*   Added regression tests for GIF downscaling immunity and PDF/non-image binary attachment linking vs. embedding.
+

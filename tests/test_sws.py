@@ -197,6 +197,67 @@ class TestPKMMultitool(unittest.TestCase):
         abs_path = self.vault_path / path
         self.assertEqual(os.path.getsize(abs_path), len(raw_bytes))
 
+    def test_non_image_binary_attachment(self):
+        # Create a mock note with a PDF resource
+        import base64
+        import hashlib
+        pdf_data = b"%PDF-1.4 mock pdf data"
+        pdf_base64 = base64.b64encode(pdf_data).decode("utf-8")
+        pdf_hash = hashlib.md5(pdf_data).hexdigest()
+        
+        pdf_enex = f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">
+<en-export>
+  <note>
+    <title>PDF Document Note</title>
+    <content>
+      <![CDATA[<en-note>
+        <div>Here is an attached PDF document:</div>
+        <en-media type="application/pdf" hash="{pdf_hash}" />
+      </en-note>]]>
+    </content>
+    <created>20260517T201929Z</created>
+    <guid>guid-pdf-123</guid>
+    <resource>
+      <data encoding="base64">{pdf_base64}</data>
+      <mime>application/pdf</mime>
+      <resource-attributes>
+        <file-name>test_doc.pdf</file-name>
+      </resource-attributes>
+    </resource>
+  </note>
+</en-export>
+"""
+        enex_file = Path(self.temp_dir.name) / "pdf_test.enex"
+        with open(enex_file, "w", encoding="utf-8") as f:
+            f.write(pdf_enex)
+            
+        notes, _ = parse_evernote_enex(enex_file)
+        self.assertEqual(len(notes), 1)
+        note = notes[0]
+        
+        # Verify the attachment is registered
+        self.assertEqual(len(note.attachments), 1)
+        self.assertEqual(note.attachments[0].filename, "test_doc.pdf")
+        self.assertEqual(note.attachments[0].mime_type, "application/pdf")
+        
+        # Export to Obsidian and verify that it links instead of embedding
+        note_path = export_note_to_obsidian(str(self.vault_path), note, compress_images=False)
+        self.assertTrue(note_path.exists())
+        
+        with open(note_path, "r", encoding="utf-8") as f:
+            content = f.read()
+            
+        # PDF should be linked as [[test_doc.pdf]], NOT embedded as ![[test_doc.pdf]]
+        self.assertIn("[[test_doc.pdf]]", content)
+        self.assertNotIn("![[test_doc.pdf]]", content)
+        
+        # Verify physical file existence
+        pdf_file_path = self.vault_path / "attachments" / "notes" / "guid-pdf-123" / "test_doc.pdf"
+        self.assertTrue(pdf_file_path.exists())
+        with open(pdf_file_path, "rb") as f:
+            self.assertEqual(f.read(), pdf_data)
+
     def test_airtable_poc_adapter_and_registry(self):
         # 1. Parse Airtable mock row
         airtable_json = json.dumps([MOCK_AIRTABLE_ROW])
