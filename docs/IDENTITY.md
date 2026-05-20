@@ -5,7 +5,7 @@ type: guidelines
 status: active
 project: sws-multitool
 created_at: 2026-05-19T19:48:00Z
-updated_at: 2026-05-19T19:48:00Z
+updated_at: 2026-05-20T00:52:00Z
 tags:
   - identity
   - naming-rules
@@ -23,8 +23,10 @@ This document establishes the official names, descriptors, and import patterns f
 
 *   **Canonical Repo & Project Name**: `sws-multitool`
     *   *Usage*: Used for GitHub repositories, command-line tool descriptions, and human-facing titles.
-*   **Python Package/Import Name**: `sws_multitool`
-    *   *Usage*: Used for the directory holding python source files and in Python `import` statements (e.g., `import sws_multitool`).
+*   **Python Package Distribution Name**: `sws_multitool` (or `sws-multitool`)
+    *   *Usage*: Used for repository packaging configurations (e.g., setuptools, `pyproject.toml`, and `.egg-info`).
+*   **Python Import Name (Namespace)**: `sws`
+    *   *Usage*: Used inside all python source files for imports (e.g., `from sws.canonical.models import CanonicalNote`). The directory under `src/` is `sws`. This namespace is maintained for historical continuity and internal monorepo/ecosystem compatibility.
 *   **Descriptive Title**: `PKM Multitool`
     *   *Usage*: Serves as a descriptive subtitle/phrase to explain what the project does (e.g., `sws-multitool — PKM Multitool`).
 

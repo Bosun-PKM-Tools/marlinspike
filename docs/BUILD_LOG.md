@@ -5,7 +5,7 @@ type: log
 status: active
 project: sws-multitool
 created_at: 2026-05-18T23:15:00Z
-updated_at: 2026-05-20T00:43:00Z
+updated_at: 2026-05-20T00:52:00Z
 tags:
   - build-log
   - milestones
@@ -67,5 +67,14 @@ This log tracks the history of key milestones, commands, and file writes.
 *   Created comprehensive unit tests covering GUID extraction, title-collision suffix mapping, and unresolved link fallbacks.
 *   Updated specifications: `CANONICAL_MODEL.md`, `SUPER_TABLE_README.md`, `EVR_OBS_BIDIRECTIONAL.md`, `super_table_spec.json`, and `ROADMAP.md`.
 *   Ran the delta rebuild index to sync docs/ metadata.
+
+### Phase 8 — Meta-Layer Reconcile & Alignment
+*   Conducted a repository-wide meta-layer audit to reconcile documentation claims with actual shipped code.
+*   Updated category structures in `docs/ROADMAP.md` to explicitly separate shipped, gated, and planned work.
+*   Corrected import namespace definitions in `docs/IDENTITY.md` to resolve documentation drift with the active package namespace (`sws`).
+*   Patched command examples in `README.md` to match actual `sync_daemon.py` CLI parameters (removing unsupported `--dry-run` flag).
+*   Consolidated temporary/agent artifacts (`implementation_plan.md`, `task.md`, `walkthrough.md`) to clearly flag them as execution history records.
+*   Fleshed out Airtable API integration setup requirements and configuration schemas in `docs/AIRTABLE_ADAPTER_DESIGN.md` as preparation for future development.
+
 
 

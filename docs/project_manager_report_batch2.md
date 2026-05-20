@@ -1,5 +1,10 @@
 # STAX PKM Multitool: Project Manager Report (Batch 2)
 
+> [!NOTE]
+> **SUPERSEDED**: This project manager report is preserved for historical reference only. For the active project status, refer to the canonical source-of-truth docs:
+> * Central Roadmap: [ROADMAP.md](ROADMAP.md)
+> * Chronological Milestones: [BUILD_LOG.md](BUILD_LOG.md)
+
 **Report Date**: May 18, 2026  
 **Handoff Wave**: Wave 2 Complete  
 **Project Status**: 🟢 FULLY OPERATIONAL & COMPLIANT  

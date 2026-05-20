@@ -5,7 +5,7 @@ type: design
 status: active
 project: sws-multitool
 created_at: 2026-05-18T23:15:00Z
-updated_at: 2026-05-19T14:29:00Z
+updated_at: 2026-05-20T00:53:00Z
 tags:
   - airtable
   - adapter-design
@@ -86,3 +86,41 @@ To facilitate rapid local testing without external API network calls, the Airtab
 ```
 
 The adapter translates this record into standard `CanonicalNote` objects with the source system designated as `"airtable"`.
+
+---
+
+## 4. Live REST API Integration Specifications
+
+When transitioning from the mock/JSON adapter to a live REST integration, the implementation must adhere to the following design boundaries:
+
+### A. Environment Configuration & Authentication
+The integration will read credentials from the system environment. The required variables are:
+*   `AIRTABLE_API_TOKEN`: The Personal Access Token (PAT) with scopes: `data.records:read` (and optionally `data.records:write` if write-back is enabled).
+*   `AIRTABLE_BASE_ID`: The unique alphanumeric ID of the target Airtable base (starts with `app`).
+*   `AIRTABLE_TABLE_NAME`: The name of the table inside the base (e.g., `Notes` or `Creative Inbox`).
+
+### B. Dry-Run Safety Gating
+*   **Default Behavior**: Any CLI sync command executing Airtable retrieval/write operations must default to dry-run mode (read-only audit/dry-run logging).
+*   **Activation Gate**: Live updates/ingestion require an explicit CLI flag (e.g., `--live`) and environment validation. If the environment variables are missing, the command must abort with a friendly user error (exit code 1).
+*   **Networking**: Standard library `urllib.request` should be preferred for API requests to minimize external dependency footprints.
+
+### C. Attachment Processing Policy
+Airtable provides attachments as an array of objects under a field (typically `Attachments`):
+```json
+[
+  {
+    "id": "attXXXXXX",
+    "url": "https://v5.airtableusercontent.com/.../photo.jpg",
+    "filename": "photo.jpg",
+    "size": 102400,
+    "type": "image/jpeg"
+  }
+]
+```
+*   **Retrieval**: The adapter must retrieve each attachment file by sending an authenticated GET request to the provided `url`.
+*   **Pipeline Hand-off**: Downloaded binary streams must be passed to the core `sws` attachment pipeline:
+    1.  Calculate MD5 checksum for deduplication.
+    2.  Check file type and handle appropriately (e.g., downscale raster images except GIFs, save inline SVGs, store binaries).
+    3.  Save the physical file under `public/outputs/attachments/` or the designated vault paths.
+    4.  Update the canonical note properties or body markdown link syntax with the correct local file path.
+

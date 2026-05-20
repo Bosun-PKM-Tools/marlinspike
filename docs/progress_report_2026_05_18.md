@@ -1,5 +1,10 @@
 # SWS Project Progress Report: Idea System Canonization
 
+> [!NOTE]
+> **SUPERSEDED**: This progress report is preserved for historical reference only. For the active project status, refer to the canonical source-of-truth docs:
+> * Central Roadmap: [ROADMAP.md](ROADMAP.md)
+> * Chronological Milestones: [BUILD_LOG.md](BUILD_LOG.md)
+
 **Date**: May 18, 2026  
 **Status**: 🟢 ACTIVE DEV PASS COMPLETED  
 **Repository**: See-What-Sticks (SWS)  

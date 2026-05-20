@@ -74,7 +74,7 @@ npm run dev
 The sync daemon translates canonical data into Plane REST payloads. In standalone mode, it defaults to a safe dry-run logging mode using local paths:
 
 ```bash
-python src/sws/sync_daemon.py --dry-run
+python src/sws/sync_daemon.py
 ```
 
 Logs will be written to `logs/plane_sync_dry_run.log`.
