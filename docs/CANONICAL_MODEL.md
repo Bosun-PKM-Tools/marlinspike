@@ -30,7 +30,7 @@ Represents the container/page level of an entry (e.g., an Evernote note, an Obsi
 *   **Properties**:
     *   `id` (String, Required): A unique identifier (legacy source GUID or sequential ID of the format `ID#######`). In Obsidian exports, this is written as `id: <value>` in the YAML frontmatter and is utilized to resolve note-title collisions dynamically.
     *   `title` (String, Required): The note title/header.
-    *   `body` (String, Required): The text content/payload (represented as CommonMark/GFM markdown).
+    *   `body` (String, Required): The text content/payload (represented as CommonMark/GFM markdown). During Obsidian export, internal note-to-note links (Evernote URLs/URIs) are parsed and resolved into collision-aware wikilinks `[[filename|Text]]` or `[[filename]]` using pre-computed batch ID maps. Unresolved internal links remain as standard non-destructive markdown links.
     *   `created_at` (ISO-8601 String, Required): Date-time of creation.
     *   `updated_at` (ISO-8601 String, Required): Date-time of last edit.
     *   `source_system` (String, Required): The system that generated this note (e.g., `"evernote"`, `"airtable"`, `"obsidian"`).
@@ -72,6 +72,7 @@ Embedded binary files referenced by note elements.
 *   **Storage & Reference Mapping**:
     *   Assets are written dynamically into an isolated folder at `attachments/notes/<note-id>/<filename>`.
     *   Referenced inside the note body markdown using auto-resolving Obsidian Wikilinks: `![[filename]]` for images/embeds and `[[filename]]` for other file downloads.
+    *   Internal note links are converted into standard Obsidian Wikilinks `[[filename|Link Text]]` pointing to the destination filename (excluding the `.md` extension). If a destination note title has collided, it points to the ID-suffixed filename `[[Title_ID|Link Text]]`. Unresolved internal links remain as standard markdown links.
 
 
 

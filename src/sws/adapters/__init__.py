@@ -54,9 +54,13 @@ def obsidian_export_adapter(notes: List[CanonicalNote], target_config: Dict[str,
     if not vault_root:
         raise ValueError("Obsidian exporter requires 'vault_root' setting.")
     compress = target_config.get("compress_images", False)
+    
+    from sws.exporters.obsidian import build_id_to_filename_map
+    id_map = build_id_to_filename_map(vault_root, notes)
+    
     paths = []
     for note in notes:
-        path = export_note_to_obsidian(vault_root, note, compress_images=compress)
+        path = export_note_to_obsidian(vault_root, note, compress_images=compress, id_map=id_map)
         paths.append(str(path))
     return paths
 

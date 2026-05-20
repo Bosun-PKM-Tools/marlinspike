@@ -93,6 +93,13 @@
       "obsidian_markdown_representation": "Extracted standalone `.svg` reference `![[vector_extract_N.svg]]` or fallback HTML inline",
       "required": false,
       "fallback": ""
+    },
+    {
+      "source_evernote_element": "a[href^='evernote:///view/'] / a[href*='evernote.com/shard/']",
+      "canonical_field": "body/links",
+      "obsidian_markdown_representation": "[[target_filename|Link Text]] (or [[target_filename]] if matches text). Collided targets map to [[Title_ID|Link Text]]. Unresolved targets remain as standard markdown links: [Link Text](evernote:///...)",
+      "required": false,
+      "fallback": ""
     }
   ]
 }

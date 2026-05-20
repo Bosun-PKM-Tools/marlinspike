@@ -30,6 +30,7 @@ This document details the feasibility, mechanics, and design constraints of roun
 | **Simple Tables** | Yes | Simple grid alignments translate cleanly to standard GFM Markdown pipe tables. |
 | **Attachments** | Yes | Files stored inside Obsidian `attachments/` folder match resource XML metadata elements in Evernote exports. |
 | **Tags** | Yes | Obsidian frontmatter `tags: List` map directly back to `<tag>` collections. |
+| **Internal Links** | Yes | Evernote links (`evernote:///view/...` or `evernote.com/shard/...`) are resolved against batch ID maps during export, generating clean Obsidian Wikilinks `[[filename\|Text]]` (or collision-mitigated `[[Title_ID\|Text]]`). Unresolved internal links remain as standard non-destructive markdown links. |
 | **Rich Styling** | No | Evernote inline styling (`font-size`, `color`, `background`) is stripped during Markdown conversion. Re-exporting would result in plain text without those styles. |
 | **Obsidian Admonitions** | Partial | Admonitions/Callouts (`> [!info]`) translate back to styled quote blocks in Evernote since ENML does not natively support callout components. |
 

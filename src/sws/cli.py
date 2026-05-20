@@ -151,8 +151,11 @@ def main():
             print(f"⚠️ Warning: {w}")
             
         print(f"💾 Saving notes into Obsidian Vault at {args.output}...")
+        from sws.exporters.obsidian import build_id_to_filename_map
+        id_map = build_id_to_filename_map(args.output, notes)
+        
         for note in notes:
-            path = export_note_to_obsidian(args.output, note, compress_images=args.compress)
+            path = export_note_to_obsidian(args.output, note, compress_images=args.compress, id_map=id_map)
             print(f"✅ Exported: {path.name}")
             
         print(f"🚀 Finished converting {len(notes)} notes successfully!")

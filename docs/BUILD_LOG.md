@@ -5,7 +5,7 @@ type: log
 status: active
 project: sws-multitool
 created_at: 2026-05-18T23:15:00Z
-updated_at: 2026-05-19T20:53:00Z
+updated_at: 2026-05-20T00:43:00Z
 tags:
   - build-log
   - milestones
@@ -57,4 +57,15 @@ This log tracks the history of key milestones, commands, and file writes.
 *   Created remote check-for-duplicate queries to match existing issues with `[<note_id>]` prefix, updating them via PATCH instead of creating duplicate records.
 *   Wrote config templates in [config.env.example](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/docs/config.env.example) and updated daemon specifications.
 *   Created comprehensive unit tests for dry-run/live environment gating, priority normalization, mock request validation, and duplicate PATCH updates.
+
+### Phase 7 — WikiLink & Path-Resolution Hardening
+*   Implemented Evernote internal note link translation to Obsidian WikiLink syntax (`[[filename|Text]]` or `[[filename]]`).
+*   Added target note GUID/ID extraction supporting standard internal URI (`evernote:///view/...`) and web URL (`evernote.com/shard/...`) formats.
+*   Implemented batch `id_map` pre-computation (`build_id_to_filename_map`) to map note IDs/GUIDs to final collision-mitigated filenames.
+*   Integrated the batch-mapping logic into the main CLI import command and the `obsidian_export_adapter`.
+*   Added defensive non-destructive fallbacks for unresolved links and warning logs for debugging.
+*   Created comprehensive unit tests covering GUID extraction, title-collision suffix mapping, and unresolved link fallbacks.
+*   Updated specifications: `CANONICAL_MODEL.md`, `SUPER_TABLE_README.md`, `EVR_OBS_BIDIRECTIONAL.md`, `super_table_spec.json`, and `ROADMAP.md`.
+*   Ran the delta rebuild index to sync docs/ metadata.
+
 

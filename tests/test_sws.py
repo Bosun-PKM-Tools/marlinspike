@@ -561,3 +561,74 @@ class TestPKMMultitool(unittest.TestCase):
         # Verify ENML wrappers were clean stripped
         self.assertEqual(note.body, "Standard note body")
 
+    def test_wikilink_resolution_and_collisions(self):
+        from sws.exporters.obsidian import build_id_to_filename_map, export_note_to_obsidian
+        
+        # 1. Create notes with title collision
+        note1 = CanonicalNote(
+            id="ID0000001",
+            title="Design Document",
+            body="First note.",
+            created_at="2026-05-18T05:00:00Z",
+            updated_at="2026-05-18T05:00:00Z",
+            source_system="evernote"
+        )
+        note2 = CanonicalNote(
+            id="ID0000002",
+            title="Design Document",
+            body="Second note with colliding title.",
+            created_at="2026-05-18T05:00:00Z",
+            updated_at="2026-05-18T05:00:00Z",
+            source_system="evernote"
+        )
+        
+        # 3. Third note linking to both + an unresolved link
+        body_xml = (
+            'Links:<br/>'
+            '<a href="evernote:///view/123/s1/ID0000001/ID0000001/">Link to Note 1</a><br/>'
+            '<a href="https://www.evernote.com/shard/s2/nl/456/ID0000002/">Link to Note 2</a><br/>'
+            '<a href="evernote:///view/123/s1/ID0000004/ID0000004/">Link to Note 4</a>'
+        )
+        note3 = CanonicalNote(
+            id="ID0000003",
+            title="Index Note",
+            body=body_xml,
+            created_at="2026-05-18T05:00:00Z",
+            updated_at="2026-05-18T05:00:00Z",
+            source_system="evernote"
+        )
+        
+        notes = [note1, note2, note3]
+        
+        # Build id map
+        id_map = build_id_to_filename_map(str(self.vault_path), notes)
+        
+        # Verify map values
+        self.assertEqual(id_map["ID0000001"], "Design Document")
+        self.assertEqual(id_map["ID0000002"], "Design Document_ID0000002")
+        self.assertEqual(id_map["ID0000003"], "Index Note")
+        
+        # Export notes
+        path1 = export_note_to_obsidian(str(self.vault_path), note1, id_map=id_map)
+        path2 = export_note_to_obsidian(str(self.vault_path), note2, id_map=id_map)
+        path3 = export_note_to_obsidian(str(self.vault_path), note3, id_map=id_map)
+        
+        # Check files exist
+        self.assertTrue(path1.exists())
+        self.assertTrue(path2.exists())
+        self.assertTrue(path3.exists())
+        self.assertEqual(path1.name, "Design Document.md")
+        self.assertEqual(path2.name, "Design Document_ID0000002.md")
+        
+        # Verify exported content of note3 contains resolved WikiLinks
+        with open(path3, "r", encoding="utf-8") as f:
+            content = f.read()
+            
+        # Resolved links should be WikiLinks
+        self.assertIn("[[Design Document|Link to Note 1]]", content)
+        self.assertIn("[[Design Document_ID0000002|Link to Note 2]]", content)
+        
+        # Unresolved link should remain a normal non-destructive markdown link
+        self.assertIn("[Link to Note 4](evernote:///view/123/s1/ID0000004/ID0000004/)", content)
+
+

@@ -32,11 +32,11 @@ This roadmap tracks the development progress of `sws-multitool`. Features are pa
 *   **Decoupled Sync Daemon (Plane Integration)**: A background service that runs independently of web interfaces to orchestrate sync pipelines. Equipped with live-ready Plane API endpoints, environment gating, and remote duplicate check safeguards.
 *   **CLI Error-Hardening**: Captures common operator errors (file not found, XML parse failure, JSON decode failure) and exits cleanly with exit code 1 and a user-friendly error output, avoiding Python tracebacks.
 *   **Obsidian Note-Title Collision Safeguards**: Writes unique note IDs to the frontmatter (`id:` property) and dynamically checks for note-title duplicates during export, appending the note ID to the output filename to ensure data isolation while remaining idempotent.
+*   **Internal WikiLink & Path Resolution Hardening**: Resolves Evernote-origin internal note URLs (`evernote:///view/...` or `evernote.com/shard/...`) against batch ID maps during export, generating clean, collision-aware Obsidian Wikilinks (`[[filename|Text]]` or `[[filename]]`). Includes target-assisted resolution and safe non-destructive fallbacks with warning logs for unresolved targets.
 
 ## In-Progress & Partial Features
 
 *   **Bidirectional Sync Design**: Feasibility analysis and design specs for round-tripping notes between Evernote and Obsidian.
-*   **Internal Wikilink Resolution**: The converter translates Evernote note URIs (`evernote:///`) to wikilinks `[[wikilinks]]` if the targets are in the same batch, but full title/GUID table mapping is in progress.
 
 ## Planned Features (Future)
 

@@ -35,4 +35,10 @@ This companion document explains how the mappings inside [super_table_spec.json]
     *   `<en-media>` parses inline attachments by checking Evernote's reference MD5 hash, matching the resource element, decoding the base64 data, and embedding an auto-resolving Obsidian Wikilink representation: `![[filename]]` for images and `[[filename]]` for non-image binaries.
 4.  **Inline SVG vectors**:
     *   Recognizes raw XML/HTML SVG elements, extracts valid blocks into standalone `.svg` attachment files inside the isolated note directory, and embeds them via standard Obsidian wikilinks `![[vector_extract_N.svg]]` to minimize note bloat.
+5.  **Internal Note Links**:
+    *   Intercepts HTML anchors `<a>` targeting Evernote internal URLs (`evernote:///view/...` or `evernote.com/shard/...`).
+    *   Resolves the destination GUID against the batch ID map.
+    *   If found, compiles it as an Obsidian Wikilink `[[filename|Text]]` or `[[filename]]`.
+    *   If the target note had a title collision, it successfully resolves to the ID-suffixed filename `[[Title_ID|Text]]` to ensure links remain unbroken.
+    *   Unresolved internal links remain as non-destructive standard markdown links and log warnings.
 
