@@ -4,6 +4,7 @@ from sws.canonical.models import CanonicalNote
 from sws.importers.evernote import parse_evernote_enex
 from sws.exporters.obsidian import export_note_to_obsidian
 from sws.adapters.airtable_poc import parse_airtable_json
+from sws.exporters.idea_system import push_notes_to_idea_system
 
 logger = logging.getLogger("sws.adapters")
 
@@ -73,7 +74,17 @@ def airtable_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote
         content = f.read()
     return parse_airtable_json(content)
 
+# 4. idea-system Exporter Adapter wrapper
+def idea_system_export_adapter(notes: List[CanonicalNote], target_config: Dict[str, Any]) -> List[Any]:
+    return push_notes_to_idea_system(
+        notes,
+        live=target_config.get("live", False),
+        api_base=target_config.get("api_base"),
+        token=target_config.get("token"),
+    )
+
 # Register default adapters
 registry.register_importer("evernote", evernote_import_adapter)
 registry.register_importer("airtable_poc", airtable_import_adapter)
 registry.register_exporter("obsidian", obsidian_export_adapter)
+registry.register_exporter("idea_system", idea_system_export_adapter)

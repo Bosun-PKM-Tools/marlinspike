@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "sws-multitool"
+version = "0.1.0"
+description = "PKM Multitool — offline-first data liberation engine (Evernote → Obsidian / Airtable / idea-system)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "markdownify>=0.11.6",
+    "python-dateutil>=2.8.2",
+    "Pillow>=10.0.0",
+]
+
+[project.scripts]
+sws-multitool = "sws.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"

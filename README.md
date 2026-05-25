@@ -24,10 +24,38 @@ The PKM Multitool extracts raw data from closed platforms (like Evernote), maps 
 
 *Note: The Python package retains the `sws` (See-What-Sticks) namespace for historical continuity and internal monorepo compatibility.*
 
+## idea-system Integration
+
+`sws-multitool` is pip-installable and can be used as a shared library by the
+`idea-system` repo, eliminating redundant parser/canonical-model code across
+both projects.
+
+**One-time setup on Sparky (inside the idea-system venv):**
+
+```bash
+pip install -e ~/repos/sws-multitool
+```
+
+**Push Evernote notes directly into the idea-system intake API:**
+
+```bash
+# Dry run (safe default)
+sws-multitool push-to-idea-system my_notes.enex
+
+# Live push (requires IDEA_SYSTEM_API and IDEA_SYSTEM_TOKEN env vars)
+sws-multitool push-to-idea-system my_notes.enex --live
+```
+
+See [docs/IDEA_SYSTEM_INTEGRATION.md](docs/IDEA_SYSTEM_INTEGRATION.md) for the
+full guide including environment variables, the recommended migrate → triage →
+push workflow, and the `_build_payload()` reference if the intake API schema
+changes.
+
 ## Documentation Navigation
 
 The core system guidelines and architecture design are fully mapped under the [docs/](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/docs/) directory:
 
+*   [IDEA_SYSTEM_INTEGRATION.md](docs/IDEA_SYSTEM_INTEGRATION.md): How to install sws-multitool as a pip package and push notes to idea-system.
 *   [IDENTITY.md](docs/IDENTITY.md): Project naming conventions, namespaces, and guidelines.
 *   [ROADMAP.md](docs/ROADMAP.md): Outline of completed, in-progress, and planned roadmap items.
 *   [CANONICAL_MODEL.md](docs/CANONICAL_MODEL.md): Schema and fields of the adapter-neutral canonical representation.

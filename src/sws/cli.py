@@ -14,6 +14,7 @@ if sys.platform.startswith("win"):
 from sws.importers.evernote import parse_evernote_enex
 from sws.exporters.obsidian import export_note_to_obsidian
 from sws.exporters.airtable_exporter import export_canonical_to_airtable_jsonl
+from sws.exporters.idea_system import push_notes_to_idea_system
 from sws.adapters.airtable_poc import parse_airtable_json
 from sws.reports import generate_integrity_report
 from sws.adapters import registry
@@ -141,7 +142,36 @@ def main():
     triage_parser = subparsers.add_parser("triage", help="Run interactive metadata triage dashboard")
     triage_parser.add_argument("database_file", type=str, help="Path to canonical JSON database")
     triage_parser.add_argument("-o", "--output", type=str, required=True, help="Target file to save triaged updates")
- 
+
+    # 7. Push-to-idea-system subcommand
+    push_parser = subparsers.add_parser(
+        "push-to-idea-system",
+        help="Push canonical notes to the idea-system intake API",
+    )
+    push_parser.add_argument(
+        "source_file",
+        type=str,
+        help="Path to .enex or canonical .json database",
+    )
+    push_parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Make real HTTP requests (requires IDEA_SYSTEM_API and IDEA_SYSTEM_TOKEN env vars)",
+    )
+    push_parser.add_argument(
+        "--api",
+        type=str,
+        default=None,
+        metavar="URL",
+        help="idea-system API base URL (overrides IDEA_SYSTEM_API env var)",
+    )
+    push_parser.add_argument(
+        "--token",
+        type=str,
+        default=None,
+        help="idea-system intake token (overrides IDEA_SYSTEM_TOKEN env var)",
+    )
+
     args = parser.parse_args()
     
     if args.command == "import":
@@ -227,10 +257,46 @@ def main():
     elif args.command == "triage":
         print(f"🛠️ Starting Triage loop for {args.database_file}...")
         notes = load_notes_from_json(Path(args.database_file))
-        
+
         triaged_notes = run_triage_loop(notes)
         save_notes_to_json(triaged_notes, Path(args.output))
         print(f"💾 Changes successfully saved to {args.output}!")
+
+    elif args.command == "push-to-idea-system":
+        if args.source_file.endswith(".json"):
+            notes = load_notes_from_json(Path(args.source_file))
+        else:
+            notes, warnings = load_evernote_notes(Path(args.source_file))
+            for w in warnings:
+                print(f"⚠️ Warning: {w}")
+
+        mode_label = "LIVE" if args.live else "DRY RUN"
+        print(f"📤 Pushing {len(notes)} note(s) to idea-system [{mode_label}]...")
+
+        try:
+            results = push_notes_to_idea_system(
+                notes,
+                live=args.live,
+                api_base=args.api,
+                token=args.token,
+            )
+        except EnvironmentError as e:
+            print(f"❌ Configuration error: {e}", file=sys.stderr)
+            sys.exit(1)
+
+        succeeded = sum(1 for r in results if r.success)
+        failed = len(results) - succeeded
+
+        for r in results:
+            if r.success:
+                status = f"HTTP {r.status_code}" if r.status_code else "queued (dry run)"
+                print(f"  ✅ {r.title} ({r.note_id}) → {status}")
+            else:
+                print(f"  ❌ {r.title} ({r.note_id}) → {r.status_code or ''} {r.error or ''}")
+
+        print(f"\n{'✅' if failed == 0 else '⚠️'} {succeeded}/{len(results)} notes pushed successfully.")
+        if failed:
+            sys.exit(1)
 
 if __name__ == "__main__":
     main()
