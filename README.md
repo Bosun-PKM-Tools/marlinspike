@@ -1,3 +1,5 @@
+> **STAX Format** · Lifecycle: Active — Improving · Security: $security · [Governance](.orchestration/agent-instructions.md)
+
 # sws-multitool â€” PKM Multitool
 
 
@@ -125,3 +127,4 @@ Early prototype conversion scripts (like `enex2obsidian.py`) have been preserved
 ## Governance & Identity
 
 Please see `docs/IDENTITY.md` and `docs/GOVERNANCE.md` for information regarding naming conventions and how this standalone repository interacts with the broader STAX ecosystem.
+
