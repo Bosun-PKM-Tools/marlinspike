@@ -1,18 +1,15 @@
-> **STAX Format** � Lifecycle: Active � Improving � Security: $security � [Governance](.orchestration/agent-instructions.md)
->
-> 
+> **STAX Format** ? Lifecycle: `Active ? Improving` ? Security: `Internal` ? [Governance](.orchestration/agent-instructions.md)
 
-
-# sws-multitool — PKM Multitool
+# sws-multitool â PKM Multitool
 
 
 > [!IMPORTANT]
-> **🤖 FOR AI AGENTS, CODING COMPANIONS, AND AUTOMATED SYSTEMS:**
+> **ð¤ FOR AI AGENTS, CODING COMPANIONS, AND AUTOMATED SYSTEMS:**
 > This repository is governed by the **STAX Operating System**. Before taking *any* action, analyzing files, or proposing modifications, you **must** read and strictly adhere to:
 > 1. [ops/soul.md](ops/soul.md) (Philosophical Compass)
 > 2. [ops/agent-rules.md](ops/agent-rules.md) (Enforceable Rules & the 7-Step Sequence)
 >
-> You are required to run through the **Inventory ➔ Summarize ➔ Classify ➔ Propose ➔ Implement ➔ Update Docs ➔ Archive Leftovers** sequence for every run.
+> You are required to run through the **Inventory â Summarize â Classify â Propose â Implement â Update Docs â Archive Leftovers** sequence for every run.
 
 
 
@@ -52,7 +49,7 @@ sws-multitool push-to-idea-system my_notes.enex --live
 ```
 
 See [docs/IDEA_SYSTEM_INTEGRATION.md](docs/IDEA_SYSTEM_INTEGRATION.md) for the
-full guide including environment variables, the recommended migrate → triage →
+full guide including environment variables, the recommended migrate â triage â
 push workflow, and the `_build_payload()` reference if the intake API schema
 changes.
 
@@ -100,7 +97,7 @@ python src/sws/cli.py --help
 The CLI implements user-friendly error-handling for standard runtime errors (such as missing files, invalid JSON databases, or malformed XML/ENEX formatting). Instead of throwing long python tracebacks, it prints a clean error message to standard error and exits with status code `1`. For example:
 
 ```text
-❌ Error: File not found: 'non_existent_file.enex'
+â Error: File not found: 'non_existent_file.enex'
 ```
 
 ### 3. Running the React Dashboard
@@ -130,4 +127,3 @@ Early prototype conversion scripts (like `enex2obsidian.py`) have been preserved
 ## Governance & Identity
 
 Please see `docs/IDENTITY.md` and `docs/GOVERNANCE.md` for information regarding naming conventions and how this standalone repository interacts with the broader STAX ecosystem.
-
