@@ -1,0 +1,12 @@
+repo_name: sws-multitool
+repo_type: Tool / Discovery
+lifecycle_state: Active
+active_sub_state: Improving
+security_tier: Internal
+system_prompt_file: stax/ops/agent-prompts/tool-system.txt
+model: claude-sonnet-4-6
+max_tokens: 8000
+daily_budget_usd: 2.00
+spend_tier_order:
+  - web_subscription
+  - console_api
