@@ -55,7 +55,7 @@ changes.
 
 ## Documentation Navigation
 
-The core system guidelines and architecture design are fully mapped under the [docs/](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/docs/) directory:
+The core system guidelines and architecture design are fully mapped under the [docs/](docs/) directory:
 
 *   [IDEA_SYSTEM_INTEGRATION.md](docs/IDEA_SYSTEM_INTEGRATION.md): How to install sws-multitool as a pip package and push notes to idea-system.
 *   [IDENTITY.md](docs/IDENTITY.md): Project naming conventions, namespaces, and guidelines.
