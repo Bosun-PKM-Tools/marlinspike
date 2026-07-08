@@ -7,9 +7,9 @@ from typing import List, Optional
 from xml.etree import ElementTree as ET
 from dateutil import parser as dateparser
 
-from sws.canonical.models import CanonicalNote, CanonicalAttachment, CanonicalProperty
+from puntr.canonical.models import CanonicalNote, CanonicalAttachment, CanonicalProperty
 
-logger = logging.getLogger("sws.importers.evernote")
+logger = logging.getLogger("puntr.importers.evernote")
 
 def parse_enex_date(raw: Optional[str]) -> str:
     if not raw:

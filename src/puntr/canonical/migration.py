@@ -1,7 +1,7 @@
 import re
 from typing import List
-from sws.canonical.models import CanonicalNote
-from sws.canonical.id_generator import IdGenerator
+from puntr.canonical.models import CanonicalNote
+from puntr.canonical.id_generator import IdGenerator
 
 def extract_fallback_blurb(body: str) -> str:
     """Extracts a clean fallback blurb from the markdown body."""

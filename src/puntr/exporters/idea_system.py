@@ -10,7 +10,7 @@ Install sws-multitool as an editable package on the host running idea-system:
     pip install -e /path/to/sws-multitool
 
 Then import directly:
-    from sws.exporters.idea_system import push_notes_to_idea_system
+    from puntr.exporters.idea_system import push_notes_to_idea_system
 
 See docs/IDEA_SYSTEM_INTEGRATION.md for the full setup guide.
 """
@@ -23,9 +23,9 @@ import urllib.request
 from dataclasses import dataclass
 from typing import List, Optional
 
-from sws.canonical.models import CanonicalNote
+from puntr.canonical.models import CanonicalNote
 
-logger = logging.getLogger("sws.exporters.idea_system")
+logger = logging.getLogger("puntr.exporters.idea_system")
 
 INTAKE_ENDPOINT = "/intake"
 

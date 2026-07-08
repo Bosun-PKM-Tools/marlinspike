@@ -11,17 +11,17 @@ if sys.platform.startswith("win"):
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8")
 
-from sws.importers.evernote import parse_evernote_enex
-from sws.exporters.obsidian import export_note_to_obsidian
-from sws.exporters.airtable_exporter import export_canonical_to_airtable_jsonl
-from sws.exporters.idea_system import push_notes_to_idea_system
-from sws.adapters.airtable_poc import parse_airtable_json
-from sws.reports import generate_integrity_report
-from sws.adapters import registry
-from sws.canonical.models import CanonicalNote
-from sws.canonical.id_generator import IdGenerator
-from sws.canonical.migration import migrate_notes
-from sws.triage import run_triage_loop
+from puntr.importers.evernote import parse_evernote_enex
+from puntr.exporters.obsidian import export_note_to_obsidian
+from puntr.exporters.airtable_exporter import export_canonical_to_airtable_jsonl
+from puntr.exporters.idea_system import push_notes_to_idea_system
+from puntr.adapters.airtable_poc import parse_airtable_json
+from puntr.reports import generate_integrity_report
+from puntr.adapters import registry
+from puntr.canonical.models import CanonicalNote
+from puntr.canonical.id_generator import IdGenerator
+from puntr.canonical.migration import migrate_notes
+from puntr.triage import run_triage_loop
 
 def validate_note(note) -> list[str]:
     """Validates required canonical note fields according to CANONICAL_MODEL.md and extended specs."""
@@ -181,7 +181,7 @@ def main():
             print(f"⚠️ Warning: {w}")
             
         print(f"💾 Saving notes into Obsidian Vault at {args.output}...")
-        from sws.exporters.obsidian import build_id_to_filename_map
+        from puntr.exporters.obsidian import build_id_to_filename_map
         id_map = build_id_to_filename_map(args.output, notes)
         
         for note in notes:

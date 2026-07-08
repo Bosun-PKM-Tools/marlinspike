@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from typing import List, Dict, Any
-from sws.canonical.models import CanonicalNote, CanonicalProperty
+from puntr.canonical.models import CanonicalNote, CanonicalProperty
 
 def parse_airtable_json(json_content: str) -> List[CanonicalNote]:
     """

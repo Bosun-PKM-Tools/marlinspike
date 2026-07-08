@@ -1,6 +1,6 @@
 import sys
 from typing import List, Optional
-from sws.canonical.models import CanonicalNote
+from puntr.canonical.models import CanonicalNote
 
 def print_triage_header():
     """Prints a beautiful dashboard header to the console."""

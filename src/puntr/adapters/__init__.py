@@ -1,12 +1,12 @@
 import logging
 from typing import Callable, Any, Dict, List
-from sws.canonical.models import CanonicalNote
-from sws.importers.evernote import parse_evernote_enex
-from sws.exporters.obsidian import export_note_to_obsidian
-from sws.adapters.airtable_poc import parse_airtable_json
-from sws.exporters.idea_system import push_notes_to_idea_system
+from puntr.canonical.models import CanonicalNote
+from puntr.importers.evernote import parse_evernote_enex
+from puntr.exporters.obsidian import export_note_to_obsidian
+from puntr.adapters.airtable_poc import parse_airtable_json
+from puntr.exporters.idea_system import push_notes_to_idea_system
 
-logger = logging.getLogger("sws.adapters")
+logger = logging.getLogger("puntr.adapters")
 
 class AdapterRegistry:
     """
@@ -56,7 +56,7 @@ def obsidian_export_adapter(notes: List[CanonicalNote], target_config: Dict[str,
         raise ValueError("Obsidian exporter requires 'vault_root' setting.")
     compress = target_config.get("compress_images", False)
     
-    from sws.exporters.obsidian import build_id_to_filename_map
+    from puntr.exporters.obsidian import build_id_to_filename_map
     id_map = build_id_to_filename_map(vault_root, notes)
     
     paths = []
