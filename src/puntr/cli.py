@@ -172,6 +172,39 @@ def main():
         help="idea-system intake token (overrides IDEA_SYSTEM_TOKEN env var)",
     )
 
+    # 8. PDF Merge subcommand
+    pdf_merge_parser = subparsers.add_parser("pdf-merge", help="Merge multiple PDFs into a single file")
+    pdf_merge_parser.add_argument("input_files", nargs="+", type=str, help="Paths to input PDF files")
+    pdf_merge_parser.add_argument("-o", "--output", type=str, required=True, help="Path to output PDF file")
+
+    # 9. PDF Split subcommand
+    pdf_split_parser = subparsers.add_parser("pdf-split", help="Split a PDF by page ranges (e.g. '1-3, 5-7')")
+    pdf_split_parser.add_argument("input_file", type=str, help="Path to input PDF file")
+    pdf_split_parser.add_argument("--ranges", type=str, required=True, help="Page ranges, e.g. '1-3, 5-7'")
+    pdf_split_parser.add_argument("-o", "--output-prefix", type=str, required=True, help="Prefix for output PDF files")
+
+    # 10. PDF Extract subcommand
+    pdf_extract_parser = subparsers.add_parser("pdf-extract", help="Extract specific pages from a PDF")
+    pdf_extract_parser.add_argument("input_file", type=str, help="Path to input PDF file")
+    pdf_extract_parser.add_argument("--pages", type=str, required=True, help="Specific pages to extract, e.g. '2, 4, 8-10'")
+    pdf_extract_parser.add_argument("-o", "--output", type=str, required=True, help="Path to output PDF file")
+
+    # 11. PDF Compress subcommand
+    pdf_compress_parser = subparsers.add_parser("pdf-compress", help="Compress PDF image resolutions to shrink file size")
+    pdf_compress_parser.add_argument("input_file", type=str, help="Path to input PDF file")
+    pdf_compress_parser.add_argument("-o", "--output", type=str, required=True, help="Path to output PDF file")
+    pdf_compress_parser.add_argument("--max-dim", type=int, default=1500, help="Maximum image width/height resolution")
+    pdf_compress_parser.add_argument("--quality", type=int, default=75, help="Image compression quality (1-100)")
+
+    # 12. OCR subcommand
+    ocr_parser = subparsers.add_parser("ocr", help="Extract text from an image or scanned PDF using Tesseract OCR")
+    ocr_parser.add_argument("input_file", type=str, help="Path to image or scanned PDF file")
+    ocr_parser.add_argument("-o", "--output", type=str, help="Path to output text file (prints to stdout if omitted)")
+    ocr_parser.add_argument("-l", "--lang", type=str, default="eng", help="OCR language(s), e.g. 'eng', 'eng+fra'")
+    ocr_parser.add_argument("--config", type=str, default="", help="Extra Tesseract configuration flags")
+    ocr_parser.add_argument("--dpi", type=int, default=150, help="DPI for rasterizing PDF pages")
+    ocr_parser.add_argument("--tesseract-path", type=str, help="Custom path to the Tesseract executable")
+
     args = parser.parse_args()
     
     if args.command == "import":
@@ -296,6 +329,57 @@ def main():
 
         print(f"\n{'✅' if failed == 0 else '⚠️'} {succeeded}/{len(results)} notes pushed successfully.")
         if failed:
+            sys.exit(1)
+
+    elif args.command == "pdf-merge":
+        from puntr.utils.pdf_tools import merge_pdfs
+        print(f"Merging {len(args.input_files)} PDF files into {args.output}...")
+        merge_pdfs(args.input_files, args.output)
+        print("✅ Merge complete!")
+
+    elif args.command == "pdf-split":
+        from puntr.utils.pdf_tools import split_pdf
+        print(f"Splitting PDF {args.input_file} by ranges '{args.ranges}' with prefix '{args.output_prefix}'...")
+        split_pdf(args.input_file, args.ranges, args.output_prefix)
+        print("✅ Split complete!")
+
+    elif args.command == "pdf-extract":
+        from puntr.utils.pdf_tools import extract_pages
+        print(f"Extracting pages '{args.pages}' from {args.input_file} to {args.output}...")
+        try:
+            extract_pages(args.input_file, args.pages, args.output)
+            print("✅ Extraction complete!")
+        except Exception as e:
+            print(f"❌ Error extracting pages: {e}", file=sys.stderr)
+            sys.exit(1)
+
+    elif args.command == "pdf-compress":
+        from puntr.utils.pdf_tools import compress_pdf
+        print(f"Compressing PDF {args.input_file} (max_dim={args.max_dim}, quality={args.quality}) into {args.output}...")
+        compress_pdf(args.input_file, args.output, max_dim=args.max_dim, quality=args.quality)
+        print("✅ Compression complete!")
+
+    elif args.command == "ocr":
+        from puntr.utils.ocr import extract_text
+        print(f"Performing OCR on {args.input_file} (lang={args.lang})...")
+        try:
+            text = extract_text(
+                args.input_file,
+                lang=args.lang,
+                config=args.config,
+                dpi=args.dpi,
+                tesseract_cmd=args.tesseract_path
+            )
+            if args.output:
+                with open(args.output, "w", encoding="utf-8") as f:
+                    f.write(text)
+                print(f"✅ OCR text saved to {args.output}")
+            else:
+                print("\n--- OCR Text Output ---")
+                print(text)
+                print("-----------------------")
+        except Exception as e:
+            print(f"❌ OCR failed: {e}", file=sys.stderr)
             sys.exit(1)
 
 if __name__ == "__main__":

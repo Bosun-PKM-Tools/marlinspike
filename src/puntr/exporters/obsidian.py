@@ -141,15 +141,18 @@ def export_note_to_obsidian(vault_root: str, note: CanonicalNote, compress_image
     for attachment in note.attachments:
         process_attachment(vault_root, note.id, attachment, compress_images=compress_images)
         
-    # 2. Convert ENML body to Markdown
+    # 2. Convert ENML body to Markdown (only for evernote source)
     content = note.body or ""
-    # Strip DOCTYPE and wrappers
-    content = re.sub(r"<\?xml[^?]*\?>", "", content)
-    content = re.sub(r"<!DOCTYPE[^>]*>", "", content)
-    content = re.sub(r"</?en-note[^>]*>", "", content)
-    
-    converter = ENMLConverter(note=note, id_map=id_map, heading_style="ATX", bullets="-")
-    body_md = converter.convert(content)
+    if note.source_system == "evernote":
+        # Strip DOCTYPE and wrappers
+        content = re.sub(r"<\?xml[^?]*\?>", "", content)
+        content = re.sub(r"<!DOCTYPE[^>]*>", "", content)
+        content = re.sub(r"</?en-note[^>]*>", "", content)
+        
+        converter = ENMLConverter(note=note, id_map=id_map, heading_style="ATX", bullets="-")
+        body_md = converter.convert(content)
+    else:
+        body_md = content
     
     # Collapse blank lines in checklists
     body_md = re.sub(r"(- \[[ x]\] [^\n]*)\n\s*\n(?=- \[[ x]\])", r"\1\n", body_md)

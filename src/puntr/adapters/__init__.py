@@ -2,6 +2,9 @@ import logging
 from typing import Callable, Any, Dict, List
 from puntr.canonical.models import CanonicalNote
 from puntr.importers.evernote import parse_evernote_enex
+from puntr.importers.joplin import parse_joplin_jex
+from puntr.importers.roam import parse_roam_json
+from puntr.importers.logseq import parse_logseq_vault
 from puntr.exporters.obsidian import export_note_to_obsidian
 from puntr.adapters.airtable_poc import parse_airtable_json
 from puntr.exporters.idea_system import push_notes_to_idea_system
@@ -88,3 +91,66 @@ registry.register_importer("evernote", evernote_import_adapter)
 registry.register_importer("airtable_poc", airtable_import_adapter)
 registry.register_exporter("obsidian", obsidian_export_adapter)
 registry.register_exporter("idea_system", idea_system_export_adapter)
+
+# Joplin Importer Adapter wrapper
+def joplin_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    jex_path = source_config.get("path")
+    if not jex_path:
+        raise ValueError("Joplin importer requires 'path' setting.")
+    from pathlib import Path
+    notes, warnings = parse_joplin_jex(Path(jex_path))
+    return notes
+
+# Roam Importer Adapter wrapper
+def roam_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    json_path = source_config.get("path")
+    if not json_path:
+        raise ValueError("Roam importer requires 'path' setting.")
+    from pathlib import Path
+    notes, warnings = parse_roam_json(Path(json_path))
+    return notes
+
+# Logseq Importer Adapter wrapper
+def logseq_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    vault_path = source_config.get("path")
+    if not vault_path:
+        raise ValueError("Logseq importer requires 'path' setting.")
+    from pathlib import Path
+    notes, warnings = parse_logseq_vault(Path(vault_path))
+    return notes
+
+# Apple Notes Importer Adapter wrapper
+def apple_notes_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    db_path = source_config.get("path")
+    if not db_path:
+        raise ValueError("Apple Notes importer requires 'path' setting.")
+    from pathlib import Path
+    from puntr.importers.apple_notes import parse_apple_notes_db
+    return parse_apple_notes_db(Path(db_path))
+
+# Day One Importer Adapter wrapper
+def dayone_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    archive_path = source_config.get("path")
+    if not archive_path:
+        raise ValueError("Day One importer requires 'path' setting.")
+    from pathlib import Path
+    from puntr.importers.dayone import parse_dayone_archive
+    return parse_dayone_archive(Path(archive_path))
+
+# SimpleNote Importer Adapter wrapper
+def simplenote_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    archive_path = source_config.get("path")
+    if not archive_path:
+        raise ValueError("SimpleNote importer requires 'path' setting.")
+    from pathlib import Path
+    from puntr.importers.simplenote import parse_simplenote_archive
+    return parse_simplenote_archive(Path(archive_path))
+
+# Register new importers
+registry.register_importer("joplin", joplin_import_adapter)
+registry.register_importer("roam", roam_import_adapter)
+registry.register_importer("logseq", logseq_import_adapter)
+registry.register_importer("apple_notes", apple_notes_import_adapter)
+registry.register_importer("dayone", dayone_import_adapter)
+registry.register_importer("simplenote", simplenote_import_adapter)
+
