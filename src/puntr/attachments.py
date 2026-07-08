@@ -40,6 +40,10 @@ def normalize_vault_path(vault_root: str, note_id: str, filename: str) -> Tuple[
     name_parts = safe_filename.rsplit(".", 1)
     if len(name_parts) == 2:
         name_body, ext = name_parts[0], name_parts[1]
+        # If extension is longer than 5 characters, it's likely a query string or fake extension
+        if len(ext) > 5:
+            name_body = safe_filename
+            ext = "bin"
         if len(name_body) > 50:
             name_body = name_body[:50]
         safe_filename = f"{name_body}.{ext}"
