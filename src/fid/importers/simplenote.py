@@ -6,9 +6,9 @@ import hashlib
 from pathlib import Path
 from typing import List, Dict, Any
 from dateutil import parser as dateparser
-from puntr.canonical.models import CanonicalNote
+from fid.canonical.models import CanonicalNote
 
-logger = logging.getLogger("puntr.importers.simplenote")
+logger = logging.getLogger("fid.importers.simplenote")
 
 def parse_date(date_val) -> str:
     if not date_val:

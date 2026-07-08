@@ -4,9 +4,9 @@ import gzip
 import logging
 from pathlib import Path
 from typing import List
-from puntr.canonical.models import CanonicalNote
+from fid.canonical.models import CanonicalNote
 
-logger = logging.getLogger("puntr.importers.apple_notes")
+logger = logging.getLogger("fid.importers.apple_notes")
 
 def core_data_to_iso(timestamp: float) -> str:
     try:

@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 import io
-from puntr.parsers import heic
+from fid.parsers import heic
 
 class MockExif(dict):
     def get_ifd(self, ifd_id):
@@ -23,12 +23,12 @@ class TestHeicParser(unittest.TestCase):
     
     def test_importerror_when_pillow_heif_missing(self):
         # Temporarily force PILLOW_HEIF_AVAILABLE to False
-        with patch("puntr.parsers.heic.PILLOW_HEIF_AVAILABLE", False):
+        with patch("fid.parsers.heic.PILLOW_HEIF_AVAILABLE", False):
             with self.assertRaises(ImportError) as ctx:
                 heic.open_heic_image(b"fake heic bytes")
             self.assertIn("pillow-heif", str(ctx.exception))
 
-    @patch("puntr.parsers.heic.PILLOW_HEIF_AVAILABLE", True)
+    @patch("fid.parsers.heic.PILLOW_HEIF_AVAILABLE", True)
     @patch("PIL.Image.open")
     def test_exif_extraction(self, mock_image_open):
         # Setup mock image
@@ -54,7 +54,7 @@ class TestHeicParser(unittest.TestCase):
         self.assertAlmostEqual(metadata["gps"]["latitude"], 37.775, places=5)
         self.assertAlmostEqual(metadata["gps"]["longitude"], -122.41944, places=5)
 
-    @patch("puntr.parsers.heic.PILLOW_HEIF_AVAILABLE", True)
+    @patch("fid.parsers.heic.PILLOW_HEIF_AVAILABLE", True)
     @patch("PIL.Image.open")
     def test_conversion_jpeg(self, mock_image_open):
         mock_img = MagicMock()
@@ -72,7 +72,7 @@ class TestHeicParser(unittest.TestCase):
         mock_converted_img.save.assert_called_once()
         self.assertIn("JPEG", mock_converted_img.save.call_args[1].values())
 
-    @patch("puntr.parsers.heic.PILLOW_HEIF_AVAILABLE", True)
+    @patch("fid.parsers.heic.PILLOW_HEIF_AVAILABLE", True)
     @patch("PIL.Image.open")
     def test_conversion_png(self, mock_image_open):
         mock_img = MagicMock()

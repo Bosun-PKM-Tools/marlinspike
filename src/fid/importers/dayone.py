@@ -4,9 +4,9 @@ import logging
 import datetime
 from pathlib import Path
 from typing import List, Tuple, Dict, Any
-from puntr.canonical.models import CanonicalNote, CanonicalAttachment
+from fid.canonical.models import CanonicalNote, CanonicalAttachment
 
-logger = logging.getLogger("puntr.importers.dayone")
+logger = logging.getLogger("fid.importers.dayone")
 
 def parse_dayone_entry(entry: Dict[str, Any]) -> CanonicalNote:
     uuid = entry.get("uuid", "")

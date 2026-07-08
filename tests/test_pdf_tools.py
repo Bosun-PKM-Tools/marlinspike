@@ -4,7 +4,7 @@ import io
 from pathlib import Path
 from PIL import Image
 import fitz  # PyMuPDF
-from puntr.utils.pdf_tools import merge_pdfs, split_pdf, extract_pages, compress_pdf, parse_page_ranges
+from fid.utils.pdf_tools import merge_pdfs, split_pdf, extract_pages, compress_pdf, parse_page_ranges
 
 class TestPdfTools(unittest.TestCase):
     def setUp(self):

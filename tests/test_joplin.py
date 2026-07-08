@@ -4,8 +4,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from puntr.importers.joplin import parse_joplin_jex
-from puntr.canonical.models import CanonicalNote
+from fid.importers.joplin import parse_joplin_jex
+from fid.canonical.models import CanonicalNote
 
 MOCK_NOTE = """My Awesome Joplin Note
 

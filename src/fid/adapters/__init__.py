@@ -1,15 +1,15 @@
 import logging
 from typing import Callable, Any, Dict, List
-from puntr.canonical.models import CanonicalNote
-from puntr.importers.evernote import parse_evernote_enex
-from puntr.importers.joplin import parse_joplin_jex
-from puntr.importers.roam import parse_roam_json
-from puntr.importers.logseq import parse_logseq_vault
-from puntr.exporters.obsidian import export_note_to_obsidian
-from puntr.adapters.airtable_poc import parse_airtable_json
-from puntr.exporters.idea_system import push_notes_to_idea_system
+from fid.canonical.models import CanonicalNote
+from fid.importers.evernote import parse_evernote_enex
+from fid.importers.joplin import parse_joplin_jex
+from fid.importers.roam import parse_roam_json
+from fid.importers.logseq import parse_logseq_vault
+from fid.exporters.obsidian import export_note_to_obsidian
+from fid.adapters.airtable_poc import parse_airtable_json
+from fid.exporters.idea_system import push_notes_to_idea_system
 
-logger = logging.getLogger("puntr.adapters")
+logger = logging.getLogger("fid.adapters")
 
 class AdapterRegistry:
     """
@@ -59,7 +59,7 @@ def obsidian_export_adapter(notes: List[CanonicalNote], target_config: Dict[str,
         raise ValueError("Obsidian exporter requires 'vault_root' setting.")
     compress = target_config.get("compress_images", False)
     
-    from puntr.exporters.obsidian import build_id_to_filename_map
+    from fid.exporters.obsidian import build_id_to_filename_map
     id_map = build_id_to_filename_map(vault_root, notes)
     
     paths = []
@@ -125,7 +125,7 @@ def apple_notes_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalN
     if not db_path:
         raise ValueError("Apple Notes importer requires 'path' setting.")
     from pathlib import Path
-    from puntr.importers.apple_notes import parse_apple_notes_db
+    from fid.importers.apple_notes import parse_apple_notes_db
     return parse_apple_notes_db(Path(db_path))
 
 # Day One Importer Adapter wrapper
@@ -134,7 +134,7 @@ def dayone_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
     if not archive_path:
         raise ValueError("Day One importer requires 'path' setting.")
     from pathlib import Path
-    from puntr.importers.dayone import parse_dayone_archive
+    from fid.importers.dayone import parse_dayone_archive
     return parse_dayone_archive(Path(archive_path))
 
 # SimpleNote Importer Adapter wrapper
@@ -143,7 +143,7 @@ def simplenote_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNo
     if not archive_path:
         raise ValueError("SimpleNote importer requires 'path' setting.")
     from pathlib import Path
-    from puntr.importers.simplenote import parse_simplenote_archive
+    from fid.importers.simplenote import parse_simplenote_archive
     return parse_simplenote_archive(Path(archive_path))
 
 # Register new importers

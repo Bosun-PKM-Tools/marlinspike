@@ -1,6 +1,6 @@
 import unittest
 import json
-from puntr.parsers.yummly import parse_yummly_recipe, format_iso8601_duration
+from fid.parsers.yummly import parse_yummly_recipe, format_iso8601_duration
 
 class TestYummlyParser(unittest.TestCase):
     

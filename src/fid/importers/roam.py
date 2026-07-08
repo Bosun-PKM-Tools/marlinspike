@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import List, Dict, Tuple, Any, Optional
 from dateutil import parser as dateparser
 
-from puntr.canonical.models import CanonicalNote, CanonicalProperty
+from fid.canonical.models import CanonicalNote, CanonicalProperty
 
-logger = logging.getLogger("puntr.importers.roam")
+logger = logging.getLogger("fid.importers.roam")
 
 def ms_to_iso(ms: Optional[int]) -> str:
     if not ms:

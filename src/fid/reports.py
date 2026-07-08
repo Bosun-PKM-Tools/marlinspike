@@ -1,5 +1,5 @@
 from typing import List
-from puntr.canonical.models import CanonicalNote
+from fid.canonical.models import CanonicalNote
 
 def generate_integrity_report(evernote_notes: List[CanonicalNote], airtable_notes: List[CanonicalNote]) -> str:
     """

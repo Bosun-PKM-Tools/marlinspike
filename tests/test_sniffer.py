@@ -2,7 +2,7 @@ import unittest
 import tempfile
 import zipfile
 from pathlib import Path
-from puntr.utils.sniffer import sniff_format_from_bytes, sniff_file_format
+from fid.utils.sniffer import sniff_format_from_bytes, sniff_file_format
 
 class TestSniffer(unittest.TestCase):
     def setUp(self):

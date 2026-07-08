@@ -1,6 +1,6 @@
 import unittest
 import json
-from puntr.parsers.keep import parse_keep_json
+from fid.parsers.keep import parse_keep_json
 
 class TestKeepParser(unittest.TestCase):
     

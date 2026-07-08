@@ -6,17 +6,17 @@ import tempfile
 from pathlib import Path
 from PIL import Image
 
-from puntr.canonical.models import CanonicalNote, CanonicalAttachment, CanonicalProperty
-from puntr.importers.evernote import parse_evernote_enex, extract_svgs
-from puntr.exporters.obsidian import export_note_to_obsidian, sanitize_filename
-from puntr.attachments import downscale_image, get_attachment_category, process_attachment
-from puntr.adapters.airtable_poc import parse_airtable_json
-from puntr.reports import generate_integrity_report
-from puntr.adapters import registry
-from puntr.cli import validate_note
-from puntr.canonical.id_generator import IdGenerator
-from puntr.canonical.migration import migrate_notes
-from puntr.sync_daemon import PlaneSyncDaemon
+from fid.canonical.models import CanonicalNote, CanonicalAttachment, CanonicalProperty
+from fid.importers.evernote import parse_evernote_enex, extract_svgs
+from fid.exporters.obsidian import export_note_to_obsidian, sanitize_filename
+from fid.attachments import downscale_image, get_attachment_category, process_attachment
+from fid.adapters.airtable_poc import parse_airtable_json
+from fid.reports import generate_integrity_report
+from fid.adapters import registry
+from fid.cli import validate_note
+from fid.canonical.id_generator import IdGenerator
+from fid.canonical.migration import migrate_notes
+from fid.sync_daemon import PlaneSyncDaemon
 
 MOCK_ENEX = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">
@@ -45,7 +45,7 @@ MOCK_ENEX = """<?xml version="1.0" encoding="UTF-8"?>
     <tag>[SwS] tag</tag>
     <note-attributes>
       <author>Alan Turing</author>
-      <source-url>https://github.com/woodyardae/puntr</source-url>
+      <source-url>https://github.com/woodyardae/fid</source-url>
     </note-attributes>
   </note>
 </en-export>
@@ -562,7 +562,7 @@ class TestPKMMultitool(unittest.TestCase):
         self.assertEqual(note.body, "Standard note body")
 
     def test_wikilink_resolution_and_collisions(self):
-        from puntr.exporters.obsidian import build_id_to_filename_map, export_note_to_obsidian
+        from fid.exporters.obsidian import build_id_to_filename_map, export_note_to_obsidian
         
         # 1. Create notes with title collision
         note1 = CanonicalNote(

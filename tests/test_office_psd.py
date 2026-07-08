@@ -8,7 +8,7 @@ from PIL import Image
 import docx
 import openpyxl
 
-from puntr.parsers.office_psd import (
+from fid.parsers.office_psd import (
     read_docx_text,
     read_xlsx_text,
     parse_psd_metadata,

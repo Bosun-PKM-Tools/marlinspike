@@ -9,7 +9,7 @@ from typing import Dict, Any, Optional
 # Add source directory to Python path if run directly
 sys.path.append(str(Path(__file__).parent.parent))
 
-from puntr.canonical.models import CanonicalNote
+from fid.canonical.models import CanonicalNote
 
 class PlaneSyncDaemon:
     def __init__(self, dry_run: bool = True, log_file: Optional[Path] = None):

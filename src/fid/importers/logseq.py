@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import List, Dict, Tuple, Any, Optional
 from dateutil import parser as dateparser
 
-from puntr.canonical.models import CanonicalNote, CanonicalProperty
+from fid.canonical.models import CanonicalNote, CanonicalProperty
 
-logger = logging.getLogger("puntr.importers.logseq")
+logger = logging.getLogger("fid.importers.logseq")
 
 def parse_logseq_content(content: str, default_title: str) -> Tuple[str, str, List[str], Dict[str, Any]]:
     lines = content.splitlines()

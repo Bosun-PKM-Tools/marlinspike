@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from typing import List
-from puntr.canonical.models import CanonicalNote
+from fid.canonical.models import CanonicalNote
 
 def export_canonical_to_airtable_jsonl(notes: List[CanonicalNote], output_path: Path):
     """

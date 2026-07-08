@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import List, Dict, Tuple, Any, Optional
 from dateutil import parser as dateparser
 
-from puntr.canonical.models import CanonicalNote, CanonicalAttachment, CanonicalProperty
+from fid.canonical.models import CanonicalNote, CanonicalAttachment, CanonicalProperty
 
-logger = logging.getLogger("puntr.importers.joplin")
+logger = logging.getLogger("fid.importers.joplin")
 
 JOPLIN_KEYS = {
     "id", "parent_id", "created_time", "updated_time", "is_conflict",

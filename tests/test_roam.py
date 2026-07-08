@@ -4,8 +4,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from puntr.importers.roam import parse_roam_json
-from puntr.canonical.models import CanonicalNote
+from fid.importers.roam import parse_roam_json
+from fid.canonical.models import CanonicalNote
 
 MOCK_ROAM_DATA = [
     {

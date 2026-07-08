@@ -5,10 +5,10 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from markdownify import MarkdownConverter
 
-from puntr.canonical.models import CanonicalNote
-from puntr.attachments import process_attachment
+from fid.canonical.models import CanonicalNote
+from fid.attachments import process_attachment
 
-logger = logging.getLogger("puntr.exporters.obsidian")
+logger = logging.getLogger("fid.exporters.obsidian")
 
 def extract_evernote_guid(href: str) -> Optional[str]:
     if not href:

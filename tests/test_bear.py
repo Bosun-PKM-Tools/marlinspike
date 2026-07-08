@@ -1,5 +1,5 @@
 import unittest
-from puntr.parsers.bear import parse_bear_json
+from fid.parsers.bear import parse_bear_json
 
 class TestBearParser(unittest.TestCase):
     

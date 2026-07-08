@@ -4,9 +4,9 @@ import logging
 from pathlib import Path
 from typing import Tuple
 from PIL import Image
-from puntr.canonical.models import CanonicalAttachment
+from fid.canonical.models import CanonicalAttachment
 
-logger = logging.getLogger("puntr.attachments")
+logger = logging.getLogger("fid.attachments")
 
 MIME_CATEGORIES = {
     "image/png": "raster",

@@ -3,8 +3,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from puntr.importers.logseq import parse_logseq_vault
-from puntr.canonical.models import CanonicalNote
+from fid.importers.logseq import parse_logseq_vault
+from fid.canonical.models import CanonicalNote
 
 MOCK_JOURNAL_CONTENT = """title:: July 7th, 2026
 tags:: journal, [[ap]], logic

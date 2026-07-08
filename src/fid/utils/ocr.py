@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Union
 from PIL import Image
 import pytesseract
-from puntr.utils.sniffer import sniff_format_from_bytes, sniff_file_format
+from fid.utils.sniffer import sniff_format_from_bytes, sniff_file_format
 
 # Set default tesseract command on Windows if found
 DEFAULT_TESSERACT_PATH = r"C:\Program Files\Tesseract-OCR\tesseract.exe"

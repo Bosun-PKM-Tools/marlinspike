@@ -11,17 +11,17 @@ if sys.platform.startswith("win"):
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8")
 
-from puntr.importers.evernote import parse_evernote_enex
-from puntr.exporters.obsidian import export_note_to_obsidian
-from puntr.exporters.airtable_exporter import export_canonical_to_airtable_jsonl
-from puntr.exporters.idea_system import push_notes_to_idea_system
-from puntr.adapters.airtable_poc import parse_airtable_json
-from puntr.reports import generate_integrity_report
-from puntr.adapters import registry
-from puntr.canonical.models import CanonicalNote
-from puntr.canonical.id_generator import IdGenerator
-from puntr.canonical.migration import migrate_notes
-from puntr.triage import run_triage_loop
+from fid.importers.evernote import parse_evernote_enex
+from fid.exporters.obsidian import export_note_to_obsidian
+from fid.exporters.airtable_exporter import export_canonical_to_airtable_jsonl
+from fid.exporters.idea_system import push_notes_to_idea_system
+from fid.adapters.airtable_poc import parse_airtable_json
+from fid.reports import generate_integrity_report
+from fid.adapters import registry
+from fid.canonical.models import CanonicalNote
+from fid.canonical.id_generator import IdGenerator
+from fid.canonical.migration import migrate_notes
+from fid.triage import run_triage_loop
 
 def validate_note(note) -> list[str]:
     """Validates required canonical note fields according to CANONICAL_MODEL.md and extended specs."""
@@ -214,7 +214,7 @@ def main():
             print(f"⚠️ Warning: {w}")
             
         print(f"💾 Saving notes into Obsidian Vault at {args.output}...")
-        from puntr.exporters.obsidian import build_id_to_filename_map
+        from fid.exporters.obsidian import build_id_to_filename_map
         id_map = build_id_to_filename_map(args.output, notes)
         
         for note in notes:
@@ -332,19 +332,19 @@ def main():
             sys.exit(1)
 
     elif args.command == "pdf-merge":
-        from puntr.utils.pdf_tools import merge_pdfs
+        from fid.utils.pdf_tools import merge_pdfs
         print(f"Merging {len(args.input_files)} PDF files into {args.output}...")
         merge_pdfs(args.input_files, args.output)
         print("✅ Merge complete!")
 
     elif args.command == "pdf-split":
-        from puntr.utils.pdf_tools import split_pdf
+        from fid.utils.pdf_tools import split_pdf
         print(f"Splitting PDF {args.input_file} by ranges '{args.ranges}' with prefix '{args.output_prefix}'...")
         split_pdf(args.input_file, args.ranges, args.output_prefix)
         print("✅ Split complete!")
 
     elif args.command == "pdf-extract":
-        from puntr.utils.pdf_tools import extract_pages
+        from fid.utils.pdf_tools import extract_pages
         print(f"Extracting pages '{args.pages}' from {args.input_file} to {args.output}...")
         try:
             extract_pages(args.input_file, args.pages, args.output)
@@ -354,13 +354,13 @@ def main():
             sys.exit(1)
 
     elif args.command == "pdf-compress":
-        from puntr.utils.pdf_tools import compress_pdf
+        from fid.utils.pdf_tools import compress_pdf
         print(f"Compressing PDF {args.input_file} (max_dim={args.max_dim}, quality={args.quality}) into {args.output}...")
         compress_pdf(args.input_file, args.output, max_dim=args.max_dim, quality=args.quality)
         print("✅ Compression complete!")
 
     elif args.command == "ocr":
-        from puntr.utils.ocr import extract_text
+        from fid.utils.ocr import extract_text
         print(f"Performing OCR on {args.input_file} (lang={args.lang})...")
         try:
             text = extract_text(
