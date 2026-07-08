@@ -36,6 +36,17 @@ def normalize_vault_path(vault_root: str, note_id: str, filename: str) -> Tuple[
     if not safe_filename:
         safe_filename = "attachment.bin"
         
+    # Truncate filename if it is too long to prevent Windows path limits (MAX_PATH = 260)
+    name_parts = safe_filename.rsplit(".", 1)
+    if len(name_parts) == 2:
+        name_body, ext = name_parts[0], name_parts[1]
+        if len(name_body) > 50:
+            name_body = name_body[:50]
+        safe_filename = f"{name_body}.{ext}"
+    else:
+        if len(safe_filename) > 50:
+            safe_filename = safe_filename[:50]
+        
     abs_path = abs_dir / safe_filename
     rel_path = os.path.join(rel_dir, safe_filename).replace("\\", "/")
     return abs_path, rel_path
@@ -67,6 +78,18 @@ def downscale_image(image_bytes: bytes, max_long_side: int = 1500) -> bytes:
         out_buf = io.BytesIO()
         # Keep original format if possible, default to JPEG
         fmt = img.format if img.format else "JPEG"
+        
+        # JPEG does not support transparency (RGBA/P modes) - convert to RGB with white background
+        if fmt.upper() in ("JPEG", "JPG"):
+            if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+                background = Image.new("RGB", img.size, (255, 255, 255))
+                if img.mode == "P":
+                    img = img.convert("RGBA")
+                background.paste(img, mask=img.split()[3])
+                img = background
+            elif img.mode != "RGB":
+                img = img.convert("RGB")
+                
         img.save(out_buf, format=fmt, quality=85)
         return out_buf.getvalue()
     except Exception as e:
