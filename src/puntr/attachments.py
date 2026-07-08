@@ -83,8 +83,10 @@ def downscale_image(image_bytes: bytes, max_long_side: int = 1500) -> bytes:
         # Keep original format if possible, default to JPEG
         fmt = img.format if img.format else "JPEG"
         
-        # JPEG does not support transparency (RGBA/P modes) - convert to RGB with white background
+        save_kwargs = {}
         if fmt.upper() in ("JPEG", "JPG"):
+            save_kwargs["quality"] = 85
+            # JPEG does not support transparency (RGBA/P modes) - convert to RGB with white background
             if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
                 background = Image.new("RGB", img.size, (255, 255, 255))
                 if img.mode == "P":
@@ -93,8 +95,12 @@ def downscale_image(image_bytes: bytes, max_long_side: int = 1500) -> bytes:
                 img = background
             elif img.mode != "RGB":
                 img = img.convert("RGB")
-                
-        img.save(out_buf, format=fmt, quality=85)
+        elif fmt.upper() == "WEBP":
+            save_kwargs["quality"] = 85
+        elif fmt.upper() == "PNG":
+            save_kwargs["optimize"] = True
+
+        img.save(out_buf, format=fmt, **save_kwargs)
         return out_buf.getvalue()
     except Exception as e:
         logger.warning(f"Failed to downscale image: {e}")
