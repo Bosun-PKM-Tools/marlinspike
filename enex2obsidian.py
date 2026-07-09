@@ -25,6 +25,10 @@ from xml.etree import ElementTree as ET
 from dateutil import parser as dateparser
 from markdownify import MarkdownConverter
 
+# Add src to path to import local package modules
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+from fid.canonical.sync_state import SyncRegistry
+
 # ─────────────────────────────────────────────────────────────────────────────
 # CONFIG — change these to customize the conversion
 # ─────────────────────────────────────────────────────────────────────────────
@@ -320,6 +324,15 @@ def safe_filename(title: str, used: set[str]) -> str:
     return candidate
 
 
+def sha256_of_file(path: Path) -> str:
+    """Helper to calculate SHA256 of a file."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def write_attachments(notes: list[Note], vault_root: Path) -> dict[str, str]:
     """Write all unique resources to the attachments folder. Returns md5 → path."""
     att_dir = vault_root / CONFIG["attachments_dir"]
@@ -337,7 +350,15 @@ def write_attachments(notes: list[Note], vault_root: Path) -> dict[str, str]:
             if target.exists() and target.stat().st_size != len(res.data):
                 stem, ext = os.path.splitext(base)
                 target = att_dir / f"{stem}-{md5[:8]}{ext}"
-            target.write_bytes(res.data)
+            
+            # Atomic Write: Write to temp file then replace target
+            temp_target = target.with_suffix(target.suffix + ".tmp")
+            temp_target.write_bytes(res.data)
+            if target.exists():
+                os.replace(str(temp_target), str(target))
+            else:
+                temp_target.rename(target)
+
             md5_to_path[md5] = f"{CONFIG['attachments_dir']}/{target.name}"
 
     return md5_to_path
@@ -364,7 +385,15 @@ def write_vault(notes: list[Note], output_dir: Path) -> dict[str, int]:
         path = folder / filename
 
         markdown = render_markdown(note, md5_to_path, note_index)
-        path.write_text(markdown, encoding="utf-8")
+        
+        # Atomic Write: Write to temp file then replace path
+        temp_path = path.with_suffix(path.suffix + ".tmp")
+        temp_path.write_text(markdown, encoding="utf-8")
+        if path.exists():
+            os.replace(str(temp_path), str(path))
+        else:
+            temp_path.rename(path)
+
         stats["notes"] += 1
 
     stats["notebooks"] = len(used_per_folder)
@@ -378,24 +407,75 @@ def main():
     ap = argparse.ArgumentParser(description="Convert Evernote .enex to Obsidian vault")
     ap.add_argument("inputs", nargs="+", type=Path, help=".enex files")
     ap.add_argument("-o", "--output", type=Path, required=True, help="output vault dir")
+    ap.add_argument("--db", type=Path, default=None, help="path to SQLite database for sync state")
     args = ap.parse_args()
 
+    db_path = args.db
+    registry = None
+    if db_path:
+        registry = SyncRegistry(str(db_path))
+
     all_notes: list[Note] = []
+    skipped_files = []
+    
     for enex in args.inputs:
         if not enex.exists():
             print(f"⚠️  skipping missing: {enex}", file=sys.stderr)
             continue
+            
+        enex_hash = sha256_of_file(enex)
+        
+        # Check if already processed
+        if registry and registry.is_processed(enex, enex_hash):
+            print(f"⏭️  {enex.name} is already fully synced. Skipping.")
+            skipped_files.append(enex)
+            continue
+            
+        # Check last processed note guid checkpoint
+        last_processed = None
+        if registry:
+            last_processed = registry.get_last_processed(enex)
+            
         notes = parse_enex(enex)
+        
+        if last_processed:
+            print(f"🔄 Resuming {enex.name} from checkpoint node: {last_processed}")
+            filtered_notes = []
+            found_checkpoint = False
+            for note in notes:
+                if found_checkpoint:
+                    filtered_notes.append(note)
+                elif note.guid == last_processed:
+                    found_checkpoint = True
+            
+            if found_checkpoint:
+                notes = filtered_notes
+            else:
+                print(f"⚠️ Checkpoint node {last_processed} not found in ENEX. Reprocessing entire file.")
+                
         print(f"📓 {enex.name}: parsed {len(notes)} notes")
         all_notes.extend(notes)
 
     if not all_notes:
+        if skipped_files:
+            print("All input files are already fully synced. Exiting.")
+            sys.exit(0)
         print("No notes found. Exiting.", file=sys.stderr)
         sys.exit(1)
 
     stats = write_vault(all_notes, args.output)
     print(f"✅ Wrote {stats['notes']} notes across {stats['notebooks']} notebooks "
           f"+ {stats['attachments']} attachments → {args.output}")
+
+    # Commit checkpoints to registry upon successful write
+    if registry:
+        for enex in args.inputs:
+            if enex.exists() and enex not in skipped_files:
+                enex_hash = sha256_of_file(enex)
+                notes = parse_enex(enex)
+                last_guid = notes[-1].guid if notes else None
+                registry.update_state(enex, enex_hash, last_guid, "completed")
+                print(f"💾 Checkpointed sync status for {enex.name} as completed.")
 
 
 if __name__ == "__main__":
