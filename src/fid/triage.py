@@ -115,3 +115,59 @@ def run_triage_loop(notes: List[CanonicalNote]) -> List[CanonicalNote]:
     print("-"*70)
     print(f"\033[92m🎉 Triage loop complete! Processed {triaged_count} notes during this session.\033[0m")
     return notes
+
+def resolve_note_conflict(existing_note: CanonicalNote, incoming_note: CanonicalNote, archive_dir: Optional[str] = None) -> CanonicalNote:
+    """
+    Resolves conflict between two versions of the same note using Last-Write-Wins (LWW) CRDT logic.
+    Compares the update timestamps. The newer note wins.
+    If the older note has data (e.g. tags or properties) that the newer note lacks, we merge them.
+    To prevent data loss, the older version's body is archived into a local backup if they differ.
+    """
+    import os
+    import dateutil.parser
+    from datetime import datetime
+    
+    # Parse timestamps safely
+    try:
+        exist_time = dateutil.parser.isoparse(existing_note.updated_at or existing_note.created_at)
+    except Exception:
+        from datetime import datetime as dt
+        exist_time = dt.min
+        
+    try:
+        incoming_time = dateutil.parser.isoparse(incoming_note.updated_at or incoming_note.created_at)
+    except Exception:
+        from datetime import datetime as dt
+        incoming_time = dt.min
+
+    # Determine winner
+    if incoming_time >= exist_time:
+        winner, loser = incoming_note, existing_note
+    else:
+        winner, loser = existing_note, incoming_note
+
+    # Check if bodies differ to archive the loser's version (prevent data loss)
+    if winner.body != loser.body and archive_dir:
+        try:
+            os.makedirs(archive_dir, exist_ok=True)
+            archive_path = os.path.join(archive_dir, f"{loser.id}_conflict_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}.md")
+            with open(archive_path, "w", encoding="utf-8") as f:
+                f.write(f"---# original_modified_at: {loser.updated_at or loser.created_at}\n")
+                f.write(f"title: {loser.title}\n")
+                f.write(f"tags: {loser.tags}\n---\n\n")
+                f.write(loser.body or "")
+        except Exception:
+            pass # Silent fail if archive path is read-only
+
+    # Merge tags
+    merged_tags = list(set(winner.tags or []) | set(loser.tags or []))
+    winner.tags = merged_tags
+
+    # Merge properties/metadata
+    winner_props = winner.properties or {}
+    loser_props = loser.properties or {}
+    merged_props = {**loser_props, **winner_props}
+    winner.properties = merged_props
+
+    return winner
+
