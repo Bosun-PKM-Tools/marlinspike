@@ -6,13 +6,13 @@
   <title>Kikr Widgets Visual Preview</title>
   <style>
     :root {
-      --bg-color: #0b1329;       /* Dark Blue Ocean */
-      --border-color: #1e293b;   /* Slate Iron */
-      --accent-color: #0ea5e9;   /* Light Blue Caribbean Sea */
-      --text-main: #f5f2eb;      /* Canvas Sailcloth */
-      --text-muted: #94a3b8;     /* Muted Sea Mist */
-      --card-bg: #152238;        /* Ship Hull Navy */
-      --shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+      --bg-color: #faf8f5;       /* Warm Canvas Sailcloth */
+      --border-color: #e2e8f0;   /* Light Clean Border */
+      --accent-color: #0ea5e9;   /* Caribbean Sea Blue */
+      --text-main: #111c30;      /* Deep Ship Navy / Black Iron */
+      --text-muted: #475569;     /* Slate / Muted Mist */
+      --card-bg: #ffffff;        /* Crisp White Panels */
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
     }
     
     body {
@@ -308,8 +308,27 @@
     <!-- Desktop Companion Widget -->
     <div class="widget-container">
       <span class="platform-tag">Desktop / Electron</span>
-      <img src="https://img.icons8.com/color/96/000000/origami.png" alt="Paper Craft" style="width: 80px; height: 80px; margin: 10px 0;">
-      <div style="font-size: 0.8rem; text-align: center; color: var(--text-muted); margin-bottom: 12px;">
+      <svg viewBox="0 0 100 100" style="width: 80px; height: 80px; margin: 10px 0;">
+        <!-- Shorter fold-over terrier ears -->
+        <polygon points="25,40 14,35 12,50 25,55" fill="#c68a4c" />
+        <polygon points="75,40 86,35 88,50 75,55" fill="#b0773d" />
+        <!-- Dog face facets -->
+        <polygon points="50,25 25,40 50,52" fill="#ffffff" />
+        <polygon points="50,25 75,40 50,52" fill="#f4f6f7" />
+        <polygon points="25,40 25,65 50,72 50,52" fill="#eaeded" />
+        <polygon points="75,40 75,65 50,72 50,52" fill="#d5dbdb" />
+        <polygon points="25,65 38,82 50,72" fill="#bdc3c7" />
+        <polygon points="75,65 62,82 50,72" fill="#95a5a6" />
+        <!-- Black nose -->
+        <polygon points="46,68 54,68 50,74" fill="#1a1a1a" />
+        <!-- Friendly brown eyes -->
+        <polygon points="36,48 44,50 42,56 34,54" fill="#5c3a21" />
+        <polygon points="64,48 56,50 58,56 66,54" fill="#5c3a21" />
+        <!-- Sailor Neckerchief/Scarf -->
+        <polygon points="38,82 50,88 42,95" fill="#ef4444" />
+        <polygon points="62,82 50,88 58,95" fill="#dc2626" />
+      </svg>
+      <div style="font-size: 0.8rem; text-align: center; color: var(--text-muted); margin-bottom: 12px; font-weight: 500;">
         Kikr Kreature desktop companion sandbox
       </div>
       <a href="file:///C:/dev/repos/sws-multitool/web/kikr-kreature/index.html" class="view-btn">Launch Sandbox</a>

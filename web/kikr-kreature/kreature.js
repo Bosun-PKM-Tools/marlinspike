@@ -22,29 +22,21 @@ document.addEventListener("DOMContentLoaded", () => {
       scarfLeft: "#0033cc", scarfRight: "#0022aa",
       earLeft: "none", earRight: "none", nose: "none"
     },
-    fire: {
-      leftForehead: "#fef3c7", rightForehead: "#fde68a",
-      leftCheek: "#fcd34d", rightCheek: "#fbbf24",
-      chin: "#f59e0b", chinRight: "#d97706",
-      eyes: "#111111", capTop: "#fef3c7", capRim: "#f59e0b",
-      scarfLeft: "#ef4444", scarfRight: "#dc2626",
-      earLeft: "#d97706", earRight: "#b45309", nose: "#1a1a1a"
+    canvas: {
+      leftForehead: "#faf8f5", rightForehead: "#f0ede6",
+      leftCheek: "#e6e0d4", rightCheek: "#d6cdbe",
+      chin: "#c6bba9", chinRight: "#b5a894",
+      eyes: "#5c3a21", capTop: "#ffffff", capRim: "#1e3a8a",
+      scarfLeft: "#1e3a8a", scarfRight: "#172554",
+      earLeft: "#a38c6b", earRight: "#8f7857", nose: "#1a1a1a"
     },
-    void: {
-      leftForehead: "#cbd5e1", rightForehead: "#94a3b8",
-      leftCheek: "#64748b", rightCheek: "#475569",
-      chin: "#334155", chinRight: "#1e293b",
-      eyes: "#ffffff", capTop: "#cbd5e1", capRim: "#334155",
-      scarfLeft: "#ef4444", scarfRight: "#dc2626",
-      earLeft: "#475569", earRight: "#1e293b", nose: "#1a1a1a"
-    },
-    matrix: {
-      leftForehead: "#ccfbf1", rightForehead: "#99f6e4",
-      leftCheek: "#5eead4", rightCheek: "#2dd4bf",
-      chin: "#0d9488", chinRight: "#0f766e",
-      eyes: "#111111", capTop: "#ccfbf1", capRim: "#0d9488",
-      scarfLeft: "#0ea5e9", scarfRight: "#0284c7",
-      earLeft: "#0f766e", earRight: "#115e59", nose: "#1a1a1a"
+    brightwork: {
+      leftForehead: "#d97706", rightForehead: "#b45309",
+      leftCheek: "#b45309", rightCheek: "#92400e",
+      chin: "#78350f", chinRight: "#451a03",
+      eyes: "#5c3a21", capTop: "#f5f2eb", capRim: "#1e3a8a",
+      scarfLeft: "#15803d", scarfRight: "#166534",
+      earLeft: "#92400e", earRight: "#78350f", nose: "#1a1a1a"
     }
   };
 

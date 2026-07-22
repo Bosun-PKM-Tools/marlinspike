@@ -20,7 +20,7 @@
 body {
   margin: 0;
   padding: 10px;
-  background: transparent;
+  background-color: #faf8f5;  /* Soft Canvas Sailcloth */
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: var(--text-main);
   display: flex;
