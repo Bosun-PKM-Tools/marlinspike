@@ -5,7 +5,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const moodLabel = document.getElementById("mood-label");
   const energyFill = document.getElementById("energy-fill");
   
-  // Skins mappings (re-binding SVG polygon elements color palette)
   const skins = {
     default: {
       leftForehead: "#3b2885", rightForehead: "#2d1d6e",
@@ -33,21 +32,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // Skin Selectors
   document.querySelectorAll(".skin-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      // Toggle button states
       document.querySelectorAll(".skin-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
 
-      // Apply theme CSS class
       const skinName = btn.dataset.skin;
-      widget.className = "kreature-widget"; // reset
+      widget.className = "kreature-widget";
       if (skinName !== "default") {
         widget.classList.add(`theme-${skinName}`);
       }
 
-      // Re-color SVG polygons
       const palette = skins[skinName];
       document.getElementById("poly-left-forehead").setAttribute("fill", palette.leftForehead);
       document.getElementById("poly-right-forehead").setAttribute("fill", palette.rightForehead);
@@ -62,21 +57,18 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Feed note interaction
   let energy = 85;
   document.getElementById("feed-btn").addEventListener("click", () => {
     energy = Math.min(100, energy + 10);
     energyFill.style.width = `${energy}%`;
     moodLabel.innerText = "YUMMY NOTE! 🧶";
     
-    // Jump animation
     mascot.style.transform = "scale(1.2) translateY(-10px)";
     setTimeout(() => {
       mascot.style.transform = "";
     }, 200);
   });
 
-  // Pet interaction
   document.getElementById("pet-btn").addEventListener("click", () => {
     moodLabel.innerText = "HAPPY PURR! 💜";
     mascot.style.transform = "rotate(8deg) scale(1.1)";
@@ -85,7 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 250);
   });
 
-  // Draggable widget helper simulation (for Electron windows)
+  // Electron draggable window helper
   const header = document.querySelector(".widget-header");
   header.style.cursor = "move";
   header.addEventListener("mousedown", () => {

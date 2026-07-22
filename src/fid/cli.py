@@ -197,7 +197,7 @@ def main():
     pdf_compress_parser.add_argument("--quality", type=int, default=75, help="Image compression quality (1-100)")
 
     # 12. OCR subcommand
-    ocr_parser = subparsers.add_parser("ocr", help="Extract text from an image or scanned PDF using Tesseract OCR")
+    ocr_parser = subparsers.add_parser("ocr", help="Extract text from an image or scanned PDF using Tesseract OCR (requires Tesseract binary; resource-heavy)")
     ocr_parser.add_argument("input_file", type=str, help="Path to image or scanned PDF file")
     ocr_parser.add_argument("-o", "--output", type=str, help="Path to output text file (prints to stdout if omitted)")
     ocr_parser.add_argument("-l", "--lang", type=str, default="eng", help="OCR language(s), e.g. 'eng', 'eng+fra'")
