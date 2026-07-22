@@ -1,129 +1,121 @@
-> **STAX Format** ? Lifecycle: `Active ? Improving` ? Security: `Internal` ? [Governance](.orchestration/agent-instructions.md)
+# fid — PKM Multitool
 
-# sws-multitool â PKM Multitool
-
-
-> [!IMPORTANT]
-> **ð¤ FOR AI AGENTS, CODING COMPANIONS, AND AUTOMATED SYSTEMS:**
-> This repository is governed by the **STAX Operating System**. Before taking *any* action, analyzing files, or proposing modifications, you **must** read and strictly adhere to:
-> 1. [ops/soul.md](ops/soul.md) (Philosophical Compass)
-> 2. [ops/agent-rules.md](ops/agent-rules.md) (Enforceable Rules & the 7-Step Sequence)
->
-> You are required to run through the **Inventory â Summarize â Classify â Propose â Implement â Update Docs â Archive Leftovers** sequence for every run.
-
-
+> **STAX Format** • Lifecycle: `Active & Improving` • Security: `Internal` • [Governance](.orchestration/agent-instructions.md)
 
 **A precision, offline-first data liberation engine and solopreneur dashboard.**
 
-The PKM Multitool extracts raw data from closed platforms (like Evernote), maps it through a high-fidelity canonical model, and outputs it to clean Markdown structures or structured databases. It features a robust Python CLI, a premium React/Vite local dashboard, and a background sync daemon.
+The PKM Multitool (`fid`) extracts raw data from legacy platforms (like Evernote), translates it into a high-fidelity canonical format, and exports it to clean Markdown structures (Obsidian vaults) or structured API integrations (Plane, Airtable). It features a robust Python CLI, a premium React/Vite local dashboard, and a background sync daemon.
 
-## Architecture
+---
 
-*   **`src/sws/`**: The core Python package handling parsing, canonical modeling, sequential IDs, and translations.
-*   **`web/`**: A Vite + React + Vanilla CSS glassmorphic frontend shell for triaging and reviewing notes.
-*   **`tests/`**: A hardened unit test suite covering edge cases and sync payload translations.
-*   **`docs/`**: Comprehensive specifications and architectural plans.
+## 🧭 Fitting Out Guide (Onboarding & Configuration)
 
-*Note: The Python package retains the `sws` (See-What-Sticks) namespace for historical continuity and internal monorepo compatibility.*
+This guide walks you through setting up `fid` in your personal environment, establishing sync routes, and running the data pipeline.
 
-## idea-system Integration
+### 1. Prerequisites & Dependencies
 
-`sws-multitool` is pip-installable and can be used as a shared library by the
-`idea-system` repo, eliminating redundant parser/canonical-model code across
-both projects.
+`fid` requires Python 3.10+ and a few system-level dependencies for media downscaling and visual OCR.
 
-**One-time setup on Sparky (inside the idea-system venv):**
+#### Native Dependencies
+*   **Linux (Ubuntu/Debian):**
+    ```bash
+    sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+    ```
+*   **macOS:**
+    ```bash
+    brew install tesseract
+    ```
+*   **Windows:**
+    1. Download and run the Tesseract installer from [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki).
+    2. Ensure Tesseract is installed to the default path: `C:\Program Files\Tesseract-OCR\tesseract.exe` (the library will automatically detect it there) or add the directory to your system `PATH`.
 
+#### Python Package Setup
+Clone this repository and install `fid` in editable mode inside your active virtual environment:
 ```bash
-pip install -e ~/repos/sws-multitool
+pip install -e .
+```
+This registers the global `fid` CLI command in your shell.
+
+---
+
+### 2. Core Concepts: Berths, Fairleads, and Routes
+
+*   **Berth (Data Storage Unit):** A destination or storage vault (e.g. your local Obsidian vault or a Backblaze B2 bucket).
+*   **Fairlead (Ingest Channels):** A directory watched for incoming files (e.g. `C:\Users\aewoo\drop-kikr`). Files dropped here are synced over Tailscale to the server's staging zone.
+*   **Route:** The data translation pipeline (e.g. raw `.enex` or clipper HTML → canonical index database → Obsidian vault).
+
+---
+
+### 3. Setting Up Active Sync (Laptop ➔ VPS)
+
+Your laptop's drops are routed to your VPS (`test-stax`) via Tailscale and Syncthing:
+1.  **Laptop watch folder:** `C:\Users\aewoo\drop-kikr`
+2.  **VPS staging zone:** `/root/idea-drop`
+3.  **Active DB:** SQLite configuration database on the VPS (`/root/repos/idea-system/data/ideas.db`).
+
+Files dropped into `drop-kikr` are synced automatically and processed by the background ingestion loops.
+
+---
+
+### 4. SQLite Configuration Store
+
+`fid` uses a machine-local sqlite table inside `ideas.db` to securely store API keys and credentials (such as Plane, Backblaze B2, or GDrive tokens). Key tokens are encrypted with AES-256 using machine-specific keys to prevent accidental leaks.
+
+To store a credential value:
+```bash
+# Set a configuration value (stored securely in SQLite)
+fid config set b2:bucket:kikr-personal-bucket:key_id "your-key-id"
+fid config set b2:bucket:kikr-personal-bucket:application_key "your-app-key"
 ```
 
-**Push Evernote notes directly into the idea-system intake API:**
+---
 
+### 5. CLI Usage Examples
+
+#### Import Evernote Backup with Resumable Checkpoints
+Ingest `.enex` files into an Obsidian vault. If the sync is interrupted, it uses the SQLite database checkpoint registry to skip already processed notes and resumes atomically where it left off:
 ```bash
-# Dry run (safe default)
-sws-multitool push-to-idea-system my_notes.enex
-
-# Live push (requires IDEA_SYSTEM_API and IDEA_SYSTEM_TOKEN env vars)
-sws-multitool push-to-idea-system my_notes.enex --live
+fid import /path/to/backup.enex -o /path/to/obsidian/vault --db /path/to/ideas.db
 ```
 
-See [docs/IDEA_SYSTEM_INTEGRATION.md](docs/IDEA_SYSTEM_INTEGRATION.md) for the
-full guide including environment variables, the recommended migrate â triage â
-push workflow, and the `_build_payload()` reference if the intake API schema
-changes.
-
-## Documentation Navigation
-
-The core system guidelines and architecture design are fully mapped under the [docs/](docs/) directory:
-
-*   [IDEA_SYSTEM_INTEGRATION.md](docs/IDEA_SYSTEM_INTEGRATION.md): How to install sws-multitool as a pip package and push notes to idea-system.
-*   [IDENTITY.md](docs/IDENTITY.md): Project naming conventions, namespaces, and guidelines.
-*   [ROADMAP.md](docs/ROADMAP.md): Outline of completed, in-progress, and planned roadmap items.
-*   [CANONICAL_MODEL.md](docs/CANONICAL_MODEL.md): Schema and fields of the adapter-neutral canonical representation.
-*   [PKM_MULTITOOL_MAP.md](docs/PKM_MULTITOOL_MAP.md): Conceptual hub illustrating data flow across adapters.
-*   [SUPER_TABLE_README.md](docs/SUPER_TABLE_README.md): Companion guide describing the mappings across adapters.
-*   [super_table_spec.json](docs/super_table_spec.json): The machine-readable JSON mapping schema.
-*   [ATTACHMENTS_POLICY.md](docs/ATTACHMENTS_POLICY.md): Optimization, downscaling, and directories rules for binary assets.
-*   [AIRTABLE_ADAPTER_DESIGN.md](docs/AIRTABLE_ADAPTER_DESIGN.md): Details of the Airtable sync and mock ingestion adapter.
-*   [EVR_OBS_BIDIRECTIONAL.md](docs/EVR_OBS_BIDIRECTIONAL.md): Feasibility analysis and sequenced blueprint of bidirectional sync.
-*   [TRANSCRIPT.md](docs/TRANSCRIPT.md): Verbatim reconstruction of chat turns.
-*   [BUILD_LOG.md](docs/BUILD_LOG.md): High-level compilation milestones.
-
-
-## Standalone Setup & Execution
-
-You can clone and run this repository entirely independently.
-
-### 1. Python Environment Setup
-
+#### Visual Crop OCR
+Extract text from a specific bounding box `(x, y, width, height)` of an image or a PDF page. For scanned PDFs with no embedded text, it automatically renders the page and falls back to visual raster crop OCR:
 ```bash
-# Install requirements
-pip install -r requirements.txt
+# Image bounding box crop
+fid ocr crop /path/to/screenshot.png --box 10 10 200 100
+
+# PDF Page 1 bounding box crop
+fid ocr crop /path/to/document.pdf --page 1 --box 50 50 300 150
 ```
 
-### 2. Running the CLI & Tests
+#### DOM Text Density Web Clipper
+Clean up scrapbooked HTML pages, extracting only high-density article containers:
+```bash
+# Simplified mode (strips ads, sidebars, media, and raw link targets)
+fid clip https://example.com/article --mode simplified -o my_note.md
+```
 
-The CLI commands (`migrate`, `triage`) can be executed locally. To run the tests, ensure `src` is in your PYTHONPATH:
+---
+
+## 🛠️ Maintenance & Documentation Checklist
+
+To prevent documentation rot, whenever changes are made to the codebase, you **must** update the corresponding files in this repository.
+
+| Triggering Change | Documentation Files to Update |
+| :--- | :--- |
+| **New CLI commands, options, or environment variables** | Update the [Fitting Out Guide](#-fitting-out-guide-onboarding--configuration) in `README.md` |
+| **Modifications to note metadata, tags, or JSON structure** | Update [docs/CANONICAL_MODEL.md](docs/CANONICAL_MODEL.md) and `docs/super_table_spec.json` |
+| **Updates to image downscaling, PDF compression, or asset paths** | Update [docs/ATTACHMENTS_POLICY.md](docs/ATTACHMENTS_POLICY.md) |
+| **New features completed or new milestone goals established** | Mark items as completed/add new items in [docs/ROADMAP.md](docs/ROADMAP.md) |
+
+---
+
+## Standalone Environment Testing
+
+You can run the full test suite locally on your computer to verify imports, OCR logic, and sync states:
 
 ```powershell
-# Run the test suite
-$env:PYTHONPATH="src"; python -m unittest tests/test_sws.py
-
-# Run the CLI
-python src/sws/cli.py --help
+# Set PYTHONPATH to find the src module and run pytest
+$env:PYTHONPATH="src"; python -m pytest -s
 ```
-
-The CLI implements user-friendly error-handling for standard runtime errors (such as missing files, invalid JSON databases, or malformed XML/ENEX formatting). Instead of throwing long python tracebacks, it prints a clean error message to standard error and exits with status code `1`. For example:
-
-```text
-â Error: File not found: 'non_existent_file.enex'
-```
-
-### 3. Running the React Dashboard
-
-The frontend is a lightweight SPA built with Vite.
-
-```bash
-cd web
-npm install
-npm run dev
-```
-
-### 4. Running the Sync Daemon
-
-The sync daemon translates canonical data into Plane REST payloads. In standalone mode, it defaults to a safe dry-run logging mode using local paths:
-
-```bash
-python src/sws/sync_daemon.py
-```
-
-Logs will be written to `logs/plane_sync_dry_run.log`.
-
-## Legacy Scripts
-
-Early prototype conversion scripts (like `enex2obsidian.py`) have been preserved in the root directory for historical reference but are not part of the active, modular `sws` package ecosystem.
-
-## Governance & Identity
-
-Please see `docs/IDENTITY.md` and `docs/GOVERNANCE.md` for information regarding naming conventions and how this standalone repository interacts with the broader STAX ecosystem.
+*(Using `-s` is recommended to bypass Python 3.14 console capture warnings.)*
