@@ -236,6 +236,12 @@ body {
   100% { transform: scale(1) translateY(0); }
 }
 
+/* SVG Target CSS variables for Sailor cap & scarf */
+#poly-sailor-cap-top { fill: var(--c-cap-top, #f8fafc); }
+#poly-sailor-cap-rim { fill: var(--c-cap-rim, #0000ff); }
+#poly-sailor-scarf-left { fill: var(--c-scarf-left, #ff0000); }
+#poly-sailor-scarf-right { fill: var(--c-scarf-right, #d90000); }
+
 /* Skins Themes */
 .theme-fire {
   --accent-color: #ff5500;
@@ -247,9 +253,13 @@ body {
   --c-chin: #1f0200;
   --c-chin-right: #120100;
   --c-eyes: #ffaa00;
-  --c-horns: #ff3c00;
-  --c-horns-right: #b81b00;
   --border-color: #ff5500;
+  
+  /* Sailor swatches */
+  --c-cap-top: #230800;
+  --c-cap-rim: #ff5500;
+  --c-scarf-left: #ff3c00;
+  --c-scarf-right: #b81b00;
 }
 
 .theme-void {
@@ -262,9 +272,13 @@ body {
   --c-chin: #0a010d;
   --c-chin-right: #040005;
   --c-eyes: #ffa600;
-  --c-horns: #00ffcc;
-  --c-horns-right: #00b894;
   --border-color: #bd00ff;
+  
+  /* Sailor swatches */
+  --c-cap-top: #180521;
+  --c-cap-rim: #bd00ff;
+  --c-scarf-left: #ffa600;
+  --c-scarf-right: #d90000;
 }
 
 .theme-matrix {
@@ -277,7 +291,11 @@ body {
   --c-chin: #000a01;
   --c-chin-right: #000300;
   --c-eyes: #00ff22;
-  --c-horns: #00ffcc;
-  --c-horns-right: #00b894;
   --border-color: #00ff22;
+  
+  /* Sailor swatches */
+  --c-cap-top: #001102;
+  --c-cap-rim: #00ff22;
+  --c-scarf-left: #00ffcc;
+  --c-scarf-right: #00b894;
 }

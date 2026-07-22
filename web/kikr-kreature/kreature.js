@@ -10,25 +10,29 @@ document.addEventListener("DOMContentLoaded", () => {
       leftForehead: "#3b2885", rightForehead: "#2d1d6e",
       leftCheek: "#231952", rightCheek: "#1b123d",
       chin: "#0f0724", chinRight: "#0c061a",
-      eyes: "#00ffcc", horns: "#bd00ff"
+      eyes: "#00ffcc", capTop: "#f8fafc", capRim: "#0000ff",
+      scarfLeft: "#ff0000", scarfRight: "#d90000"
     },
     fire: {
       leftForehead: "#8b1e00", rightForehead: "#5c1400",
       leftCheek: "#3d0e00", rightCheek: "#230800",
       chin: "#1f0200", chinRight: "#120100",
-      eyes: "#ffaa00", horns: "#ff3c00"
+      eyes: "#ffaa00", capTop: "#230800", capRim: "#ff5500",
+      scarfLeft: "#ff3c00", scarfRight: "#b81b00"
     },
     void: {
       leftForehead: "#4c0f66", rightForehead: "#360b4a",
       leftCheek: "#230730", rightCheek: "#180521",
       chin: "#0a010d", chinRight: "#040005",
-      eyes: "#ffa600", horns: "#00ffcc"
+      eyes: "#ffa600", capTop: "#180521", capRim: "#bd00ff",
+      scarfLeft: "#ffa600", scarfRight: "#d90000"
     },
     matrix: {
       leftForehead: "#004d0b", rightForehead: "#003307",
       leftCheek: "#002205", rightCheek: "#001102",
       chin: "#000a01", chinRight: "#000300",
-      eyes: "#00ff22", horns: "#00ffcc"
+      eyes: "#00ff22", capTop: "#001102", capRim: "#00ff22",
+      scarfLeft: "#00ffcc", scarfRight: "#00b894"
     }
   };
 
@@ -52,6 +56,10 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("poly-chin-right").setAttribute("fill", palette.chinRight);
       document.getElementById("eye-left").setAttribute("fill", palette.eyes);
       document.getElementById("eye-right").setAttribute("fill", palette.eyes);
+      document.getElementById("poly-sailor-cap-top").setAttribute("fill", palette.capTop);
+      document.getElementById("poly-sailor-cap-rim").setAttribute("fill", palette.capRim);
+      document.getElementById("poly-sailor-scarf-left").setAttribute("fill", palette.scarfLeft);
+      document.getElementById("poly-sailor-scarf-right").setAttribute("fill", palette.scarfRight);
       
       moodLabel.innerText = `Skin: ${skinName.toUpperCase()} 🪢`;
     });
