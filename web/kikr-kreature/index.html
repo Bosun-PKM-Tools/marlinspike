@@ -21,8 +21,12 @@
       <div class="avatar-glow"></div>
       <svg id="mascot-svg" viewBox="0 0 100 100" width="80" height="80">
         <!-- Low-poly sailor cap -->
-        <polygon id="poly-sailor-cap-top" points="35,13 65,13 62,20 38,20" fill="#f8fafc" />
-        <polygon id="poly-sailor-cap-rim" points="32,20 68,20 66,24 34,24" fill="#7f8c8d" />
+        <polygon id="poly-sailor-cap-top" points="35,13 65,13 62,20 38,20" fill="#f5f2eb" />
+        <polygon id="poly-sailor-cap-rim" points="32,20 68,20 66,24 34,24" fill="#1e3a8a" />
+        
+        <!-- Long folded puppy ears (rendered behind face panels) -->
+        <polygon id="poly-ear-left" points="25,38 12,50 20,68 25,65" fill="#8b5a2b" />
+        <polygon id="poly-ear-right" points="75,38 88,50 80,68 75,65" fill="#704214" />
         
         <!-- Low-poly geometric face facets -->
         <polygon id="poly-left-forehead" points="50,22 25,38 50,48" fill="#ffffff" />
@@ -32,13 +36,16 @@
         <polygon id="poly-chin" points="50,75 35,90 50,95" fill="#bdc3c7" />
         <polygon id="poly-chin-right" points="50,75 65,90 50,95" fill="#95a5a6" />
         
+        <!-- Puppy nose -->
+        <polygon id="poly-nose" points="46,65 54,65 50,71" fill="#1a1a1a" />
+        
         <!-- Glowing low-poly eyes -->
-        <polygon id="eye-left" points="38,51 45,53 42,58 35,56" fill="#2c3e50" class="glowing-eye" />
-        <polygon id="eye-right" points="62,51 55,53 58,58 65,56" fill="#2c3e50" class="glowing-eye" />
+        <polygon id="eye-left" points="38,51 45,53 42,58 35,56" fill="#111111" class="glowing-eye" />
+        <polygon id="eye-right" points="62,51 55,53 58,58 65,56" fill="#111111" class="glowing-eye" />
         
         <!-- Sailor Neckerchief/Scarf -->
-        <polygon id="poly-sailor-scarf-left" points="35,76 50,81 42,90" fill="#bdc3c7" />
-        <polygon id="poly-sailor-scarf-right" points="65,76 50,81 58,90" fill="#95a5a6" />
+        <polygon id="poly-sailor-scarf-left" points="35,76 50,81 42,90" fill="#1e3a8a" />
+        <polygon id="poly-sailor-scarf-right" points="65,76 50,81 58,90" fill="#172554" />
       </svg>
     </div>
 
@@ -61,6 +68,7 @@
       <span class="drawer-title">Folded Paper Skins</span>
       <div class="skins-grid">
         <button class="skin-btn active" data-skin="default" title="Ensign Origami (Classic White)">⚓</button>
+        <button class="skin-btn" data-skin="kikker" title="Dutch Kikker (Special Orange Frog)">🐸</button>
         <button class="skin-btn" data-skin="fire" title="Captain Amber (Warm Gold)">🔥</button>
         <button class="skin-btn" data-skin="void" title="Admiral Slate (Charcoal)">⛰️</button>
         <button class="skin-btn" data-skin="matrix" title="Navigator Teal (Seafoam)">🌊</button>
