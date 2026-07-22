@@ -35,6 +35,11 @@ export default function App() {
   const [alphaVal, setAlphaVal] = useState(0.5);
   const [isSearching, setIsSearching] = useState(false);
 
+  // Visual Crop OCR state variables
+  const [dragStart, setDragStart] = useState(null);
+  const [dragBox, setDragBox] = useState(null);
+  const [activeAttachment, setActiveAttachment] = useState(null);
+
   // Triage state variables
   const [excitement, setExcitement] = useState('');
   const [profit, setProfit] = useState('');
@@ -184,6 +189,138 @@ export default function App() {
       setSaveFeedback('❌ SAVE FAILED');
       setTimeout(() => setSaveFeedback(''), 3000);
     }
+  };
+
+  // Visual drag-crop OCR handler
+  const handleImageCropStart = (e, filename, md5) => {
+    e.preventDefault();
+    const imgEl = e.target;
+    const rect = imgEl.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setDragStart({ x, y, rect });
+    setActiveAttachment({ filename, md5 });
+    
+    // Initialize empty drag box
+    setDragBox({ left: x, top: y, width: 0, height: 0 });
+    
+    const handleMouseMove = (mvEvent) => {
+      const curX = mvEvent.clientX - rect.left;
+      const curY = mvEvent.clientY - rect.top;
+      
+      // Clamp inside image client bounds
+      const boundedX = Math.max(0, Math.min(curX, rect.width));
+      const boundedY = Math.max(0, Math.min(curY, rect.height));
+      
+      const left = Math.min(x, boundedX);
+      const top = Math.min(y, boundedY);
+      const width = Math.abs(x - boundedX);
+      const height = Math.abs(y - boundedY);
+      
+      setDragBox({ left, top, width, height });
+    };
+    
+    const handleMouseUp = async (upEvent) => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      
+      if (!dragBox || dragBox.width < 5 || dragBox.height < 5) {
+        setDragBox(null);
+        return;
+      }
+      
+      // Compute bounding box coordinates relative to the image natural dimensions
+      const scaleX = imgEl.naturalWidth / rect.width;
+      const scaleY = imgEl.naturalHeight / rect.height;
+      
+      const finalBox = [
+        Math.round(dragBox.left * scaleX),
+        Math.round(dragBox.top * scaleY),
+        Math.round(dragBox.width * scaleX),
+        Math.round(dragBox.height * scaleY)
+      ];
+      
+      setSaveFeedback('⏳ Running Visual OCR Crop...');
+      try {
+        const res = await apiFetch("/api/ocr/crop", {
+          method: 'POST',
+          body: JSON.stringify({
+            file_path: filename,
+            box: finalBox
+          })
+        });
+        
+        if (res && res.text) {
+          // Append OCR text directly to the note body stage!
+          const newBody = selectedNote.body ? `${selectedNote.body}\n\n[OCR Crop]:\n${res.text}` : res.text;
+          
+          // Save back to SQLite staging database
+          const updatedNote = await apiFetch(`/api/notes/${selectedNote.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ body: newBody })
+          });
+          
+          setSelectedNote(prev => ({ ...prev, body: newBody }));
+          setNotes(prev => prev.map(n => n.id === selectedNote.id ? { ...n, body: newBody } : n));
+          setSaveFeedback('✓ OCR Text Extracted & Saved!');
+        } else {
+          setSaveFeedback('⚠ OCR returned no text');
+        }
+      } catch (err) {
+        console.error("OCR Crop failed:", err);
+        setSaveFeedback('❌ OCR Crop Failed');
+      }
+      setTimeout(() => setSaveFeedback(''), 4000);
+      setDragBox(null);
+    };
+    
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  };
+
+  const handlePdfCrop = async (filename) => {
+    const pageStr = prompt("Enter page number to run OCR on (0-indexed):", "0");
+    if (pageStr === null) return;
+    const pageNum = parseInt(pageStr) || 0;
+    
+    const boxStr = prompt("Enter crop box coordinate (x y w h in PDF points):", "50 50 300 200");
+    if (!boxStr) return;
+    const boxParts = boxStr.split(/\s+/).map(Number);
+    if (boxParts.length !== 4 || boxParts.some(isNaN)) {
+      alert("Invalid box format. Must be four numbers: 'x y w h'");
+      return;
+    }
+    
+    setSaveFeedback('⏳ Running Visual PDF Crop...');
+    try {
+      const res = await apiFetch("/api/ocr/crop", {
+        method: 'POST',
+        body: JSON.stringify({
+          file_path: filename,
+          page_num: pageNum,
+          box: boxParts
+        })
+      });
+      
+      if (res && res.text) {
+        const newBody = selectedNote.body ? `${selectedNote.body}\n\n[PDF Page ${pageNum} OCR Crop]:\n${res.text}` : res.text;
+        
+        await apiFetch(`/api/notes/${selectedNote.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ body: newBody })
+        });
+        
+        setSelectedNote(prev => ({ ...prev, body: newBody }));
+        setNotes(prev => prev.map(n => n.id === selectedNote.id ? { ...n, body: newBody } : n));
+        setSaveFeedback('✓ PDF OCR Text Saved!');
+      } else {
+        setSaveFeedback('⚠ OCR returned no text');
+      }
+    } catch (err) {
+      console.error("PDF Crop failed:", err);
+      setSaveFeedback('❌ PDF Crop Failed');
+    }
+    setTimeout(() => setSaveFeedback(''), 4000);
   };
 
   // Plane graduation handler
@@ -415,6 +552,59 @@ export default function App() {
             <div className="drawer-body" style={{fontSize: '0.95rem', color: 'var(--text-secondary)', lineHeight: '1.5', margin: '1rem 0', maxHeight: '300px', overflowY: 'auto'}}>
               {selectedNote.body || selectedNote.blurb}
             </div>
+
+            {/* Staging attachments list with Crop OCR capability */}
+            {selectedNote.attachments && selectedNote.attachments.length > 0 && (
+              <div className="attachments-section" style={{marginTop: '1.5rem', borderTop: 'var(--glass-border)', paddingTop: '1rem', marginBottom: '1.5rem'}}>
+                <strong style={{color: 'var(--text-primary)', display: 'block', marginBottom: '0.8rem', fontSize: '0.85rem'}}>📎 ATTACHMENTS (Drag select over images to Crop OCR)</strong>
+                <div style={{display: 'flex', flexDirection: 'column', gap: '0.8rem'}}>
+                  {selectedNote.attachments.map(att => {
+                    const isImage = att.mime_type?.startsWith("image/") || att.filename.match(/\.(jpg|jpeg|png|webp|gif)$/i);
+                    const isPdf = att.mime_type === "application/pdf" || att.filename.endsWith(".pdf");
+                    const fileUrl = `/attachments/${att.filename}`;
+                    return (
+                      <div key={att.md5} className="attachment-item" style={{background: 'rgba(255,255,255,0.02)', border: 'var(--glass-border)', borderRadius: '8px', padding: '0.8rem'}}>
+                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem'}}>
+                          <span style={{fontSize: '0.8rem', color: 'var(--text-secondary)', wordBreak: 'break-all'}}>{att.filename}</span>
+                          <span style={{fontSize: '0.7rem', color: 'rgba(255,255,255,0.4)', padding: '0.2rem 0.4rem', background: 'rgba(0,0,0,0.2)', borderRadius: '4px'}}>{att.mime_type || "binary"}</span>
+                        </div>
+                        {isImage && (
+                          <div className="img-preview-container" style={{position: 'relative', display: 'inline-block', width: '100%'}}>
+                            <img 
+                              src={fileUrl} 
+                              alt={att.filename} 
+                              id={`att-img-${att.md5}`}
+                              style={{maxWidth: '100%', maxHeight: '200px', borderRadius: '4px', cursor: 'crosshair', display: 'block'}}
+                              onMouseDown={(e) => handleImageCropStart(e, att.filename, att.md5)}
+                            />
+                            {dragBox && activeAttachment?.md5 === att.md5 && (
+                              <div 
+                                style={{
+                                  position: 'absolute',
+                                  border: '2px dashed var(--neon-cyan)',
+                                  background: 'rgba(0, 255, 255, 0.15)',
+                                  pointerEvents: 'none',
+                                  left: `${dragBox.left}px`,
+                                  top: `${dragBox.top}px`,
+                                  width: `${dragBox.width}px`,
+                                  height: `${dragBox.height}px`
+                                }}
+                              />
+                            )}
+                          </div>
+                        )}
+                        {isPdf && (
+                          <div style={{fontSize: '0.8rem', display: 'flex', gap: '0.5rem'}}>
+                            <button className="btn btn-secondary" style={{padding: '0.3rem 0.6rem', fontSize: '0.75rem'}} onClick={() => handlePdfCrop(att.filename)}>Visual Crop OCR</button>
+                            <a href={fileUrl} target="_blank" rel="noreferrer" className="btn btn-secondary" style={{textDecoration: 'none', padding: '0.3rem 0.6rem', fontSize: '0.75rem'}}>View PDF</a>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             
             {/* Visual Description tag if present */}
             {selectedNote.domain_data?.vision_description && (
