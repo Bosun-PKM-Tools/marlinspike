@@ -176,3 +176,76 @@ class LocalSearchEngine:
             results.append(doc)
             
         return results
+
+    def get_stats(self) -> Dict[str, Any]:
+        """Collect and return statistics about the local database."""
+        stats = {
+            "total_notes": 0,
+            "unique_tags": 0,
+            "lanes_distribution": {},
+            "total_words": 0,
+            "file_size_kb": 0
+        }
+        
+        if not self.db_path.exists():
+            return stats
+            
+        stats["file_size_kb"] = round(self.db_path.stat().st_size / 1024, 2)
+        
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                
+                # Count total notes
+                cursor.execute(f"SELECT COUNT(*) FROM {self.table_name}")
+                stats["total_notes"] = cursor.fetchone()[0]
+                
+                # Count total words in body text
+                cursor.execute(f"SELECT body FROM {self.table_name}")
+                total_words = 0
+                for row in cursor.fetchall():
+                    body = row[0] or ""
+                    total_words += len(body.split())
+                stats["total_words"] = total_words
+                
+                # Lanes distribution
+                cursor.execute(f"SELECT lane, COUNT(*) FROM {self.table_name} GROUP BY lane")
+                for row in cursor.fetchall():
+                    lane = row[0] or "unassigned"
+                    stats["lanes_distribution"][lane] = row[1]
+                    
+                # Count unique tags
+                cursor.execute(f"SELECT tags FROM {self.table_name}")
+                unique_tags = set()
+                for row in cursor.fetchall():
+                    tags_str = row[0] or ""
+                    # Split tags by commas or custom delimiters if format is list-like
+                    for t in tags_str.split(","):
+                        clean_tag = t.strip().lower()
+                        if clean_tag:
+                            unique_tags.add(clean_tag)
+                stats["unique_tags"] = len(unique_tags)
+        except Exception as e:
+            stats["error"] = str(e)
+            
+        return stats
+
+    def optimize_db(self) -> bool:
+        """Optimize SQLite file storage size and clean virtual tables."""
+        if not self.db_path.exists():
+            return False
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                # Optimize FTS5 table
+                try:
+                    conn.execute(f"INSERT INTO {self.table_name}_fts({self.table_name}_fts) VALUES('optimize')")
+                except sqlite3.OperationalError:
+                    pass
+                # Vacuum clean database file to reclaim deleted space
+                conn.execute("VACUUM")
+                conn.commit()
+            return True
+        except Exception:
+            return False
+

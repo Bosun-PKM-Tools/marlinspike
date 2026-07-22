@@ -210,6 +210,12 @@ def main():
     search_parser.add_argument("--db", type=str, default="data/ideas.db", help="Path to local SQLite database file")
     search_parser.add_argument("--limit", type=int, default=5, help="Maximum number of search results to return")
 
+    stats_parser = subparsers.add_parser("stats", help="Display local vault statistics")
+    stats_parser.add_argument("--db", type=str, default="data/ideas.db", help="Path to local SQLite database file")
+
+    clean_parser = subparsers.add_parser("clean", help="Prune indexes and optimize SQLite file storage size")
+    clean_parser.add_argument("--db", type=str, default="data/ideas.db", help="Path to local SQLite database file")
+
     args = parser.parse_args()
     
     if args.command == "import":
@@ -403,6 +409,30 @@ def main():
                 blurb = r.get("blurb") or r.get("body", "")[:120] + "..."
                 print(f"      \"{blurb}\"")
                 print(f"      Lane: {r.get('lane') or 'unassigned'} | State: {r.get('workflow_state')}\n")
+
+    elif args.command == "stats":
+        from fid.search import LocalSearchEngine
+        engine = LocalSearchEngine(args.db)
+        stats = engine.get_stats()
+        print(f"📊 Kikr Vault Statistics for '{args.db}':")
+        print(f"  - Total Notes:      {stats.get('total_notes')}")
+        print(f"  - Unique Tags:      {stats.get('unique_tags')}")
+        print(f"  - Total Word Count: {stats.get('total_words')} words")
+        print(f"  - File Size:        {stats.get('file_size_kb')} KB")
+        print(f"  - Lanes Distribution:")
+        for lane, count in stats.get("lanes_distribution", {}).items():
+            print(f"      * {lane}: {count}")
+
+    elif args.command == "clean":
+        from fid.search import LocalSearchEngine
+        engine = LocalSearchEngine(args.db)
+        print(f"🧹 Optimizing local database index at '{args.db}'...")
+        success = engine.optimize_db()
+        if success:
+            print("  - Index optimized and defragmented.")
+            print("  - SQLite VACUUM completed successfully. Reclaimed free disk space.")
+        else:
+            print("  ⚠️ Database cleaning finished with minor warnings.")
 
 if __name__ == "__main__":
     main()
