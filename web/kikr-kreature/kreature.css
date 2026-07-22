@@ -228,8 +228,8 @@ body {
 }
 
 /* SVG Target CSS variables for Sailor cap & scarf */
-#poly-sailor-cap-top { fill: var(--c-cap-top, #f8fafc); }
-#poly-sailor-cap-rim { fill: var(--c-cap-rim, #0000ff); }
+#poly-sailor-cap-top { display: none; }
+#poly-sailor-cap-rim { display: none; }
 #poly-sailor-scarf-left { fill: var(--c-scarf-left, #ff0000); }
 #poly-sailor-scarf-right { fill: var(--c-scarf-right, #d90000); }
 

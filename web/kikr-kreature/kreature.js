@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
       leftCheek: "#eaeded", rightCheek: "#d5dbdb",
       chin: "#bdc3c7", chinRight: "#95a5a6",
       eyes: "#5c3a21", capTop: "#f5f2eb", capRim: "#1e3a8a",
-      scarfLeft: "#1e3a8a", scarfRight: "#172554",
+      scarfLeft: "#ef4444", scarfRight: "#dc2626",
       earLeft: "#c68a4c", earRight: "#b0773d", nose: "#1a1a1a"
     },
     kikker: {
@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
       leftCheek: "#fcd34d", rightCheek: "#fbbf24",
       chin: "#f59e0b", chinRight: "#d97706",
       eyes: "#111111", capTop: "#fef3c7", capRim: "#f59e0b",
-      scarfLeft: "#d97706", scarfRight: "#b45309",
+      scarfLeft: "#ef4444", scarfRight: "#dc2626",
       earLeft: "#d97706", earRight: "#b45309", nose: "#1a1a1a"
     },
     void: {
@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
       leftCheek: "#64748b", rightCheek: "#475569",
       chin: "#334155", chinRight: "#1e293b",
       eyes: "#ffffff", capTop: "#cbd5e1", capRim: "#334155",
-      scarfLeft: "#475569", scarfRight: "#1e293b",
+      scarfLeft: "#ef4444", scarfRight: "#dc2626",
       earLeft: "#475569", earRight: "#1e293b", nose: "#1a1a1a"
     },
     matrix: {
@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
       leftCheek: "#5eead4", rightCheek: "#2dd4bf",
       chin: "#0d9488", chinRight: "#0f766e",
       eyes: "#111111", capTop: "#ccfbf1", capRim: "#0d9488",
-      scarfLeft: "#0f766e", scarfRight: "#115e59",
+      scarfLeft: "#0ea5e9", scarfRight: "#0284c7",
       earLeft: "#0f766e", earRight: "#115e59", nose: "#1a1a1a"
     }
   };
