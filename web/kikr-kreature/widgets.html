@@ -3,398 +3,581 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kikr Widgets Visual Preview</title>
+  <title>Kikr — Integrations &amp; Developer Shop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-color: #f3ebd7;       /* Aged Canvas Sailcloth */
-      --border-color: #8e5431;   /* Rich Wood / Copper */
-      --border-dark: #2c1a0e;    /* Black Ironwood */
-      --accent-color: #0d9488;   /* Caribbean Sea Teal */
-      --accent-red: #b91c1c;     /* Sailing Red */
-      --text-main: #1c2738;      /* Deep Ship Navy */
-      --text-muted: #57657a;     /* Weathered Slate */
-      --card-bg: #fcfbf7;        /* Crisp Sails White */
-      --shadow: 0 8px 24px rgba(142, 84, 49, 0.06);
+      --bg-color: #030712;       /* Deep Slate Black */
+      --border-color: #1f2937;   /* Dark border */
+      --accent-color: #14b8a6;   /* Caribbean Sea Teal */
+      --accent-copper: #c05c3d;  /* Sailing Copper */
+      --text-main: #f9fafb;      /* Off-White */
+      --text-muted: #9ca3af;     /* Slate */
+      --surface: #0b0f19;        /* Console background */
     }
     
     body {
       margin: 0;
-      padding: 60px 20px;
+      padding: 0;
       background-color: var(--bg-color);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       color: var(--text-main);
       display: flex;
       flex-direction: column;
       align-items: center;
+      min-height: 100vh;
     }
 
-    .header-container {
-      text-align: center;
-      max-width: 800px;
+    /* HEADER & NAV */
+    header {
+      width: 100%;
+      border-bottom: 1px solid var(--border-color);
+      padding: 24px 0;
+      background: rgba(3, 7, 18, 0.8);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      max-width: 1100px;
+      margin-inline: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-inline: 20px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .brand-logo-img {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--accent-copper);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-main);
+    }
+
+    /* CONTAINER */
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      padding: 60px 20px;
+      box-sizing: border-box;
+    }
+
+    .section-header {
       margin-bottom: 40px;
+      border-left: 2px solid var(--accent-copper);
+      padding-left: 16px;
     }
 
-    h1 {
-      font-size: 2.2rem;
+    .section-title {
+      font-size: 1.5rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin: 0 0 10px 0;
-      border-bottom: 4px double var(--border-color);
-      padding-bottom: 12px;
+      letter-spacing: 0.04em;
+      margin: 0 0 8px 0;
     }
 
-    .subtitle {
+    .section-desc {
       color: var(--text-muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+
+    /* TELEMETRY WIDGETS GRID */
+    .widget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin-bottom: 80px;
+    }
+
+    .widget-card {
+      background: var(--surface);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .widget-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .widget-label-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .widget-platform {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
+      font-size: 0.65rem;
+      color: var(--accent-color);
       text-transform: uppercase;
       letter-spacing: 0.08em;
     }
 
-    .widget-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 30px;
-      max-width: 1050px;
-      width: 100%;
-    }
-
-    .widget-container {
-      background: var(--card-bg);
-      border: 3px double var(--border-color);
-      padding: 28px 20px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
-
-    .platform-tag {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      text-transform: uppercase;
+    .widget-name {
+      font-size: 1.05rem;
       font-weight: 700;
-      letter-spacing: 0.1em;
-      color: var(--accent-red);
-      background: rgba(185, 28, 28, 0.06);
-      border: 1px solid rgba(185, 28, 28, 0.15);
-      padding: 4px 10px;
-      margin-bottom: 24px;
+      margin-top: 4px;
     }
 
-    /* iOS 2x2 Widget Mockup - Nautical Instrument Face */
-    .ios-widget {
-      width: 160px;
-      height: 160px;
-      background: #fdfbf7;
-      border: 2px solid var(--border-dark);
-      border-radius: 4px; /* Crisp square corner look */
-      color: var(--text-main);
-      padding: 16px;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      box-shadow: inset 0 2px 8px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.1);
-    }
-
-    .ios-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border-color);
-      padding-bottom: 6px;
-    }
-
-    .ios-logo {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .dot-indicator {
-      width: 8px;
-      height: 8px;
+    .status-dot {
+      width: 6px;
+      height: 6px;
       background-color: var(--accent-color);
       border-radius: 50%;
       box-shadow: 0 0 6px var(--accent-color);
     }
 
-    .ios-count {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 2.2rem;
-      font-weight: 700;
-      color: var(--accent-red);
-      line-height: 1;
-      margin: 8px 0 2px 0;
-    }
-
-    .ios-label {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .ios-footer {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.6rem;
-      color: var(--text-muted);
-      border-top: 1px dashed var(--border-color);
-      padding-top: 6px;
-    }
-
-    /* Android Widget Mockup - Slide Ruler */
-    .android-widget {
-      width: 250px;
-      height: 120px;
-      background: #fdfbf7;
-      border: 2px solid var(--border-dark);
+    /* Simulator Frame */
+    .simulator-frame {
+      background: #030712;
+      border: 1px solid var(--border-color);
       border-radius: 4px;
-      color: var(--text-main);
-      padding: 16px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 160px;
+      margin-bottom: 20px;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    /* iOS Mock */
+    .ios-mock {
+      width: 120px;
+      height: 120px;
+      background: #0b0f19;
+      border: 1px solid #374151;
+      border-radius: 12px;
+      padding: 12px;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: inset 0 2px 8px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.1);
     }
 
-    .and-row {
+    .ios-mock-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .ios-mock-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent-copper);
+      line-height: 1;
+    }
+
+    .ios-mock-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    /* Android Mock */
+    .and-mock {
+      width: 200px;
+      height: 90px;
+      background: #0b0f19;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      padding: 12px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .and-mock-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
-    .and-status {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .and-btn {
+    .and-mock-btn {
       background: var(--text-main);
-      border: 1px solid var(--border-color);
-      color: #ffffff;
-      padding: 6px 12px;
+      color: #030712;
+      border: none;
+      padding: 4px 8px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.65rem;
+      font-size: 0.6rem;
       font-weight: 700;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .and-btn:hover {
-      background: var(--accent-red);
     }
 
-    .progress-track {
+    .progress-bar {
       width: 100%;
-      height: 8px;
-      background: #e9e3d5;
-      border: 1px solid var(--border-color);
-      margin-top: 8px;
-      position: relative;
+      height: 4px;
+      background: #1f2937;
+      margin-top: 6px;
     }
 
-    .progress-val {
+    .progress-fill {
       width: 70%;
       height: 100%;
       background: var(--accent-color);
     }
 
-    /* Brass Porthole Frame for Mascot */
-    .porthole-frame {
+    /* Porthole Mock */
+    .porthole-outer {
+      position: relative;
       width: 90px;
       height: 90px;
+    }
+
+    .porthole-compass {
+      position: absolute;
+      inset: -4px;
+      border: 1px dashed rgba(192, 92, 61, 0.4);
       border-radius: 50%;
-      border: 4px solid #b87333; /* Polished Copper/Brass Porthole */
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15), inset 0 2px 6px rgba(0, 0, 0, 0.2);
+      animation: spin 30s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .porthole-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid var(--accent-copper);
       overflow: hidden;
-      margin: 10px 0 16px 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #faf8f5;
+      background: #030712;
     }
 
-    .porthole-mascot-img {
+    .porthole-mascot {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
 
-    /* Buttons */
-    .view-btn {
+    .widget-action-btn {
       margin-top: auto;
       background: none;
       border: 1px solid var(--border-color);
       color: var(--text-main);
       padding: 8px 16px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      font-weight: 700;
+      font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       cursor: pointer;
+      text-align: center;
       text-decoration: none;
       transition: all 0.2s;
     }
 
-    .view-btn:hover {
+    .widget-action-btn:hover {
       background: var(--text-main);
-      color: #ffffff;
+      color: var(--bg-color);
       border-color: var(--text-main);
     }
 
-    /* Merch Grid Styles */
-    .merch-section-header {
-      text-align: center;
-      margin: 60px 0 30px 0;
-      width: 100%;
-    }
-
-    .merch-grid {
+    /* DEVELOPER SHOP APPAREL */
+    .shop-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 30px;
-      max-width: 1050px;
-      width: 100%;
-      margin-bottom: 60px;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
     }
 
-    .merch-card {
-      background: var(--card-bg);
+    .shop-card {
+      background: var(--surface);
       border: 1px solid var(--border-color);
-      padding: 16px;
-      box-shadow: var(--shadow);
+      border-radius: 6px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      box-sizing: border-box;
     }
 
-    .merch-img {
+    .shop-img-container {
       width: 100%;
-      height: 220px;
-      object-fit: cover;
+      height: 240px;
+      background: #030712;
       border: 1px solid var(--border-color);
-      margin-bottom: 16px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+      overflow: hidden;
     }
 
-    .merch-title {
-      font-size: 1rem;
-      font-weight: 800;
-      margin-bottom: 6px;
-      color: var(--text-main);
-      text-align: center;
+    .shop-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
-    .merch-desc {
-      font-size: 0.78rem;
+    .shop-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .shop-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .shop-spec {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--accent-copper);
+    }
+
+    .shop-desc {
+      font-size: 0.8rem;
       color: var(--text-muted);
-      text-align: center;
       line-height: 1.5;
+      margin: 0 0 20px 0;
+    }
+
+    .shop-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      border-top: 1px solid var(--border-color);
+      padding-top: 16px;
+    }
+
+    .shop-price {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .shop-buy-btn {
+      background: var(--text-main);
+      color: var(--bg-color);
+      border: none;
+      padding: 6px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .shop-buy-btn:hover {
+      opacity: 0.9;
     }
   </style>
 </head>
 <body>
 
-  <div class="header-container">
-    <h1>Kikr Widget Showcase</h1>
-    <div class="subtitle">⚓ Tactical Ship Instruments &amp; Companion Previews</div>
-  </div>
-
-  <div class="widget-grid">
-    <!-- iOS Small Widget -->
-    <div class="widget-container">
-      <span class="platform-tag">iOS / WidgetKit</span>
-      <div class="ios-widget">
-        <div class="ios-header">
-          <span class="ios-logo">KIKR LOG</span>
-          <span class="dot-indicator"></span>
-        </div>
-        <div>
-          <div class="ios-count">14</div>
-          <div class="ios-label">Unresolved</div>
-        </div>
-        <div class="ios-footer">
-          <span>rigging: vault.db</span>
-        </div>
-      </div>
-      <div style="height: 20px;"></div>
-      <a href="file:///C:/dev/repos/sws-multitool/web/kikr-widgets.json" class="view-btn">View Specification</a>
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <a href="#" class="brand-logo">
+        <img src="./dog_face.jpg" alt="Kikr Logo" class="brand-logo-img">
+        <span>Kikr</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#integrations">Integrations</a></li>
+        <li><a href="#gear">Developer Gear</a></li>
+      </ul>
     </div>
+  </header>
 
-    <!-- Android Glance Widget -->
-    <div class="widget-container">
-      <span class="platform-tag">Android / Glance</span>
-      <div class="android-widget">
-        <div class="and-row">
-          <span class="and-status">Triage Inbox</span>
-          <button class="and-btn">FEED NOTE</button>
-        </div>
-        <div>
-          <div class="and-row" style="font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--text-muted);">
-            <span>rigging sync</span>
-            <span>70% done</span>
+  <div class="container">
+    
+    <!-- INTEGRATIONS SECTION -->
+    <section id="integrations" style="margin-bottom: 80px;">
+      <div class="section-header">
+        <h2 class="section-title">System Integrations</h2>
+        <p class="section-desc">Verify local note triage, file watchers, and database pools through client telemetry widgets.</p>
+      </div>
+
+      <div class="widget-grid">
+        <!-- iOS Card -->
+        <div class="widget-card">
+          <div class="widget-card-header">
+            <div class="widget-label-group">
+              <span class="widget-platform">iOS / WidgetKit</span>
+              <span class="widget-name">Kikr Triage Log</span>
+            </div>
+            <span class="status-dot"></span>
           </div>
-          <div class="progress-track">
-            <div class="progress-val"></div>
+          <div class="simulator-frame">
+            <div class="ios-mock">
+              <div class="and-mock-row">
+                <span class="ios-mock-title">KIKR LOG</span>
+                <span class="status-dot"></span>
+              </div>
+              <div>
+                <div class="ios-mock-count">14</div>
+                <span class="ios-mock-label">Staged</span>
+              </div>
+              <div class="ios-footer">
+                <span>vault.db</span>
+              </div>
+            </div>
+          </div>
+          <a href="file:///C:/dev/repos/sws-multitool/web/kikr-widgets.json" class="widget-action-btn">View JSON Schema</a>
+        </div>
+
+        <!-- Android Card -->
+        <div class="widget-card">
+          <div class="widget-card-header">
+            <div class="widget-label-group">
+              <span class="widget-platform">Android / Glance</span>
+              <span class="widget-name">Sync Status bar</span>
+            </div>
+            <span class="status-dot"></span>
+          </div>
+          <div class="simulator-frame">
+            <div class="and-mock">
+              <div class="and-mock-row">
+                <span class="and-status">Telemetry</span>
+                <button class="and-mock-btn">FEED</button>
+              </div>
+              <div>
+                <div class="and-mock-row" style="font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: var(--text-muted);">
+                  <span>Staging Queue</span>
+                  <span>70%</span>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a href="file:///C:/dev/repos/sws-multitool/web/kikr-widgets.json" class="widget-action-btn">View JSON Schema</a>
+        </div>
+
+        <!-- Electron Card -->
+        <div class="widget-card">
+          <div class="widget-card-header">
+            <div class="widget-label-group">
+              <span class="widget-platform">Desktop / Electron</span>
+              <span class="widget-name">Fidelity Companion</span>
+            </div>
+            <span class="status-dot"></span>
+          </div>
+          <div class="simulator-frame">
+            <div class="porthole-outer">
+              <div class="porthole-compass"></div>
+              <div class="porthole-inner">
+                <img src="./dog_face.jpg" alt="Bosun Mascot" class="porthole-mascot">
+              </div>
+            </div>
+          </div>
+          <a href="file:///C:/dev/repos/sws-multitool/web/kikr-kreature/index.html" class="widget-action-btn">Launch Sandbox</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEVELOPER SHOP SECTION -->
+    <section id="gear">
+      <div class="section-header">
+        <h2 class="section-title">Kikr Developer Gear</h2>
+        <p class="section-desc">Official high-fidelity apparel and workspace accessories featuring the low-poly vector mascots.</p>
+      </div>
+
+      <div class="shop-grid">
+        <!-- T-Shirt -->
+        <div class="shop-card">
+          <div class="shop-img-container">
+            <img class="shop-img" src="./kikr_tshirt_mockup_1784724227786.jpg" alt="Kikr T-Shirt">
+          </div>
+          <div class="shop-meta">
+            <h3 class="shop-title">Fidelity Vector Tee</h3>
+            <span class="shop-spec">240GSM Cotton</span>
+          </div>
+          <p class="shop-desc">Premium heavy-cut black cotton crewneck, featuring our low-poly dog face (Bosun) with a screen-printed red neck bandana.</p>
+          <div class="shop-footer">
+            <span class="shop-price">$32.00</span>
+            <button class="shop-buy-btn">Order</button>
+          </div>
+        </div>
+
+        <!-- Stickers -->
+        <div class="shop-card">
+          <div class="shop-img-container">
+            <img class="shop-img" src="./kikr_sticker_mockup_1784724259451.jpg" alt="Kikr Stickers">
+          </div>
+          <div class="shop-meta">
+            <h3 class="shop-title">Mascot Decal Sheet</h3>
+            <span class="shop-spec">3M Matte Vinyl</span>
+          </div>
+          <p class="shop-desc">High-durability matte decals featuring the official low-poly dog (Bosun) and orange frog (Kikker) face designs with neck bandanas.</p>
+          <div class="shop-footer">
+            <span class="shop-price">$8.00</span>
+            <button class="shop-buy-btn">Order</button>
+          </div>
+        </div>
+
+        <!-- Blueprint -->
+        <div class="shop-card">
+          <div class="shop-img-container">
+            <img class="shop-img" src="./kikr_blueprint_mockup_1784719758308.jpg" alt="Kikr Blueprint">
+          </div>
+          <div class="shop-meta">
+            <h3 class="shop-title">Rigging Blueprint Poster</h3>
+            <span class="shop-spec">180g Archival Paper</span>
+          </div>
+          <p class="shop-desc">Architectural line schematics detailing clippers, CouchDB sync pipelines, and local SQLite pools in a sleek white wall frame.</p>
+          <div class="shop-footer">
+            <span class="shop-price">$24.00</span>
+            <button class="shop-buy-btn">Order</button>
           </div>
         </div>
       </div>
-      <div style="height: 20px;"></div>
-      <a href="file:///C:/dev/repos/sws-multitool/web/kikr-widgets.json" class="view-btn">View Specification</a>
-    </div>
+    </section>
 
-    <!-- Desktop Companion Widget -->
-    <div class="widget-container">
-      <span class="platform-tag">Desktop / Electron</span>
-      <div class="porthole-frame">
-        <img src="./dog_face.jpg" alt="Kikr Mascot" class="porthole-mascot-img">
-      </div>
-      <div style="font-size: 0.8rem; text-align: center; color: var(--text-muted); margin-bottom: 20px; font-weight: 500; line-height: 1.4;">
-        Active companion widget sandbox with cursor-tracking eye rigging.
-      </div>
-      <a href="file:///C:/dev/repos/sws-multitool/web/kikr-kreature/index.html" class="view-btn">Launch Sandbox</a>
-    </div>
-  </div>
-
-  <div class="merch-section-header">
-    <h2 style="font-size: 1.6rem; font-weight: 800; margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 0.02em;">Print-on-Demand Apparel</h2>
-    <div class="subtitle">⛵ Premium Origami Apparels &amp; Art Accessories</div>
-  </div>
-
-  <div class="merch-grid">
-    <!-- T-Shirt -->
-    <div class="merch-card">
-      <img class="merch-img" src="./kikr_tshirt_mockup_1784724227786.jpg" alt="Kikr T-Shirt">
-      <div class="merch-title">"Kikr Kreature" Folded Paper Tee</div>
-      <div class="merch-desc">Geometric folded-paper craft Dog face (Bosun) with a red neck bandana, printed over a premium black flat-lay cotton tee.</div>
-    </div>
-
-    <!-- Stickers -->
-    <div class="merch-card">
-      <img class="merch-img" src="./kikr_sticker_mockup_1784724259451.jpg" alt="Kikr Stickers">
-      <div class="merch-title">Origami Laptop Sticker Sheet</div>
-      <div class="merch-desc">Die-cut vinyl matte stickers featuring our origami Dog face (red neck bandana) and your orange Frog face (blue neck bandana), with no sailor hats.</div>
-    </div>
-
-    <!-- Blueprint -->
-    <div class="merch-card">
-      <img class="merch-img" src="./kikr_blueprint_mockup_1784719758308.jpg" alt="Kikr Blueprint">
-      <div class="merch-title">Technical Rigging Blueprint Poster</div>
-      <div class="merch-desc">Architectural line schematics mapping clippers, Syncthing pools, and SQLite databases in framed office decor.</div>
-    </div>
   </div>
 
 </body>
