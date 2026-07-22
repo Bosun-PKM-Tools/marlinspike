@@ -408,7 +408,7 @@ def main():
                 print(f"  [{idx}] {r.get('title')} ({r.get('id')}) — Match: {score:.4f}")
                 blurb = r.get("blurb") or r.get("body", "")[:120] + "..."
                 print(f"      \"{blurb}\"")
-                print(f"      Lane: {r.get('lane') or 'unassigned'} | State: {r.get('workflow_state')}\n")
+                print(f"      Yarn: {r.get('lane') or 'unassigned'} | State: {r.get('workflow_state')}\n")
 
     elif args.command == "stats":
         from fid.search import LocalSearchEngine
@@ -419,7 +419,7 @@ def main():
         print(f"  - Unique Tags:      {stats.get('unique_tags')}")
         print(f"  - Total Word Count: {stats.get('total_words')} words")
         print(f"  - File Size:        {stats.get('file_size_kb')} KB")
-        print(f"  - Lanes Distribution:")
+        print(f"  - Yarns Distribution:")
         for lane, count in stats.get("lanes_distribution", {}).items():
             print(f"      * {lane}: {count}")
 

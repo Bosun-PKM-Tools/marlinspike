@@ -1,0 +1,283 @@
+/* kreature.css - Tesselated Multi-Hue visual companion widget styles */
+:root {
+  --bg-color: #0b071a;
+  --border-color: #3b2885;
+  --accent-color: #00ffcc;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  
+  /* Facet color shades */
+  --c-left-head: #3b2885;
+  --c-right-head: #2d1d6e;
+  --c-left-cheek: #231952;
+  --c-right-cheek: #1b123d;
+  --c-chin: #0f0724;
+  --c-chin-right: #0c061a;
+  --c-eyes: #00ffcc;
+  --c-horns: #bd00ff;
+  --c-horns-right: #8b00cc;
+  --glow-color: rgba(0, 255, 204, 0.45);
+}
+
+body {
+  margin: 0;
+  padding: 10px;
+  background: transparent;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: var(--text-main);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+/* Faceted widget box */
+.kreature-widget {
+  width: 200px;
+  background: rgba(11, 7, 26, 0.95);
+  border: 2px solid var(--border-color);
+  clip-path: polygon(
+    12px 0%, 
+    100% 0%, 
+    100% calc(100% - 12px), 
+    calc(100% - 12px) 100%, 
+    0% 100%, 
+    0% 12px
+  );
+  padding: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.widget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(59, 40, 133, 0.5);
+  padding-bottom: 6px;
+}
+
+.widget-title {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.controls {
+  display: flex;
+  gap: 4px;
+}
+
+.control-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  cursor: pointer;
+}
+
+.control-dot:hover {
+  background: var(--accent-color);
+}
+
+/* Mascot SVG Animation */
+.mascot-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  height: 90px;
+}
+
+#mascot-svg {
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+  animation: breathe 3.5s ease-in-out infinite;
+  transform-origin: bottom center;
+  transition: transform 0.25s ease;
+  cursor: pointer;
+}
+
+#mascot-svg:hover {
+  transform: scale(1.15) rotate(2deg);
+}
+
+#mascot-svg:active {
+  transform: scale(0.95);
+}
+
+.avatar-glow {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  background: var(--glow-color);
+  filter: blur(25px);
+  border-radius: 50%;
+  z-index: -1;
+  transition: background 0.3s ease;
+}
+
+.glowing-eye {
+  filter: drop-shadow(0 0 4px var(--accent-color));
+}
+
+/* Status Panel */
+.status-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+}
+
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.status-row span {
+  color: var(--text-muted);
+}
+
+.progress-bar {
+  width: 100px;
+  height: 5px;
+  background: #06040d;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent-color);
+  transition: width 0.4s ease;
+}
+
+/* Skins Drawer */
+.skins-drawer {
+  border-top: 1px solid rgba(59, 40, 133, 0.4);
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drawer-title {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.skins-grid {
+  display: flex;
+  gap: 6px;
+}
+
+.skin-btn {
+  background: #090616;
+  border: 1px solid var(--border-color);
+  padding: 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  transition: all 0.2s ease;
+}
+
+.skin-btn:hover {
+  border-color: var(--accent-color);
+  transform: translateY(-1px);
+}
+
+.skin-btn.active {
+  border-color: var(--accent-color);
+  background: rgba(0, 255, 204, 0.08);
+  box-shadow: 0 0 6px rgba(0, 255, 204, 0.2);
+}
+
+.interaction-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.interaction-buttons button {
+  flex: 1;
+  background: var(--accent-color);
+  border: none;
+  color: #06040d;
+  padding: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  transition: all 0.2s ease;
+}
+
+.interaction-buttons button:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 8px var(--glow-color);
+}
+
+/* Animations */
+@keyframes breathe {
+  0% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.04) translateY(-3px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+/* Skins Themes */
+.theme-fire {
+  --accent-color: #ff5500;
+  --glow-color: rgba(255, 85, 0, 0.45);
+  --c-left-head: #8b1e00;
+  --c-right-head: #5c1400;
+  --c-left-cheek: #3d0e00;
+  --c-right-cheek: #230800;
+  --c-chin: #1f0200;
+  --c-chin-right: #120100;
+  --c-eyes: #ffaa00;
+  --c-horns: #ff3c00;
+  --c-horns-right: #b81b00;
+  --border-color: #ff5500;
+}
+
+.theme-void {
+  --accent-color: #bd00ff;
+  --glow-color: rgba(189, 0, 255, 0.45);
+  --c-left-head: #4c0f66;
+  --c-right-head: #360b4a;
+  --c-left-cheek: #230730;
+  --c-right-cheek: #180521;
+  --c-chin: #0a010d;
+  --c-chin-right: #040005;
+  --c-eyes: #ffa600;
+  --c-horns: #00ffcc;
+  --c-horns-right: #00b894;
+  --border-color: #bd00ff;
+}
+
+.theme-matrix {
+  --accent-color: #00ff22;
+  --glow-color: rgba(0, 255, 34, 0.45);
+  --c-left-head: #004d0b;
+  --c-right-head: #003307;
+  --c-left-cheek: #002205;
+  --c-right-cheek: #001102;
+  --c-chin: #000a01;
+  --c-chin-right: #000300;
+  --c-eyes: #00ff22;
+  --c-horns: #00ffcc;
+  --c-horns-right: #00b894;
+  --border-color: #00ff22;
+}

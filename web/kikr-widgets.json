@@ -1,0 +1,76 @@
+{
+  "project": "kikr-widgets",
+  "version": "1.0.0",
+  "platforms": {
+    "ios": {
+      "framework": "SwiftUI WidgetKit",
+      "target": "iOS 16+ Home Screen Widgets",
+      "sizes": ["small", "medium"],
+      "schema": {
+        "SmallWidget": {
+          "title": "Kikr Seedling Count",
+          "layout": {
+            "type": "VStack",
+            "background": "Color(hex: '#0b071a')",
+            "views": [
+              { "type": "Text", "value": "🪢 ideas.db", "font": "caption", "color": "#94a3b8" },
+              { "type": "Text", "value": "2,317", "font": "largeTitle", "weight": "bold", "color": "#00ffcc" },
+              { "type": "Text", "value": "Staged Seedlings", "font": "footnote", "color": "#bd00ff" }
+            ]
+          }
+        },
+        "MediumWidget": {
+          "title": "Kikr Yarns Distribution",
+          "layout": {
+            "type": "HStack",
+            "background": "Color(hex: '#0b071a')",
+            "left_view": {
+              "type": "VStack",
+              "views": [
+                { "type": "Text", "value": "🧵 YARNS", "font": "caption", "weight": "bold", "color": "#94a3b8" },
+                { "type": "Text", "value": "Goodreads: 1,079", "font": "caption2", "color": "#f8fafc" },
+                { "type": "Text", "value": "Software: 710", "font": "caption2", "color": "#f8fafc" },
+                { "type": "Text", "value": "POD: 239", "font": "caption2", "color": "#f8fafc" }
+              ]
+            },
+            "right_view": {
+              "type": "KikrKreatureAvatar",
+              "size": 50,
+              "skin": "default"
+            }
+          }
+        }
+      }
+    },
+    "android": {
+      "framework": "Jetpack Compose Glance",
+      "target": "Android 12+ App Widgets",
+      "sizes": ["2x2", "4x2"],
+      "schema": {
+        "Widget2x2": {
+          "title": "Triage Quick Add",
+          "layout": {
+            "type": "Box",
+            "background": "#0b071a",
+            "views": [
+              { "type": "Image", "src": "kikr_kreature_mascot" },
+              { "type": "Button", "text": "➕ Drop Idea", "action": "open_shortcut_capture" }
+            ]
+          }
+        }
+      }
+    },
+    "desktop": {
+      "framework": "Electron Transparent Window / webview",
+      "target": "macOS / Windows / Linux Desktop Companion",
+      "sizes": ["200px x 250px"],
+      "source_path": "web/kikr-kreature/index.html",
+      "features": {
+        "draggable": true,
+        "always_on_top": true,
+        "translucent": true,
+        "skins_enabled": true
+      }
+    }
+  }
+}

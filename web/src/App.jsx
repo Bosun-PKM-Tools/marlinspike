@@ -444,13 +444,32 @@ export default function App() {
       <div className="main-content">
         {/* Sidebar */}
         <aside className="sidebar">
+          {/* Active Rope display */}
           <div className="sidebar-section">
-            <h3>PRODUCT LANES</h3>
+            <h3>ACTIVE ROPE (VAULT)</h3>
+            <div style={{
+              background: '#090616',
+              border: '1px solid #3b2885',
+              padding: '0.6rem 0.8rem',
+              fontSize: '0.85rem',
+              fontWeight: 800,
+              color: 'var(--neon-cyan)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              clipPath: 'polygon(5px 0%, 100% 0%, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0% 100%, 0% 5px)'
+            }}>
+              🪢 ideas.db (Main Rope)
+            </div>
+          </div>
+
+          <div className="sidebar-section">
+            <h3>STRAND YARNS (LANES)</h3>
             <button 
               className={`filter-btn ${selectedLane === 'all' ? 'active' : ''}`}
               onClick={() => setSelectedLane('all')}
             >
-              <span>All Lanes</span>
+              <span>🧵 All Yarns</span>
               <span>{notes.length}</span>
             </button>
             {lanesList.map(lane => (
@@ -459,16 +478,71 @@ export default function App() {
                 className={`filter-btn ${selectedLane === lane ? 'active' : ''}`}
                 onClick={() => setSelectedLane(lane)}
               >
-                <span style={{textTransform: 'capitalize'}}>{lane}</span>
+                <span style={{textTransform: 'capitalize'}}>🧶 {lane}</span>
                 <span>{notes.filter(n => n.lane === lane).length}</span>
               </button>
             ))}
           </div>
           
           <div className="sidebar-section">
-            <h3>MOBILE ACCESS</h3>
-            <div style={{fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: '1.4', padding: '0 0.8rem'}}>
-              Live SQLite database synced via Litestream. Check and review your opportunities anywhere in the world on summer camp.
+            <h3>SUPPORT KIKR 💜</h3>
+            <div style={{
+              background: '#090616',
+              border: '1px solid #3b2885',
+              padding: '0.8rem',
+              fontSize: '0.8rem',
+              color: 'var(--text-secondary)',
+              lineHeight: '1.4',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.6rem',
+              clipPath: 'polygon(6px 0%, 100% 0%, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0% 100%, 0% 6px)'
+            }}>
+              <button 
+                onClick={async () => {
+                  if (window.webln) {
+                    try {
+                      await window.webln.enable();
+                      const invoice = "lnbc10u1p..."; // mock invoice
+                      await window.webln.sendPayment(invoice);
+                      alert("⚡ Thank you! Lightning Support Preimage Settled!");
+                    } catch (e) {
+                      alert("Lightning payment aborted.");
+                    }
+                  } else {
+                    alert("Alby/WebLN wallet not detected. Copying Bitcoin address: bc1q...");
+                    navigator.clipboard.writeText("bc1q...");
+                  }
+                }}
+                className="btn btn-primary" 
+                style={{padding: '0.4rem', fontSize: '0.75rem', width: '100%', marginBottom: '4px'}}
+              >
+                ⚡ ZAP SUPPORT (ALBY)
+              </button>
+              <div style={{display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #231952', paddingTop: '4px'}}>
+                <span>💸 CashApp:</span>
+                <strong style={{color: '#f8fafc'}}>$kikrhq</strong>
+              </div>
+              <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                <span>💳 PayPal:</span>
+                <strong style={{color: '#f8fafc'}}>paypal.me/kikr</strong>
+              </div>
+              <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                <span>🏦 Zelle:</span>
+                <strong style={{color: '#f8fafc'}}>zelle@kikr.co</strong>
+              </div>
+              <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                <span>🪙 On-Chain BTC:</span>
+                <span 
+                  style={{color: 'var(--neon-cyan)', cursor: 'pointer', fontWeight: 'bold'}}
+                  onClick={() => {
+                    navigator.clipboard.writeText("bc1qf08c3ff7fb99137bf130741ad73877f553f07daa3501b18e2");
+                    alert("On-chain Bitcoin address copied!");
+                  }}
+                >
+                  [COPY ADR]
+                </span>
+              </div>
             </div>
           </div>
         </aside>
@@ -522,7 +596,7 @@ export default function App() {
                   <p>{note.blurb}</p>
                   
                   <div className="card-footer">
-                    <span>{note.lane || 'unassigned'}</span>
+                    <span>🧶 {note.lane || 'unassigned'}</span>
                     {logicMode ? (
                       <span className="score-badge logic">
                         Score: {score > 0 ? `${score} (Ex:${note.personal_excitement} + Pr:${note.potential_profit})` : 'UNASSAYED'}

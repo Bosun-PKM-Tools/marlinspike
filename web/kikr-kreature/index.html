@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Kikr Kreature Desktop Companion</title>
+  <link rel="stylesheet" href="kreature.css">
+</head>
+<body>
+  <div class="kreature-widget" id="kreature-widget">
+    <!-- Close / Drag Handles -->
+    <div class="widget-header">
+      <span class="widget-title">👾 KIKR KREATURE</span>
+      <div class="controls">
+        <span class="control-dot shrink" title="Minimize"></span>
+        <span class="control-dot close" title="Dismiss"></span>
+      </div>
+    </div>
+    
+    <!-- Mascot Display -->
+    <div class="mascot-container">
+      <div class="avatar-glow"></div>
+      <svg id="mascot-svg" viewBox="0 0 100 100" width="80" height="80">
+        <!-- Low-poly geometric face facets -->
+        <polygon id="poly-left-forehead" points="50,15 25,35 50,45" fill="#3b2885" />
+        <polygon id="poly-right-forehead" points="50,15 75,35 50,45" fill="#2d1d6e" />
+        <polygon id="poly-left-cheek" points="25,35 25,65 50,75 50,45" fill="#231952" />
+        <polygon id="poly-right-cheek" points="75,35 75,65 50,75 50,45" fill="#1b123d" />
+        <polygon id="poly-chin" points="50,75 35,90 50,95" fill="#0f0724" />
+        <polygon id="poly-chin-right" points="50,75 65,90 50,95" fill="#0c061a" />
+        
+        <!-- Glowing low-poly eyes -->
+        <polygon id="eye-left" points="38,48 45,50 42,55 35,53" fill="#00ffcc" class="glowing-eye" />
+        <polygon id="eye-right" points="62,48 55,50 58,55 65,53" fill="#00ffcc" class="glowing-eye" />
+        
+        <!-- Cute low-poly horns -->
+        <polygon points="25,35 15,15 32,25" fill="#bd00ff" />
+        <polygon points="75,35 85,15 68,25" fill="#8b00cc" />
+      </svg>
+    </div>
+
+    <!-- Status & Interaction -->
+    <div class="status-panel">
+      <div class="status-row">
+        <span>Mood:</span>
+        <strong id="mood-label">Happy 🧵</strong>
+      </div>
+      <div class="status-row">
+        <span>Triage Energy:</span>
+        <div class="progress-bar">
+          <div class="progress-fill" id="energy-fill" style="width: 85%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skin Selector Drawer -->
+    <div class="skins-drawer">
+      <span class="drawer-title">Purchased Skins</span>
+      <div class="skins-grid">
+        <button class="skin-btn active" data-skin="default" title="Default Neon (Original)">🧪</button>
+        <button class="skin-btn" data-skin="fire" title="Amber Fire (Rare)">🔥</button>
+        <button class="skin-btn" data-skin="void" title="Amethyst Void (Epic)">🔮</button>
+        <button class="skin-btn" data-skin="matrix" title="Digital Matrix (Legendary)">📟</button>
+      </div>
+    </div>
+    
+    <div class="interaction-buttons">
+      <button id="feed-btn">FEED NOTE 📥</button>
+      <button id="pet-btn">PET 💜</button>
+    </div>
+  </div>
+  <script src="kreature.js"></script>
+</body>
+</html>
