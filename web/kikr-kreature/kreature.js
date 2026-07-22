@@ -52,21 +52,43 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const palette = skins[skinName];
-      document.getElementById("poly-left-forehead").setAttribute("fill", palette.leftForehead);
-      document.getElementById("poly-right-forehead").setAttribute("fill", palette.rightForehead);
-      document.getElementById("poly-left-cheek").setAttribute("fill", palette.leftCheek);
-      document.getElementById("poly-right-cheek").setAttribute("fill", palette.rightCheek);
-      document.getElementById("poly-chin").setAttribute("fill", palette.chin);
-      document.getElementById("poly-chin-right").setAttribute("fill", palette.chinRight);
-      document.getElementById("eye-left").setAttribute("fill", palette.eyes);
-      document.getElementById("eye-right").setAttribute("fill", palette.eyes);
-      document.getElementById("poly-sailor-cap-top").setAttribute("fill", palette.capTop);
-      document.getElementById("poly-sailor-cap-rim").setAttribute("fill", palette.capRim);
+      const dogGroup = document.getElementById("group-dog");
+      const frogGroup = document.getElementById("group-frog");
+
+      if (skinName === "kikker") {
+        dogGroup.style.display = "none";
+        frogGroup.style.display = "block";
+        
+        // Color frog specific elements
+        document.getElementById("poly-frog-cf").setAttribute("fill", palette.leftForehead);
+        document.getElementById("poly-frog-cfr").setAttribute("fill", palette.rightForehead);
+        document.getElementById("poly-frog-led").setAttribute("fill", palette.leftCheek);
+        document.getElementById("poly-frog-red").setAttribute("fill", palette.rightCheek);
+        document.getElementById("poly-frog-lch").setAttribute("fill", palette.chin);
+        document.getElementById("poly-frog-rch").setAttribute("fill", palette.chinRight);
+        document.getElementById("poly-frog-llc").setAttribute("fill", palette.chin);
+        document.getElementById("poly-frog-lrc").setAttribute("fill", palette.chinRight);
+      } else {
+        dogGroup.style.display = "block";
+        frogGroup.style.display = "none";
+
+        // Color dog specific elements
+        document.getElementById("poly-left-forehead").setAttribute("fill", palette.leftForehead);
+        document.getElementById("poly-right-forehead").setAttribute("fill", palette.rightForehead);
+        document.getElementById("poly-left-cheek").setAttribute("fill", palette.leftCheek);
+        document.getElementById("poly-right-cheek").setAttribute("fill", palette.rightCheek);
+        document.getElementById("poly-chin").setAttribute("fill", palette.chin);
+        document.getElementById("poly-chin-right").setAttribute("fill", palette.chinRight);
+        document.getElementById("eye-left").setAttribute("fill", palette.eyes);
+        document.getElementById("eye-right").setAttribute("fill", palette.eyes);
+        document.getElementById("poly-ear-left").setAttribute("fill", palette.earLeft);
+        document.getElementById("poly-ear-right").setAttribute("fill", palette.earRight);
+        document.getElementById("poly-nose").setAttribute("fill", palette.nose);
+      }
+
+      // Neckerchief colors are always updated
       document.getElementById("poly-sailor-scarf-left").setAttribute("fill", palette.scarfLeft);
       document.getElementById("poly-sailor-scarf-right").setAttribute("fill", palette.scarfRight);
-      document.getElementById("poly-ear-left").setAttribute("fill", palette.earLeft);
-      document.getElementById("poly-ear-right").setAttribute("fill", palette.earRight);
-      document.getElementById("poly-nose").setAttribute("fill", palette.nose);
       
       moodLabel.innerText = `Skin: ${skinName.toUpperCase()} 🪢`;
     });
