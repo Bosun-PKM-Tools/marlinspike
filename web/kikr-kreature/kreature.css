@@ -91,23 +91,73 @@ body {
   justify-content: center;
   align-items: center;
   position: relative;
-  height: 90px;
+  height: 120px;
+  width: 120px;
+  margin: 0 auto 15px auto;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s ease-out;
+  transform-origin: bottom center;
 }
 
-#mascot-svg {
-  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+.mascot-container:hover {
+  transform: scale(1.08) rotate(1deg);
+}
+
+.mascot-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 2px solid var(--border-color);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.12);
   animation: breathe 3.5s ease-in-out infinite;
   transform-origin: bottom center;
-  transition: transform 0.25s ease;
-  cursor: pointer;
 }
 
-#mascot-svg:hover {
-  transform: scale(1.15) rotate(2deg);
+.interactive-eye {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: left 0.3s ease, top 0.3s ease, background 0.3s ease;
+  pointer-events: none;
 }
 
-#mascot-svg:active {
-  transform: scale(0.95);
+.pupil {
+  width: 5px;
+  height: 5px;
+  background: #ffffff;
+  border-radius: 50%;
+  position: absolute;
+  transition: transform 0.05s ease-out;
+}
+
+/* Floating particles */
+.particle {
+  position: absolute;
+  font-size: 1.2rem;
+  pointer-events: none;
+  z-index: 100;
+  animation: floatUp 1s ease-out forwards;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025) scaleY(1.015); }
+}
+
+@keyframes floatUp {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -100px) scale(1.2);
+    opacity: 0;
+  }
 }
 
 .avatar-glow {
