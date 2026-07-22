@@ -97,6 +97,30 @@ fid clip https://example.com/article --mode simplified -o my_note.md
 
 ---
 
+### 6. Managing Server-Side Ingestion Daemons (VPS)
+
+On your VPS (`test-stax`), the ingestion API and directory watcher run as system-level systemd daemons:
+
+*   **Intake API Daemon:** `idea-system-intake-api.service`
+*   **Drop Watcher Daemon:** `idea-system-watcher.service`
+
+#### Service Administration Commands:
+```bash
+# Restart the ingestion services
+systemctl restart idea-system-intake-api.service
+systemctl restart idea-system-watcher.service
+
+# View live daemon logs
+journalctl -u idea-system-intake-api.service -f --no-pager
+journalctl -u idea-system-watcher.service -f --no-pager
+
+# Check service status
+systemctl status idea-system-intake-api.service
+systemctl status idea-system-watcher.service
+```
+
+---
+
 ## 🛠️ Maintenance & Documentation Checklist
 
 To prevent documentation rot, whenever changes are made to the codebase, you **must** update the corresponding files in this repository.
