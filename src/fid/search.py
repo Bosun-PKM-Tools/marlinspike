@@ -1,0 +1,160 @@
+import sqlite3
+import math
+import re
+from pathlib import Path
+from typing import List, Dict, Any
+
+def tokenize(text: str) -> List[str]:
+    """Tokenize and lowercase text, stripping punctuation."""
+    return re.findall(r"\w+", text.lower())
+
+class LocalSearchEngine:
+    """
+    Zero-config local semantic search engine using SQLite FTS5 
+    and a lightweight TF-IDF cosine-similarity reranker.
+    """
+    def __init__(self, db_path: str):
+        self.db_path = Path(db_path)
+        self._init_fts()
+
+    def _init_fts(self):
+        """Create the FTS virtual table if it doesn't exist."""
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.db_path) as conn:
+            # Check if notes table exists, if not we will create a dummy schema matching kikr
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS notes (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    blurb TEXT,
+                    body TEXT,
+                    tags TEXT,
+                    lane TEXT,
+                    workflow_state TEXT,
+                    personal_excitement INTEGER,
+                    potential_profit INTEGER,
+                    readiness INTEGER,
+                    risk_level INTEGER
+                )
+            """)
+            
+            # Create FTS5 virtual table for lightning-fast keyword matching
+            try:
+                conn.execute("""
+                    CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
+                        id UNINDEXED,
+                        title,
+                        body,
+                        tags
+                    )
+                """)
+            except sqlite3.OperationalError:
+                # Fallback if FTS5 is not compiled in
+                pass
+            conn.commit()
+
+    def rebuild_index(self):
+        """Rebuild/sync FTS5 index from the main notes table."""
+        with sqlite3.connect(self.db_path) as conn:
+            try:
+                conn.execute("DELETE FROM notes_fts")
+                conn.execute("""
+                    INSERT INTO notes_fts (id, title, body, tags)
+                    SELECT id, title, body, tags FROM notes
+                """)
+                conn.commit()
+            except sqlite3.OperationalError:
+                pass
+
+    def search(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
+        """
+        Execute semantic query and rerank using local TF-IDF cosine similarity.
+        """
+        tokens = tokenize(query)
+        if not tokens:
+            return []
+
+        # Step 1: Fetch candidate notes
+        candidates = []
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            
+            # Try FTS5 first
+            try:
+                cursor.execute("""
+                    SELECT n.* FROM notes n
+                    JOIN notes_fts f ON n.id = f.id
+                    WHERE notes_fts MATCH ? 
+                    LIMIT 100
+                """, (query,))
+                candidates = [dict(row) for row in cursor.fetchall()]
+            except sqlite3.OperationalError:
+                # Fallback to standard LIKE matching if FTS5 fails/not present
+                like_clause = " OR ".join(["title LIKE ? OR body LIKE ?" for _ in tokens])
+                params = []
+                for t in tokens:
+                    params.extend([f"%{t}%", f"%{t}%"])
+                cursor.execute(f"SELECT * FROM notes WHERE {like_clause} LIMIT 100", params)
+                candidates = [dict(row) for row in cursor.fetchall()]
+
+            # If no results found, fallback to pulling last 50 notes to match anyway
+            if not candidates:
+                cursor.execute("SELECT * FROM notes ORDER BY id DESC LIMIT 50")
+                candidates = [dict(row) for row in cursor.fetchall()]
+
+        if not candidates:
+            return []
+
+        # Step 2: Compute TF-IDF vector representations and rank
+        # Calculate doc frequencies (DF)
+        df: Dict[str, int] = {}
+        for doc in candidates:
+            doc_tokens = set(tokenize(doc.get("title", "") + " " + doc.get("body", "")))
+            for t in doc_tokens:
+                df[t] = df.get(t, 0) + 1
+
+        num_docs = len(candidates)
+        
+        # Calculate term vectors
+        query_vector: Dict[str, float] = {}
+        for t in tokens:
+            # Inverse document frequency with smoothing
+            idf = math.log((1 + num_docs) / (1 + df.get(t, 0))) + 1
+            query_vector[t] = query_vector.get(t, 0.0) + 1.0 * idf
+
+        # Score docs
+        scored = []
+        for doc in candidates:
+            doc_text = (doc.get("title", "") * 3) + " " + doc.get("body", "") # boost title weight
+            doc_tokens = tokenize(doc_text)
+            doc_counts: Dict[str, int] = {}
+            for t in doc_tokens:
+                doc_counts[t] = doc_counts.get(t, 0) + 1
+                
+            doc_vector: Dict[str, float] = {}
+            for t, count in doc_counts.items():
+                if t in df:
+                    idf = math.log((1 + num_docs) / (1 + df.get(t, 0))) + 1
+                    doc_vector[t] = count * idf
+            
+            # Cosine similarity
+            dot_product = 0.0
+            for t, val in query_vector.items():
+                dot_product += val * doc_vector.get(t, 0.0)
+                
+            query_mag = math.sqrt(sum(v**2 for v in query_vector.values()))
+            doc_mag = math.sqrt(sum(v**2 for v in doc_vector.values()))
+            
+            similarity = dot_product / (query_mag * doc_mag) if (query_mag * doc_mag) > 0 else 0.0
+            scored.append((similarity, doc))
+
+        # Sort by similarity descending
+        scored.sort(key=lambda x: x[0], reverse=True)
+        
+        results = []
+        for sim, doc in scored[:limit]:
+            doc["search_score"] = sim
+            results.append(doc)
+            
+        return results

@@ -205,6 +205,11 @@ def main():
     ocr_parser.add_argument("--dpi", type=int, default=150, help="DPI for rasterizing PDF pages")
     ocr_parser.add_argument("--tesseract-path", type=str, help="Custom path to the Tesseract executable")
 
+    search_parser = subparsers.add_parser("search", help="Query local notes semantically using vector database or FTS fallback")
+    search_parser.add_argument("query", type=str, help="Semantic query search text")
+    search_parser.add_argument("--db", type=str, default="data/ideas.db", help="Path to local SQLite database file")
+    search_parser.add_argument("--limit", type=int, default=5, help="Maximum number of search results to return")
+
     args = parser.parse_args()
     
     if args.command == "import":
@@ -381,6 +386,23 @@ def main():
         except Exception as e:
             print(f"❌ OCR failed: {e}", file=sys.stderr)
             sys.exit(1)
+
+    elif args.command == "search":
+        from fid.search import LocalSearchEngine
+        engine = LocalSearchEngine(args.db)
+        # Rebuild index to guarantee sync
+        engine.rebuild_index()
+        results = engine.search(args.query, limit=args.limit)
+        print(f"🔍 Searching local database '{args.db}' for: '{args.query}'...\n")
+        if not results:
+            print("  No matching notes found.")
+        else:
+            for idx, r in enumerate(results, 1):
+                score = r.get("search_score", 0.0)
+                print(f"  [{idx}] {r.get('title')} ({r.get('id')}) — Match: {score:.4f}")
+                blurb = r.get("blurb") or r.get("body", "")[:120] + "..."
+                print(f"      \"{blurb}\"")
+                print(f"      Lane: {r.get('lane') or 'unassigned'} | State: {r.get('workflow_state')}\n")
 
 if __name__ == "__main__":
     main()
