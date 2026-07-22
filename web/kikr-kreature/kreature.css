@@ -243,24 +243,6 @@ body {
 #poly-sailor-scarf-right { fill: var(--c-scarf-right, #d90000); }
 
 /* Skins Themes */
-.theme-kikker {
-  --accent-color: #d35400;
-  --glow-color: rgba(211, 84, 0, 0.15);
-  --border-color: #dfd5c6;
-  --c-left-head: #ff8800;
-  --c-right-head: #ff7700;
-  --c-left-cheek: #e66600;
-  --c-right-cheek: #cc5500;
-  --c-chin: #993d00;
-  --c-chin-right: #803300;
-  --c-eyes: #2c3e50;
-  
-  /* Sailor swatches */
-  --c-cap-top: #f8fafc;
-  --c-cap-rim: #0033cc;
-  --c-scarf-left: #0033cc;
-  --c-scarf-right: #0022aa;
-}
 
 .theme-fire {
   --accent-color: #f59e0b;

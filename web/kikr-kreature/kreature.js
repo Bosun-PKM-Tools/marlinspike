@@ -13,13 +13,6 @@ document.addEventListener("DOMContentLoaded", () => {
       eyes: "#2c3e50", capTop: "#ffffff", capRim: "#7f8c8d",
       scarfLeft: "#bdc3c7", scarfRight: "#95a5a6"
     },
-    kikker: {
-      leftForehead: "#ff8800", rightForehead: "#ff7700",
-      leftCheek: "#e66600", rightCheek: "#cc5500",
-      chin: "#993d00", chinRight: "#803300",
-      eyes: "#2c3e50", capTop: "#f8fafc", capRim: "#0033cc",
-      scarfLeft: "#0033cc", scarfRight: "#0022aa"
-    },
     fire: {
       leftForehead: "#fef3c7", rightForehead: "#fde68a",
       leftCheek: "#fcd34d", rightCheek: "#fbbf24",
