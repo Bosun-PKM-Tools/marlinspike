@@ -1,10 +1,10 @@
 /* kreature.css - Folded Paper Craft (Origami) visual companion widget styles */
 :root {
-  --bg-color: #fdfaf6;
-  --border-color: #dfd5c6;
-  --accent-color: #8b7355;
-  --text-main: #4a3e3d;
-  --text-muted: #8c7b78;
+  --bg-color: #0b1329;       /* Dark Blue Ocean */
+  --border-color: #d97706;   /* Wood/Copper */
+  --accent-color: #0ea5e9;   /* Light Blue Caribbean Sea */
+  --text-main: #f5f2eb;      /* Canvas Sailcloth */
+  --text-muted: #94a3b8;     /* Muted Sea Mist */
   
   /* Facet color shades */
   --c-left-head: #ffffff;
@@ -13,10 +13,8 @@
   --c-right-cheek: #d5dbdb;
   --c-chin: #bdc3c7;
   --c-chin-right: #95a5a6;
-  --c-eyes: #2c3e50;
-  --c-horns: #b2babb;
-  --c-horns-right: #7f8c8d;
-  --glow-color: rgba(223, 213, 198, 0.3);
+  --c-eyes: #5c3a21;
+  --glow-color: rgba(14, 165, 233, 0.15);
 }
 
 body {
@@ -59,7 +57,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid rgba(59, 40, 133, 0.5);
+  border-bottom: 1px solid rgba(217, 119, 6, 0.3);
   padding-bottom: 6px;
 }
 

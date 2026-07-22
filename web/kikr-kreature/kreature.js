@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
       leftForehead: "#ffffff", rightForehead: "#f4f6f7",
       leftCheek: "#eaeded", rightCheek: "#d5dbdb",
       chin: "#bdc3c7", chinRight: "#95a5a6",
-      eyes: "#111111", capTop: "#f5f2eb", capRim: "#1e3a8a",
+      eyes: "#5c3a21", capTop: "#f5f2eb", capRim: "#1e3a8a",
       scarfLeft: "#1e3a8a", scarfRight: "#172554",
       earLeft: "#8b5a2b", earRight: "#704214", nose: "#1a1a1a"
     },
@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
       leftForehead: "#ff8800", rightForehead: "#ff7700",
       leftCheek: "#e66600", rightCheek: "#cc5500",
       chin: "#993d00", chinRight: "#803300",
-      eyes: "#111111", capTop: "#f8fafc", capRim: "#0033cc",
+      eyes: "#5c3a21", capTop: "#f8fafc", capRim: "#0033cc",
       scarfLeft: "#0033cc", scarfRight: "#0022aa",
       earLeft: "none", earRight: "none", nose: "none"
     },
