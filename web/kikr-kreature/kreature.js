@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
       chin: "#bdc3c7", chinRight: "#95a5a6",
       eyes: "#5c3a21", capTop: "#f5f2eb", capRim: "#1e3a8a",
       scarfLeft: "#1e3a8a", scarfRight: "#172554",
-      earLeft: "#8b5a2b", earRight: "#704214", nose: "#1a1a1a"
+      earLeft: "#c68a4c", earRight: "#b0773d", nose: "#1a1a1a"
     },
     kikker: {
       leftForehead: "#ff8800", rightForehead: "#ff7700",
