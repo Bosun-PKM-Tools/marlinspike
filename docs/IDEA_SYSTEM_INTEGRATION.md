@@ -1,9 +1,9 @@
 ---
-id: sws-multitool-idea-system-integration
+id: fid-multitool-idea-system-integration
 title: idea-system Integration Guide
 type: guide
 status: active
-project: sws-multitool
+project: fid-multitool
 created_at: 2026-05-25T00:00:00Z
 updated_at: 2026-05-25T00:00:00Z
 tags:
@@ -14,19 +14,19 @@ tags:
 
 # idea-system Integration Guide
 
-This document explains how `sws-multitool` and `idea-system` share code without
+This document explains how `fid-multitool` and `idea-system` share code without
 redundant module development, and how to push parsed notes from this PKM pipeline
 directly into the idea-system intake API.
 
 ## Architecture decision
 
-`sws-multitool` is the canonical home for the PKM migration pipeline
+`fid-multitool` is the canonical home for the PKM migration pipeline
 (parsing, canonical modeling, attachment handling, Obsidian/Airtable export).
 `idea-system` is the canonical home for the creative intelligence vault
 (SQLite storage, Claude enrichment, multi-channel intake, dashboard).
 
 The integration point is **the intake API, not shared Python modules**. Rather
-than duplicating parsers inside `idea-system`, `sws-multitool` is installed as
+than duplicating parsers inside `idea-system`, `fid-multitool` is installed as
 an editable pip package on the machine running `idea-system` (Sparky). The
 `idea_system` exporter converts `CanonicalNote` objects into HTTP POST payloads
 and sends them to `POST /intake`, appearing to `idea-system` as a standard intake
@@ -34,8 +34,8 @@ channel alongside Gmail, Telegram, and the drop folder.
 
 This means:
 - `idea-system` stays completely standalone — it never imports `sws`.
-- `sws-multitool` owns all parsing and transformation logic.
-- Sharing new functionality = updating `sws-multitool`; no changes to
+- `fid-multitool` owns all parsing and transformation logic.
+- Sharing new functionality = updating `fid-multitool`; no changes to
   `idea-system` are required.
 
 ## One-time setup on Sparky
@@ -45,19 +45,19 @@ This means:
 cd ~/repos/idea-system
 source .venv/bin/activate
 
-# Install sws-multitool as an editable package
-pip install -e ~/repos/sws-multitool
+# Install fid-multitool as an editable package
+pip install -e ~/repos/fid-multitool
 ```
 
 This makes the `sws` package importable from idea-system's Python environment
-and adds the `sws-multitool` CLI command. When you update sws-multitool (git
+and adds the `fid-multitool` CLI command. When you update fid-multitool (git
 pull + no reinstall needed), the changes are reflected immediately because of the
 editable install.
 
 Verify the install:
 
 ```bash
-sws-multitool --help
+fid-multitool --help
 python -c "from sws.canonical.models import CanonicalNote; print('OK')"
 ```
 
@@ -66,7 +66,7 @@ python -c "from sws.canonical.models import CanonicalNote; print('OK')"
 Add these to `~/repos/idea-system/ops/.env` (never commit real values):
 
 ```env
-# idea-system intake API — used by sws-multitool push-to-idea-system
+# idea-system intake API — used by fid-multitool push-to-idea-system
 IDEA_SYSTEM_API=http://192.168.0.176:8765
 IDEA_SYSTEM_TOKEN=<your INTAKE_TOKEN from ops/.env>
 ```
@@ -80,13 +80,13 @@ copy it rather than creating a second credential.
 
 ```bash
 # Dry run (default — safe, logs payloads, no network requests)
-sws-multitool push-to-idea-system my_notes.enex
+fid-multitool push-to-idea-system my_notes.enex
 
 # Live push
-sws-multitool push-to-idea-system my_notes.enex --live
+fid-multitool push-to-idea-system my_notes.enex --live
 
 # Live push with inline credentials (overrides env vars)
-sws-multitool push-to-idea-system my_notes.enex \
+fid-multitool push-to-idea-system my_notes.enex \
   --live \
   --api http://192.168.0.176:8765 \
   --token <INTAKE_TOKEN>
@@ -97,7 +97,7 @@ sws-multitool push-to-idea-system my_notes.enex \
 Run after `migrate` + `triage` to push notes that have been scored and labeled:
 
 ```bash
-sws-multitool push-to-idea-system triaged.json --live
+fid-multitool push-to-idea-system triaged.json --live
 ```
 
 ### Python API
@@ -139,7 +139,7 @@ Each note is POSTed as JSON to `POST /intake`:
 {
   "content": "<title>\n\n<body text>",
   "title": "Note title",
-  "source": "sws-multitool/evernote",
+  "source": "fid-multitool/evernote",
   "content_type": "text",
   "tags": ["tag-one", "tag-two"],
   "lane": "software",
@@ -160,9 +160,9 @@ clean slate.
 ## Recommended workflow for migrating Evernote notes into idea-system
 
 ```
-1. sws-multitool migrate  my_notes.enex -o canonical.json   # assign IDs
-2. sws-multitool triage   canonical.json -o triaged.json    # score + lane
-3. sws-multitool push-to-idea-system triaged.json --live    # push
+1. fid-multitool migrate  my_notes.enex -o canonical.json   # assign IDs
+2. fid-multitool triage   canonical.json -o triaged.json    # score + lane
+3. fid-multitool push-to-idea-system triaged.json --live    # push
 ```
 
 Steps 1 and 2 are optional — you can push directly from a raw `.enex` file.
@@ -174,13 +174,13 @@ set.
 
 | Concern | Repo |
 |---|---|
-| ENEX parsing, ENML→Markdown | `sws-multitool` |
-| Attachment extraction + dedup | `sws-multitool` |
-| Obsidian WikiLink resolution | `sws-multitool` |
-| `CanonicalNote` schema | `sws-multitool` |
-| Airtable JSON export | `sws-multitool` |
-| Plane sync daemon | `sws-multitool` |
-| idea-system intake exporter | `sws-multitool` |
+| ENEX parsing, ENML→Markdown | `fid-multitool` |
+| Attachment extraction + dedup | `fid-multitool` |
+| Obsidian WikiLink resolution | `fid-multitool` |
+| `CanonicalNote` schema | `fid-multitool` |
+| Airtable JSON export | `fid-multitool` |
+| Plane sync daemon | `fid-multitool` |
+| idea-system intake exporter | `fid-multitool` |
 | SQLite storage + Claude enrichment | `idea-system` |
 | Intake API server | `idea-system` |
 | Web dashboard | `idea-system` |

@@ -1,9 +1,9 @@
 ---
-id: sws-multitool-transcript
-title: sws-multitool Project Development Transcript
+id: fid-multitool-transcript
+title: fid-multitool Project Development Transcript
 type: transcript
 status: active
-project: sws-multitool
+project: fid-multitool
 created_at: 2026-05-18T23:15:00Z
 updated_at: 2026-05-19T14:29:00Z
 tags:

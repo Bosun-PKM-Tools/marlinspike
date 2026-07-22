@@ -6,8 +6,8 @@ intake API (default port 8765 on Sparky). Defaults to dry-run mode — no
 network requests are made unless IDEA_SYSTEM_API and IDEA_SYSTEM_TOKEN env
 vars are set and --live is explicitly requested.
 
-Install sws-multitool as an editable package on the host running idea-system:
-    pip install -e /path/to/sws-multitool
+Install fid-multitool as an editable package on the host running idea-system:
+    pip install -e /path/to/fid-multitool
 
 Then import directly:
     from fid.exporters.idea_system import push_notes_to_idea_system
@@ -50,7 +50,7 @@ def _build_payload(note: CanonicalNote) -> dict:
     payload = {
         "content": content,
         "title": note.title,
-        "source": f"sws-multitool/{note.source_system}",
+        "source": f"fid-multitool/{note.source_system}",
         "content_type": "text",
     }
 

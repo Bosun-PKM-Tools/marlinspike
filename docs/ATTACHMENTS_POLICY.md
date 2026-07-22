@@ -1,9 +1,9 @@
 ---
-id: sws-multitool-attachments-policy
+id: fid-multitool-attachments-policy
 title: Attachment Storage & Downscaling Policy
 type: policy
 status: active
-project: sws-multitool
+project: fid-multitool
 created_at: 2026-05-18T23:15:00Z
 updated_at: 2026-05-19T20:10:00Z
 tags:
@@ -12,10 +12,10 @@ tags:
   - documentation
 ---
 
-# sws-multitool Attachment Storage & Downscaling Policy v1.1
+# fid-multitool Attachment Storage & Downscaling Policy v1.1
 
 > [!NOTE]
-> This document defines the active architectural policy, file normalization structures, and transformation workflows for binary assets processed by the PKM Multitool (`sws-multitool`).
+> This document defines the active architectural policy, file normalization structures, and transformation workflows for binary assets processed by the PKM Multitool (`fid-multitool`).
 
 ---
 

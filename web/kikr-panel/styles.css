@@ -1,27 +1,53 @@
-/* styles.css - Custom layout overrides for Obsidian Kikr Panel view */
+/* styles.css - Faceted & Tesselated visual styling for Obsidian Kikr Panel */
 .kikr-panel-container {
-  padding: 10px;
+  padding: 14px;
+  background-color: #0b071a;
+  /* Hexagonal/triangular tessellation background */
+  background-image: 
+    linear-gradient(30deg, #130a24 12%, transparent 12.5%, transparent 87%, #130a24 87.5%, #130a24),
+    linear-gradient(150deg, #130a24 12%, transparent 12.5%, transparent 87%, #130a24 87.5%, #130a24),
+    linear-gradient(270deg, #090612 25%, transparent 25%, transparent 75%, #090612 75%, #090612);
+  background-size: 40px 70px;
+  min-height: 100%;
 }
 
 .kikr-note-card {
-  background: var(--background-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 12px;
+  background: rgba(16, 12, 38, 0.9);
+  border: 2px solid #3b2885;
+  /* Faceted cuts */
+  clip-path: polygon(
+    10px 0%, 
+    100% 0%, 
+    100% calc(100% - 10px), 
+    calc(100% - 10px) 100%, 
+    0% 100%, 
+    0% 10px
+  );
+  padding: 14px;
+  margin-bottom: 15px;
   font-size: 0.9rem;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.25s ease, transform 0.2s ease;
+}
+
+.kikr-note-card:hover {
+  border-color: #00ffcc;
+  transform: translateY(-2px);
 }
 
 .kikr-note-card strong {
-  color: var(--text-normal);
+  color: #f8fafc;
   display: block;
-  margin-bottom: 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+  text-shadow: 0 0 10px rgba(0, 255, 204, 0.15);
 }
 
 .kikr-note-card p {
-  color: var(--text-muted);
-  margin: 4px 0 8px 0;
-  line-height: 1.4;
+  color: #94a3b8;
+  margin: 6px 0 10px 0;
+  line-height: 1.45;
 }
 
 .kikr-triage-row {
@@ -29,21 +55,39 @@
   justify-content: space-between;
   align-items: center;
   font-size: 0.75rem;
-  color: var(--text-accent);
-  margin-bottom: 8px;
+  font-weight: 700;
+  color: #00ffcc;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+  border-top: 1px solid #231b4d;
+  padding-top: 8px;
 }
 
+/* Faceted triage buttons */
 .kikr-note-card button {
-  background: var(--interactive-accent);
-  color: var(--text-on-accent);
+  background: #00ffcc;
+  color: #030208;
   border: none;
-  border-radius: 4px;
-  padding: 6px 12px;
+  font-weight: 800;
+  padding: 8px 12px;
   cursor: pointer;
   width: 100%;
-  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  clip-path: polygon(
+    6px 0%, 
+    100% 0%, 
+    100% calc(100% - 6px), 
+    calc(100% - 6px) 100%, 
+    0% 100%, 
+    0% 6px
+  );
+  transition: all 0.2s ease;
 }
 
 .kikr-note-card button:hover {
-  background: var(--interactive-accent-hover);
+  background: #00e6b8;
+  box-shadow: 0 0 10px rgba(0, 255, 204, 0.4);
 }

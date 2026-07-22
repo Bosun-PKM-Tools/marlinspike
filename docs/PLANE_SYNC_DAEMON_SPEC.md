@@ -41,8 +41,8 @@ To ensure stable synchronization and clean data transfers:
     - It updates the local queue's `plane_issue_id` and marks it `SYNCED`.
 *   **Live-Write Safety Gate**: By default, the daemon runs in dry-run mode. Live synchronization requires the explicit `--live` CLI flag. If `--live` is set but the required environment variables are missing, the sync daemon logs a critical error and aborts the sync.
 *   **Logging Behavior**: Logs are printed to stdout and written to a dedicated log file:
-    - Dry-run mode writes to [plane_sync_dry_run.log](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/logs/plane_sync_dry_run.log).
-    - Live mode writes to [plane_sync.log](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/logs/plane_sync.log).
+    - Dry-run mode writes to [plane_sync_dry_run.log](file:///C:/Users/aewoo/Desktop/Repos/fid-multitool/logs/plane_sync_dry_run.log).
+    - Live mode writes to [plane_sync.log](file:///C:/Users/aewoo/Desktop/Repos/fid-multitool/logs/plane_sync.log).
 
 ---
 
@@ -56,4 +56,4 @@ Live synchronization requires environment variables which must be configured in 
 | `PLANE_API_TOKEN` | Plane User API Key or Service Account Token. | *Required for live* |
 | `PLANE_WORKSPACE_SLUG` | URL slug of your Plane workspace. | *Required for live* |
 
-A template config is provided at [config.env.example](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/docs/config.env.example).
+A template config is provided at [config.env.example](file:///C:/Users/aewoo/Desktop/Repos/fid-multitool/docs/config.env.example).

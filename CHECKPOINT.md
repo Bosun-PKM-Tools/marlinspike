@@ -3,7 +3,7 @@
 *   **Release Version:** `0.2.0`
 *   **Codename:** `Topsail / Skylark`
 *   **Date:** July 8, 2026
-*   **Repository:** `sws-multitool` (namespace: `fid`)
+*   **Repository:** `fid-multitool` (namespace: `fid`)
 
 ---
 

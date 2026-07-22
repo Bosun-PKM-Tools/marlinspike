@@ -4,7 +4,7 @@
 **Event**: Standalone Repository Extraction  
 
 ## What Moved
-During Batch 3A, the core `see-what-sticks` package was formally extracted from the `stax/projects/see-what-sticks` monorepo directory into this standalone `sws-multitool` repository. 
+During Batch 3A, the core `see-what-sticks` package was formally extracted from the `stax/projects/see-what-sticks` monorepo directory into this standalone `fid-multitool` repository. 
 
 *   `src/sws/`: Core Python package including CLI, Importers, Exporters, and Daemon.
 *   `web/`: The Vite + React + Vanilla CSS glassmorphic frontend shell.

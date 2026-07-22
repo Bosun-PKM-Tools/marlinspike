@@ -1,7 +1,7 @@
-# Agent Instructions ? sws-multitool
+# Agent Instructions ? fid-multitool
 
 ## Repo Identity
-- Repo Name: `sws-multitool`
+- Repo Name: `fid-multitool`
 - Repo Type: `Tool / Discovery`
 - Lifecycle State: `Active`
 - Active Sub-State: `Improving`

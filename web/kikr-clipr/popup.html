@@ -3,81 +3,162 @@
 <head>
   <meta charset="utf-8">
   <style>
+    :root {
+      --bg-color: #080512;
+      --color-primary: #1e134a;
+      --color-secondary: #2b1f6d;
+      --color-accent: #00ffcc;
+      --color-accent-hover: #00e6b8;
+      --color-facet-1: #160a2b;
+      --color-facet-2: #0f172a;
+      --color-facet-3: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #3b2885;
+    }
+
     body {
-      width: 320px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      width: 330px;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       padding: 15px;
-      background: #0d1117;
-      color: #c9d1d9;
+      background-color: var(--bg-color);
+      /* Custom Tesselated Geometric Triangle/Hex Pattern */
+      background-image: 
+        linear-gradient(30deg, var(--color-facet-1) 12%, transparent 12.5%, transparent 87%, var(--color-facet-1) 87.5%, var(--color-facet-1)),
+        linear-gradient(150deg, var(--color-facet-1) 12%, transparent 12.5%, transparent 87%, var(--color-facet-1) 87.5%, var(--color-facet-1)),
+        linear-gradient(270deg, var(--color-facet-2) 25%, transparent 25%, transparent 75%, var(--color-facet-2) 75%, var(--color-facet-2)),
+        linear-gradient(30deg, var(--color-facet-2) 25%, transparent 25%, transparent 75%, var(--color-facet-2) 75%, var(--color-facet-2)),
+        linear-gradient(150deg, var(--color-facet-3) 25%, transparent 25%, transparent 75%, var(--color-facet-3) 75%, var(--color-facet-3));
+      background-size: 60px 104px;
+      background-position: 0 0, 0 0, 30px 52px, 30px 52px, 30px 52px;
+      color: var(--text-main);
       margin: 0;
     }
+
+    .tesselated-card {
+      background: rgba(15, 10, 38, 0.85);
+      border: 2px solid var(--border-color);
+      /* Faceted cut corners */
+      clip-path: polygon(
+        12px 0%, 
+        100% 0%, 
+        100% calc(100% - 12px), 
+        calc(100% - 12px) 100%, 
+        0% 100%, 
+        0% 12px
+      );
+      padding: 18px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
     h2 {
       margin-top: 0;
-      color: #58a6ff;
-      font-size: 1.2rem;
-      border-bottom: 1px solid #21262d;
-      padding-bottom: 8px;
+      color: var(--color-accent);
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-shadow: 0 0 10px rgba(0, 255, 204, 0.3);
     }
+
     .field {
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
+
     label {
       display: block;
-      font-size: 0.8rem;
-      color: #8b949e;
-      margin-bottom: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
     }
+
     input, select {
       width: 100%;
-      background: #161b22;
-      border: 1px solid #30363d;
-      color: #c9d1d9;
-      padding: 8px;
-      border-radius: 6px;
+      background: #090616;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 9px 12px;
+      border-radius: 4px;
       box-sizing: border-box;
+      font-family: inherit;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
     }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--color-accent);
+      box-shadow: 0 0 8px rgba(0, 255, 204, 0.2);
+    }
+
+    /* Faceted Button Design */
     button {
       width: 100%;
-      background: #1f6feb;
+      background: var(--color-accent);
       border: none;
-      color: white;
-      padding: 10px;
-      border-radius: 6px;
+      color: #04020a;
+      padding: 11px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.05em;
       cursor: pointer;
-      font-weight: bold;
+      text-transform: uppercase;
+      clip-path: polygon(
+        8px 0%, 
+        100% 0%, 
+        100% calc(100% - 8px), 
+        calc(100% - 8px) 100%, 
+        0% 100%, 
+        0% 8px
+      );
+      transition: all 0.2s ease;
     }
+
     button:hover {
-      background: #388bfd;
+      background: var(--color-accent-hover);
+      box-shadow: 0 0 12px rgba(0, 255, 204, 0.4);
     }
+
     #status {
-      margin-top: 10px;
-      font-size: 0.8rem;
+      margin-top: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
       text-align: center;
+      color: var(--color-accent);
     }
   </style>
 </head>
 <body>
-  <h2>⚓ Kikr Clipr</h2>
-  <div class="field">
-    <label for="title">Title</label>
-    <input type="text" id="title">
+  <div class="tesselated-card">
+    <h2>⚓ KIKR CLIPR </h2>
+    <div class="field">
+      <label for="title">Title</label>
+      <input type="text" id="title">
+    </div>
+    <div class="field">
+      <label for="lane">Product Lane</label>
+      <select id="lane">
+        <option value="see-what-sticks">SeeWhatSticks</option>
+        <option value="software">Software</option>
+        <option value="access-paralegal">AccessParalegal</option>
+        <option value="podcasting">Podcasting</option>
+        <option value="branding">Branding</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="tags">Tags (comma separated)</label>
+      <input type="text" id="tags" placeholder="ideas, research">
+    </div>
+    <button id="clip-btn">CLIP ARTICLE 🚀</button>
+    <div id="status"></div>
   </div>
-  <div class="field">
-    <label for="lane">Product Lane</label>
-    <select id="lane">
-      <option value="see-what-sticks">SeeWhatSticks</option>
-      <option value="software">Software</option>
-      <option value="access-paralegal">AccessParalegal</option>
-      <option value="podcasting">Podcasting</option>
-      <option value="branding">Branding</option>
-    </select>
-  </div>
-  <div class="field">
-    <label for="tags">Tags (comma separated)</label>
-    <input type="text" id="tags" placeholder="ideas, research">
-  </div>
-  <button id="clip-btn">CLIP ARTICLE 🚀</button>
-  <div id="status"></div>
   <script src="popup.js"></script>
 </body>
 </html>

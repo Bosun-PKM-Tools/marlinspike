@@ -1,7 +1,7 @@
 # PKM Multitool: Repository Governance
 
 ## Standalone Product Identity
-This repository (`sws-multitool`) is the exclusive home of the **PKM Multitool**. It is a standalone, fully self-sufficient product. 
+This repository (`fid-multitool`) is the exclusive home of the **PKM Multitool**. It is a standalone, fully self-sufficient product. 
 It does **not** depend on the STAX monorepo or any external orchestrator to function. 
 
 - **Independence**: The codebase, testing suites, UI, and data models have zero external dependencies on STAX.
