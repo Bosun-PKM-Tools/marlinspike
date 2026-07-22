@@ -15,33 +15,48 @@ class LocalSearchEngine:
     """
     def __init__(self, db_path: str):
         self.db_path = Path(db_path)
+        self.table_name = "notes"
+        self._init_table_name()
         self._init_fts()
+
+    def _init_table_name(self):
+        """Determine whether we are querying the ideas or notes table."""
+        if not self.db_path.exists():
+            return
+        try:
+            with sqlite3.connect(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='ideas'")
+                if cursor.fetchone():
+                    self.table_name = "ideas"
+        except Exception:
+            pass
 
     def _init_fts(self):
         """Create the FTS virtual table if it doesn't exist."""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.db_path) as conn:
-            # Check if notes table exists, if not we will create a dummy schema matching kikr
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS notes (
-                    id TEXT PRIMARY KEY,
-                    title TEXT NOT NULL,
-                    blurb TEXT,
-                    body TEXT,
-                    tags TEXT,
-                    lane TEXT,
-                    workflow_state TEXT,
-                    personal_excitement INTEGER,
-                    potential_profit INTEGER,
-                    readiness INTEGER,
-                    risk_level INTEGER
-                )
-            """)
+            if self.table_name == "notes":
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS notes (
+                        id TEXT PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        blurb TEXT,
+                        body TEXT,
+                        tags TEXT,
+                        lane TEXT,
+                        workflow_state TEXT,
+                        personal_excitement INTEGER,
+                        potential_profit INTEGER,
+                        readiness INTEGER,
+                        risk_level INTEGER
+                    )
+                """)
             
             # Create FTS5 virtual table for lightning-fast keyword matching
             try:
-                conn.execute("""
-                    CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
+                conn.execute(f"""
+                    CREATE VIRTUAL TABLE IF NOT EXISTS {self.table_name}_fts USING fts5(
                         id UNINDEXED,
                         title,
                         body,
@@ -54,13 +69,13 @@ class LocalSearchEngine:
             conn.commit()
 
     def rebuild_index(self):
-        """Rebuild/sync FTS5 index from the main notes table."""
+        """Rebuild/sync FTS5 index from the main table."""
         with sqlite3.connect(self.db_path) as conn:
             try:
-                conn.execute("DELETE FROM notes_fts")
-                conn.execute("""
-                    INSERT INTO notes_fts (id, title, body, tags)
-                    SELECT id, title, body, tags FROM notes
+                conn.execute(f"DELETE FROM {self.table_name}_fts")
+                conn.execute(f"""
+                    INSERT INTO {self.table_name}_fts (id, title, body, tags)
+                    SELECT id, title, body, tags FROM {self.table_name}
                 """)
                 conn.commit()
             except sqlite3.OperationalError:
@@ -82,10 +97,10 @@ class LocalSearchEngine:
             
             # Try FTS5 first
             try:
-                cursor.execute("""
-                    SELECT n.* FROM notes n
-                    JOIN notes_fts f ON n.id = f.id
-                    WHERE notes_fts MATCH ? 
+                cursor.execute(f"""
+                    SELECT n.* FROM {self.table_name} n
+                    JOIN {self.table_name}_fts f ON n.id = f.id
+                    WHERE {self.table_name}_fts MATCH ? 
                     LIMIT 100
                 """, (query,))
                 candidates = [dict(row) for row in cursor.fetchall()]
@@ -95,12 +110,12 @@ class LocalSearchEngine:
                 params = []
                 for t in tokens:
                     params.extend([f"%{t}%", f"%{t}%"])
-                cursor.execute(f"SELECT * FROM notes WHERE {like_clause} LIMIT 100", params)
+                cursor.execute(f"SELECT * FROM {self.table_name} WHERE {like_clause} LIMIT 100", params)
                 candidates = [dict(row) for row in cursor.fetchall()]
 
             # If no results found, fallback to pulling last 50 notes to match anyway
             if not candidates:
-                cursor.execute("SELECT * FROM notes ORDER BY id DESC LIMIT 50")
+                cursor.execute(f"SELECT * FROM {self.table_name} ORDER BY id DESC LIMIT 50")
                 candidates = [dict(row) for row in cursor.fetchall()]
 
         if not candidates:
@@ -110,7 +125,8 @@ class LocalSearchEngine:
         # Calculate doc frequencies (DF)
         df: Dict[str, int] = {}
         for doc in candidates:
-            doc_tokens = set(tokenize(doc.get("title", "") + " " + doc.get("body", "")))
+            doc_text = (doc.get("title") or "") + " " + (doc.get("body") or "")
+            doc_tokens = set(tokenize(doc_text))
             for t in doc_tokens:
                 df[t] = df.get(t, 0) + 1
 
@@ -126,7 +142,9 @@ class LocalSearchEngine:
         # Score docs
         scored = []
         for doc in candidates:
-            doc_text = (doc.get("title", "") * 3) + " " + doc.get("body", "") # boost title weight
+            title_text = doc.get("title") or ""
+            body_text = doc.get("body") or ""
+            doc_text = (title_text * 3) + " " + body_text # boost title weight
             doc_tokens = tokenize(doc_text)
             doc_counts: Dict[str, int] = {}
             for t in doc_tokens:

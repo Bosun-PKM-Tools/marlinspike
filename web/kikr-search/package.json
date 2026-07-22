@@ -1,0 +1,28 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "kikr-search",
+  "title": "Kikr Search",
+  "description": "Lightning-fast semantic search queries against your Kikr knowledge base",
+  "icon": "command-icon.png",
+  "author": "kikrhq",
+  "categories": [
+    "Productivity"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "index",
+      "title": "Search Ideas",
+      "description": "Semantic query against local Kikr SQLite database",
+      "mode": "view"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.48.0"
+  },
+  "devDependencies": {
+    "@types/node": "18.11.18",
+    "@types/react": "18.0.26",
+    "typescript": "^4.9.4"
+  }
+}

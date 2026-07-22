@@ -1,0 +1,9 @@
+{
+  "id": "kikr-panel",
+  "name": "Kikr Panel",
+  "version": "1.0.0",
+  "minAppVersion": "0.15.0",
+  "description": "Bridge panel for Obsidian to rate, triage, and graduate captured ideas from the Kikr VPS core queue",
+  "author": "Kikr HQ",
+  "isDesktopOnly": false
+}

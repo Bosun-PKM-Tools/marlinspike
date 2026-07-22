@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 15px;
+      background: #0d1117;
+      color: #c9d1d9;
+      margin: 0;
+    }
+    h2 {
+      margin-top: 0;
+      color: #58a6ff;
+      font-size: 1.2rem;
+      border-bottom: 1px solid #21262d;
+      padding-bottom: 8px;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: #8b949e;
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 8px;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      background: #1f6feb;
+      border: none;
+      color: white;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #388bfd;
+    }
+    #status {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h2>⚓ Kikr Clipr</h2>
+  <div class="field">
+    <label for="title">Title</label>
+    <input type="text" id="title">
+  </div>
+  <div class="field">
+    <label for="lane">Product Lane</label>
+    <select id="lane">
+      <option value="see-what-sticks">SeeWhatSticks</option>
+      <option value="software">Software</option>
+      <option value="access-paralegal">AccessParalegal</option>
+      <option value="podcasting">Podcasting</option>
+      <option value="branding">Branding</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="tags">Tags (comma separated)</label>
+    <input type="text" id="tags" placeholder="ideas, research">
+  </div>
+  <button id="clip-btn">CLIP ARTICLE 🚀</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
