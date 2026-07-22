@@ -111,18 +111,11 @@ body {
 }
 
 .avatar-glow {
-  position: absolute;
-  width: 60px;
-  height: 60px;
-  background: var(--glow-color);
-  filter: blur(25px);
-  border-radius: 50%;
-  z-index: -1;
-  transition: background 0.3s ease;
+  display: none;
 }
 
 .glowing-eye {
-  filter: drop-shadow(0 0 4px var(--accent-color));
+  filter: none;
 }
 
 /* Status Panel */
