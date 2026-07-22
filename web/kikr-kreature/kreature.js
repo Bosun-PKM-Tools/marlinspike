@@ -7,11 +7,11 @@ document.addEventListener("DOMContentLoaded", () => {
   
   const skins = {
     default: {
-      leftForehead: "#3b2885", rightForehead: "#2d1d6e",
-      leftCheek: "#231952", rightCheek: "#1b123d",
-      chin: "#0f0724", chinRight: "#0c061a",
-      eyes: "#00ffcc", capTop: "#f8fafc", capRim: "#0000ff",
-      scarfLeft: "#ff0000", scarfRight: "#d90000"
+      leftForehead: "#ff8800", rightForehead: "#ff7700",
+      leftCheek: "#e66600", rightCheek: "#cc5500",
+      chin: "#993d00", chinRight: "#803300",
+      eyes: "#00ffcc", capTop: "#f8fafc", capRim: "#0033cc",
+      scarfLeft: "#0033cc", scarfRight: "#0022aa"
     },
     fire: {
       leftForehead: "#8b1e00", rightForehead: "#5c1400",
