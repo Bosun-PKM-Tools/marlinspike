@@ -25,6 +25,6 @@ Logistics notes for credentialed media access.
 
 ## Reference doc
 
-[[nasa-press-site-map.pdf]]
+[[nasa-press-site-map-49e42ba0.pdf]]
 
 Back to [[Rocket Launch Photography Notes]].
