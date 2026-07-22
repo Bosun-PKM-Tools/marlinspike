@@ -49,7 +49,7 @@ def parse_bear_json(content: Union[str, Dict[str, Any]]) -> str:
     tag_search_text = text
     
     # 1. Extract multi-word tags wrapped in hashes: #some tag#
-    multi_word_tags = re.findall(r'(?<!\S)#([a-zA-Z0-9_\-/][a-zA-Z0-9_\-/ ]+?[a-zA-Z0-9_\-/])#', text)
+    multi_word_tags = re.findall(r'(?<!\S)#([^\s#,][^#,]*?[^\s#,])#', text)
     for mwt in multi_word_tags:
         clean_mwt = mwt.strip()
         if clean_mwt and clean_mwt not in tags:
@@ -58,7 +58,7 @@ def parse_bear_json(content: Union[str, Dict[str, Any]]) -> str:
         tag_search_text = tag_search_text.replace(f"#{mwt}#", "")
 
     # 2. Extract single-word tags: e.g. #todo, #cooking/recipe
-    embedded_tags = re.findall(r'(?<!\S)#([a-zA-Z0-9_\-/]+)(?!\S)', tag_search_text)
+    embedded_tags = re.findall(r'(?<!\S)#([^\s#,]+)(?!\S)', tag_search_text)
     for et in embedded_tags:
         clean_et = et.strip()
         if clean_et and clean_et not in tags:

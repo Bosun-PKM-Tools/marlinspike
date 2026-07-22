@@ -25,6 +25,22 @@ from xml.etree import ElementTree as ET
 from dateutil import parser as dateparser
 from markdownify import MarkdownConverter
 
+# Override default print with a Unicode-safe wrapper for Windows consoles
+_original_print = print
+def print(*args, **kwargs):
+    file = kwargs.get("file", sys.stdout)
+    sep = kwargs.get("sep", " ")
+    end = kwargs.get("end", "\n")
+    msg = sep.join(str(a) for a in args) + end
+    try:
+        file.write(msg)
+        file.flush()
+    except UnicodeEncodeError:
+        encoding = getattr(file, "encoding", "utf-8") or "utf-8"
+        encoded = msg.encode(encoding, errors="replace").decode(encoding)
+        file.write(encoded)
+        file.flush()
+
 # Add src to path to import local package modules
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 from fid.canonical.sync_state import SyncRegistry
