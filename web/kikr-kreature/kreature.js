@@ -7,39 +7,39 @@ document.addEventListener("DOMContentLoaded", () => {
   
   const skins = {
     default: {
-      leftForehead: "#3b2885", rightForehead: "#2d1d6e",
-      leftCheek: "#231952", rightCheek: "#1b123d",
-      chin: "#0f0724", chinRight: "#0c061a",
-      eyes: "#00ffcc", capTop: "#f8fafc", capRim: "#bd00ff",
-      scarfLeft: "#bd00ff", scarfRight: "#8b00cc"
+      leftForehead: "#ffffff", rightForehead: "#f4f6f7",
+      leftCheek: "#eaeded", rightCheek: "#d5dbdb",
+      chin: "#bdc3c7", chinRight: "#95a5a6",
+      eyes: "#2c3e50", capTop: "#ffffff", capRim: "#7f8c8d",
+      scarfLeft: "#bdc3c7", scarfRight: "#95a5a6"
     },
     kikker: {
       leftForehead: "#ff8800", rightForehead: "#ff7700",
       leftCheek: "#e66600", rightCheek: "#cc5500",
       chin: "#993d00", chinRight: "#803300",
-      eyes: "#00ffcc", capTop: "#f8fafc", capRim: "#0033cc",
+      eyes: "#2c3e50", capTop: "#f8fafc", capRim: "#0033cc",
       scarfLeft: "#0033cc", scarfRight: "#0022aa"
     },
     fire: {
-      leftForehead: "#8b1e00", rightForehead: "#5c1400",
-      leftCheek: "#3d0e00", rightCheek: "#230800",
-      chin: "#1f0200", chinRight: "#120100",
-      eyes: "#ffaa00", capTop: "#230800", capRim: "#ff5500",
-      scarfLeft: "#ff3c00", scarfRight: "#b81b00"
+      leftForehead: "#fef3c7", rightForehead: "#fde68a",
+      leftCheek: "#fcd34d", rightCheek: "#fbbf24",
+      chin: "#f59e0b", chinRight: "#d97706",
+      eyes: "#4a3e3d", capTop: "#fef3c7", capRim: "#f59e0b",
+      scarfLeft: "#d97706", scarfRight: "#b45309"
     },
     void: {
-      leftForehead: "#4c0f66", rightForehead: "#360b4a",
-      leftCheek: "#230730", rightCheek: "#180521",
-      chin: "#0a010d", chinRight: "#040005",
-      eyes: "#ffa600", capTop: "#180521", capRim: "#bd00ff",
-      scarfLeft: "#ffa600", scarfRight: "#d90000"
+      leftForehead: "#cbd5e1", rightForehead: "#94a3b8",
+      leftCheek: "#64748b", rightCheek: "#475569",
+      chin: "#334155", chinRight: "#1e293b",
+      eyes: "#ffffff", capTop: "#cbd5e1", capRim: "#334155",
+      scarfLeft: "#475569", scarfRight: "#1e293b"
     },
     matrix: {
-      leftForehead: "#004d0b", rightForehead: "#003307",
-      leftCheek: "#002205", rightCheek: "#001102",
-      chin: "#000a01", chinRight: "#000300",
-      eyes: "#00ff22", capTop: "#001102", capRim: "#00ff22",
-      scarfLeft: "#00ffcc", scarfRight: "#00b894"
+      leftForehead: "#ccfbf1", rightForehead: "#99f6e4",
+      leftCheek: "#5eead4", rightCheek: "#2dd4bf",
+      chin: "#0d9488", chinRight: "#0f766e",
+      eyes: "#115e59", capTop: "#ccfbf1", capRim: "#0d9488",
+      scarfLeft: "#0f766e", scarfRight: "#115e59"
     }
   };
 
