@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<en-export export-date="20251215T120000Z" application="Evernote" version="10.0">
+<note>
+<title>Malformed XML Note</title>
+<content><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+<en-note>Hello World</en-note>]]></content>
+<!-- Unclosed tags intentionally -->
