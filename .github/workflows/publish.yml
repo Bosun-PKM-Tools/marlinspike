@@ -1,0 +1,28 @@
+name: Publish Marlinspike to PyPI
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # for trusted publishing (no token needed if using PyPI OIDC)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: |
+          pip install build
+          python -m build
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        # Uses PyPI trusted publishing (OIDC) — no API token needed
+        # Configure at: https://pypi.org/manage/account/publishing/
+        # Set: owner=woodyardae repo=sws-multitool workflow=publish.yml env=pypi
