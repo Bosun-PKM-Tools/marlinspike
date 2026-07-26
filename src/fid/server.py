@@ -4,9 +4,11 @@ Exposes the fid parsing engine as an HTTP API on localhost:4823.
 
 Routes:
   GET  /health                — health check
-  POST /parse                 — parse a file or URL
+  POST /parse                 — parse a local file (sync alpha path for md/txt/enex)
   GET  /jobs/{id}             — job status + output
-  POST /extract-text          — OCR a file (returns raw text)
+  POST /v1/parser/jobs        — alpha normalized ingest jobs
+  GET  /v1/parser/jobs/{id}   — alpha job status + result
+  POST /extract-text          — OCR/plain-text extract
   GET  /connectors            — list available format connectors
 
 Run: python -m fid.server
@@ -165,6 +167,72 @@ def _extract_markdown_result(text: str) -> dict:
     }
 
 
+def _run_local_parse_job(
+    job_id: str,
+    file_path: Path,
+    detected_format: str,
+    output_format: str = "markdown",
+) -> dict:
+    """Synchronously parse a local file into the job queue (alpha e2e path)."""
+    job_dir = QUEUE_PATH / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+    created_at = _now_iso()
+    job: dict = {
+        "job_id": job_id,
+        "status": "running",
+        "file": str(file_path),
+        "url": "",
+        "format": detected_format,
+        "output_format": output_format,
+        "created_at": created_at,
+        "request_id": f"req_{uuid.uuid4().hex[:8]}",
+    }
+
+    if detected_format == "enex":
+        from fid.importers.evernote import parse_evernote_enex
+
+        notes, warnings = parse_evernote_enex(file_path)
+        out_dir = job_dir / "notes"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        written = []
+        for note in notes:
+            title = note.title or "untitled"
+            safe = "".join(ch if ch.isalnum() or ch in (" ", "-", "_") else "_" for ch in title).strip() or "untitled"
+            target = out_dir / f"{safe}.md"
+            target.write_text(f"# {title}\n\n{note.body}\n", encoding="utf-8")
+            written.append(str(target))
+        job["status"] = "succeeded"
+        job["note_count"] = len(written)
+        job["output_path"] = str(out_dir)
+        job["outputs"] = written
+        if warnings:
+            job["warnings"] = warnings
+        job["completed_at"] = _now_iso()
+    elif detected_format in {"markdown", "txt", "html", "csv", "json", "opml"} or file_path.suffix.lower() in {
+        ".md", ".markdown", ".txt", ".html", ".htm", ".csv", ".tsv", ".json", ".opml",
+    }:
+        text = file_path.read_text(encoding="utf-8", errors="replace")
+        result = _extract_markdown_result(text)
+        output_file = job_dir / "output.md"
+        output_file.write_text(text, encoding="utf-8")
+        job["status"] = "succeeded"
+        job["result"] = result
+        job["note_count"] = 1
+        job["output_path"] = str(output_file)
+        job["completed_at"] = _now_iso()
+    else:
+        job["status"] = "failed"
+        job["error"] = {
+            "code": "UNSUPPORTED_CONTENT_TYPE",
+            "message": f"local parse does not support format '{detected_format}' yet",
+            "retryable": False,
+        }
+        job["completed_at"] = _now_iso()
+
+    (job_dir / "job.json").write_text(json.dumps(job, indent=2), encoding="utf-8")
+    return job
+
+
 def create_alpha_job(body: dict, header_idempotency_key: str = "") -> tuple[int, dict]:
     idempotency_key = (body.get("idempotency_key") or header_idempotency_key or "").strip()
     if idempotency_key:
@@ -287,22 +355,35 @@ class MarlinHandler(BaseHTTPRequestHandler):
             _json(self, 400, {"error": "provide 'file' path or 'url'"})
             return
 
+        if url and not file_path:
+            _json(self, 501, {"error": "url parse not implemented in alpha; provide local 'file'"})
+            return
+
+        path = Path(str(file_path))
+        if not path.exists() or not path.is_file():
+            _json(self, 400, {"error": f"file not found: {file_path}"})
+            return
+
         job_id = str(uuid.uuid4())
-        job_dir = QUEUE_PATH / job_id
-        job_dir.mkdir(parents=True, exist_ok=True)
+        detected = fmt if fmt != "auto" else _detect_format(str(path))
+        try:
+            job = _run_local_parse_job(
+                job_id=job_id,
+                file_path=path,
+                detected_format=detected,
+                output_format=output_format,
+            )
+        except Exception as exc:  # noqa: BLE001
+            _json(self, 500, {"error": str(exc), "job_id": job_id})
+            return
 
-        job = {
+        _json(self, 202, {
             "job_id": job_id,
-            "status": "queued",
-            "file": file_path,
-            "url": url,
-            "format": fmt if fmt != "auto" else (_detect_format(file_path or url)),
-            "output_format": output_format,
-        }
-        (job_dir / "job.json").write_text(json.dumps(job, indent=2), encoding="utf-8")
-
-        _json(self, 202, {"job_id": job_id, "status": "queued",
-                          "format_detected": job["format"]})
+            "status": job["status"],
+            "format_detected": job["format"],
+            "output_path": job.get("output_path"),
+            "note_count": job.get("note_count"),
+        })
 
     def _handle_alpha_job(self) -> None:
         body = _read_body(self)

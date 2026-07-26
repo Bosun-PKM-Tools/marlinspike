@@ -143,3 +143,17 @@ You can run the full test suite locally on your computer to verify imports, OCR 
 $env:PYTHONPATH="src"; python -m pytest -s
 ```
 *(Using `-s` is recommended to bypass Python 3.14 console capture warnings.)*
+
+### Marlinspike e2e smoke (local, secrets-free)
+
+One-command functional path covering `/health`, alpha parser jobs, `POST /parse` (markdown + ENEX), and CLI ENEX import:
+
+```powershell
+$env:PYTHONPATH="src"; python scripts/e2e_smoke.py
+```
+
+Or via unittest:
+
+```powershell
+$env:PYTHONPATH="src"; python -m unittest tests.test_e2e_parse tests.test_server_alpha_api -v
+```
