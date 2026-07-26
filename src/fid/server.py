@@ -18,6 +18,8 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from datetime import datetime, timezone
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -84,6 +86,150 @@ def _detect_format(filename: str) -> str:
     return "unknown"
 
 
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _error(code: str, message: str, retryable: bool, details: dict | None = None) -> dict:
+    return {
+        "error": {
+            "code": code,
+            "message": message,
+            "retryable": retryable,
+            "details": details or {},
+        },
+        "request_id": f"req_{uuid.uuid4().hex[:8]}",
+    }
+
+
+def _job_dir(job_id: str) -> Path:
+    return QUEUE_PATH / job_id
+
+
+def _job_file(job_id: str) -> Path:
+    return _job_dir(job_id) / "job.json"
+
+
+def _idempotency_file(idempotency_key: str) -> Path:
+    digest = sha256(idempotency_key.encode("utf-8")).hexdigest()
+    return QUEUE_PATH / "_idempotency" / f"{digest}.json"
+
+
+def _load_job(job_id: str) -> dict | None:
+    job_path = _job_file(job_id)
+    if not job_path.exists():
+        return None
+    return json.loads(job_path.read_text(encoding="utf-8"))
+
+
+def _save_job(job: dict) -> None:
+    job_path = _job_file(job["job_id"])
+    job_path.parent.mkdir(parents=True, exist_ok=True)
+    job_path.write_text(json.dumps(job, indent=2), encoding="utf-8")
+
+
+def _extract_markdown_result(text: str) -> dict:
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    headings = [line.lstrip("#").strip() for line in lines if line.startswith("#")]
+    tags = sorted({part[1:].strip(".,:;!?") for line in lines for part in line.split() if part.startswith("#") and len(part) > 1})
+    links = []
+    for line in lines:
+        if "](" not in line:
+            continue
+        before, _, rest = line.partition("](")
+        label = before.rsplit("[", 1)[-1] if "[" in before else ""
+        href = rest.split(")", 1)[0]
+        if label and href:
+            links.append({"label": label, "href": href})
+    return {
+        "schema_version": "alpha-v1",
+        "markdown": text,
+        "entities": [
+            {"type": "heading", "value": heading, "confidence": 1.0}
+            for heading in headings
+        ] + [
+            {"type": "tag", "value": tag, "confidence": 1.0}
+            for tag in tags
+        ] + [
+            {"type": "link", "value": link["href"], "label": link["label"], "confidence": 1.0}
+            for link in links
+        ],
+        "warnings": [],
+        "stats": {
+            "line_count": len(lines),
+            "char_count": len(text),
+            "heading_count": len(headings),
+            "tag_count": len(tags),
+            "link_count": len(links),
+        },
+    }
+
+
+def create_alpha_job(body: dict, header_idempotency_key: str = "") -> tuple[int, dict]:
+    idempotency_key = (body.get("idempotency_key") or header_idempotency_key or "").strip()
+    if idempotency_key:
+        idem_path = _idempotency_file(idempotency_key)
+        if idem_path.exists():
+            existing = json.loads(idem_path.read_text(encoding="utf-8"))
+            job = _load_job(existing["job_id"])
+            if job:
+                return 202, {
+                    "job_id": job["job_id"],
+                    "status": job["status"],
+                    "request_id": job["request_id"],
+                    "created_at": job["created_at"],
+                    "idempotent_replay": True,
+                }
+
+    ingest = body.get("ingest")
+    if not isinstance(ingest, dict):
+        return 400, _error("INVALID_INPUT", "ingest object is required", False, {"field": "ingest"})
+
+    content = ingest.get("content")
+    if not isinstance(content, dict):
+        return 400, _error("INVALID_INPUT", "ingest.content object is required", False, {"field": "ingest.content"})
+
+    mime_type = content.get("mime_type")
+    text = content.get("text")
+    if mime_type not in {"text/plain", "text/markdown", "application/json"}:
+        return 415, _error("UNSUPPORTED_CONTENT_TYPE", f"unsupported mime_type: {mime_type}", False, {"field": "ingest.content.mime_type"})
+    if not isinstance(text, str) or not text.strip():
+        return 400, _error("INVALID_INPUT", "content.text is required", False, {"field": "ingest.content.text"})
+
+    job_id = f"job_{uuid.uuid4().hex[:16]}"
+    request_id = f"req_{uuid.uuid4().hex[:8]}"
+    created_at = _now_iso()
+    result = _extract_markdown_result(text)
+    job = {
+        "job_id": job_id,
+        "status": "succeeded",
+        "result": result,
+        "usage": {
+            "input_tokens": len(text.split()),
+            "output_tokens": len(json.dumps(result).split()),
+            "total_tokens": len(text.split()) + len(json.dumps(result).split()),
+        },
+        "parser_version": "marlinspike-alpha.1",
+        "request_id": request_id,
+        "created_at": created_at,
+        "completed_at": _now_iso(),
+        "ingest": ingest,
+    }
+    _save_job(job)
+
+    if idempotency_key:
+        idem_path = _idempotency_file(idempotency_key)
+        idem_path.parent.mkdir(parents=True, exist_ok=True)
+        idem_path.write_text(json.dumps({"job_id": job_id}, indent=2), encoding="utf-8")
+
+    return 202, {
+        "job_id": job_id,
+        "status": "queued",
+        "request_id": request_id,
+        "created_at": created_at,
+    }
+
+
 class MarlinHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):  # noqa: A002
         pass
@@ -96,6 +242,9 @@ class MarlinHandler(BaseHTTPRequestHandler):
             self._health()
         elif path == "/connectors":
             _json(self, 200, CONNECTORS)
+        elif path.startswith("/v1/parser/jobs/"):
+            job_id = path.split("/v1/parser/jobs/", 1)[1]
+            self._alpha_job_status(job_id)
         elif path.startswith("/jobs/"):
             job_id = path.split("/jobs/", 1)[1]
             self._job_status(job_id)
@@ -108,7 +257,9 @@ class MarlinHandler(BaseHTTPRequestHandler):
             return
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/")
-        if path == "/parse":
+        if path == "/v1/parser/jobs":
+            self._handle_alpha_job()
+        elif path == "/parse":
             self._handle_parse()
         elif path == "/extract-text":
             self._handle_extract_text()
@@ -153,6 +304,14 @@ class MarlinHandler(BaseHTTPRequestHandler):
         _json(self, 202, {"job_id": job_id, "status": "queued",
                           "format_detected": job["format"]})
 
+    def _handle_alpha_job(self) -> None:
+        body = _read_body(self)
+        status_code, payload = create_alpha_job(
+            body,
+            header_idempotency_key=self.headers.get("Idempotency-Key", ""),
+        )
+        _json(self, status_code, payload)
+
     def _handle_extract_text(self) -> None:
         body = _read_body(self)
         file_path = body.get("file", "")
@@ -183,6 +342,23 @@ class MarlinHandler(BaseHTTPRequestHandler):
         if output_file.exists():
             job["output_preview"] = output_file.read_text(encoding="utf-8")[:500]
         _json(self, 200, job)
+
+    def _alpha_job_status(self, job_id: str) -> None:
+        job = _load_job(job_id)
+        if not job:
+            payload = _error("JOB_NOT_FOUND", "unknown job_id", False, {"job_id": job_id})
+            payload["job_id"] = job_id
+            _json(self, 404, payload)
+            return
+        _json(self, 200, {
+            "job_id": job["job_id"],
+            "status": job["status"],
+            "result": job.get("result"),
+            "usage": job.get("usage"),
+            "parser_version": job.get("parser_version"),
+            "request_id": job.get("request_id"),
+            "completed_at": job.get("completed_at"),
+        })
 
 
 def serve(host: str = "0.0.0.0", port: int = PORT) -> None:
