@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  marlinspike:
+    build: .
+    image: marlinspike:latest
+    container_name: marlinspike
+    restart: unless-stopped
+    ports:
+      - "${MARLINSPIKE_PORT:-4823}:4823"
+    volumes:
+      - marlinspike_data:/app/data
+    environment:
+      MARLINSPIKE_DATA_PATH: /app/data
+      MARLINSPIKE_OUTPUT_PATH: /app/data/output
+      MARLINSPIKE_QUEUE_PATH: /app/data/queue
+      MARLINSPIKE_LOG_PATH: /app/data/logs
+      MARLINSPIKE_LOCAL_ONLY: "${MARLINSPIKE_LOCAL_ONLY:-true}"
+      MARLINSPIKE_WORKERS: "${MARLINSPIKE_WORKERS:-2}"
+      MARLINSPIKE_API_TOKEN: "${MARLINSPIKE_API_TOKEN:-}"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4823/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # Optional: nginx reverse proxy with auth token gate
+  # proxy:
+  #   image: nginx:alpine
+  #   ports:
+  #     - "80:80"
+  #   volumes:
+  #     - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  #   depends_on:
+  #     - marlinspike
+
+volumes:
+  marlinspike_data:
+    driver: local
