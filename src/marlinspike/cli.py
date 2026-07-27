@@ -10,9 +10,9 @@ def _configure_windows_stdio() -> None:
     """Insulate Windows shells against cp1252 crashes without mutating streams at import time."""
     if not sys.platform.startswith("win"):
         return
-    if getattr(sys.stdout, "encoding", "").lower() != "utf-8" and hasattr(sys.stdout, "buffer"):
+    if (getattr(sys.stdout, "encoding", None) or "").lower() != "utf-8" and hasattr(sys.stdout, "buffer"):
         sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
-    if getattr(sys.stderr, "encoding", "").lower() != "utf-8" and hasattr(sys.stderr, "buffer"):
+    if (getattr(sys.stderr, "encoding", None) or "").lower() != "utf-8" and hasattr(sys.stderr, "buffer"):
         sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8")
 
 
@@ -23,6 +23,7 @@ from marlinspike.exporters.idea_system import push_notes_to_idea_system
 from marlinspike.adapters.airtable_poc import parse_airtable_json
 from marlinspike.reports import generate_integrity_report
 from marlinspike.adapters import registry
+from marlinspike.detect import detect_source
 from marlinspike.canonical.models import CanonicalNote
 from marlinspike.canonical.id_generator import IdGenerator
 from marlinspike.canonical.migration import migrate_notes
@@ -211,6 +212,16 @@ def main():
     ocr_parser.add_argument("--dpi", type=int, default=150, help="DPI for rasterizing PDF pages")
     ocr_parser.add_argument("--tesseract-path", type=str, help="Custom path to the Tesseract executable")
 
+    # 13. Sniff subcommand
+    sniff_parser = subparsers.add_parser("sniff", help="Detect the likely PKM source format of a file or directory")
+    sniff_parser.add_argument("path", type=str, help="Path to a file or directory to inspect")
+    sniff_parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
+    # 14. Parse subcommand
+    parse_cmd_parser = subparsers.add_parser("parse", help="Detect and parse a PKM source into canonical notes")
+    parse_cmd_parser.add_argument("path", type=str, help="Path to a file or directory to parse")
+    parse_cmd_parser.add_argument("--json", action="store_true", help="Print full canonical notes as JSON instead of a summary")
+
     search_parser = subparsers.add_parser("search", help="Query local notes semantically using vector database or FTS fallback")
     search_parser.add_argument("query", type=str, help="Semantic query search text")
     search_parser.add_argument("--db", type=str, default="data/ideas.db", help="Path to local SQLite database file")
@@ -398,6 +409,45 @@ def main():
         except Exception as e:
             print(f"❌ OCR failed: {e}", file=sys.stderr)
             sys.exit(1)
+
+    elif args.command == "sniff":
+        result = detect_source(args.path)
+        if args.json:
+            print(json.dumps({"path": args.path, **result.to_dict()}, indent=2))
+        else:
+            print(f"🔎 Sniffing {args.path}...")
+            print(f"   Detected type:  {result.kind}")
+            print(f"   Confidence:     {result.confidence}")
+            print(f"   Likely parser:  {result.parser_path or '(none — no PKM importer registered for this format)'}")
+            print(f"   Reason:         {result.reason}")
+
+    elif args.command == "parse":
+        result = detect_source(args.path)
+
+        if result.kind == "canonical":
+            notes = load_notes_from_json(Path(args.path))
+        elif result.registry_key:
+            importer = registry.get_importer(result.registry_key)
+            try:
+                notes = importer({"path": args.path})
+            except Exception as e:
+                print(f"❌ Error: Failed to parse '{args.path}' as {result.kind}: {e}", file=sys.stderr)
+                sys.exit(1)
+        else:
+            print(f"❌ No canonical note importer available for detected format '{result.kind}'.", file=sys.stderr)
+            print(f"   Reason: {result.reason}", file=sys.stderr)
+            print(f"   Run 'marlinspike sniff {args.path}' for details.", file=sys.stderr)
+            sys.exit(1)
+
+        if args.json:
+            print(json.dumps([n.to_dict() for n in notes], indent=2))
+        else:
+            print(f"📄 Parsed {args.path} as '{result.kind}' ({result.confidence} confidence)")
+            print(f"✅ {len(notes)} note(s) extracted:\n")
+            for note in notes[:20]:
+                print(f"  [{note.id}] {note.title}  (source: {note.source_system}, lane: {note.lane or 'unassigned'})")
+            if len(notes) > 20:
+                print(f"  ... and {len(notes) - 20} more")
 
     elif args.command == "search":
         from marlinspike.search import LocalSearchEngine

@@ -1,0 +1,166 @@
+import json
+import sqlite3
+import unittest
+import tempfile
+import zipfile
+from pathlib import Path
+
+from marlinspike.detect import detect_source
+
+
+class TestDetectSource(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.dir_path = Path(self.temp_dir.name)
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_missing_path(self):
+        result = detect_source(self.dir_path / "does_not_exist.enex")
+        self.assertEqual(result.kind, "missing")
+        self.assertIsNone(result.registry_key)
+
+    def test_enex_extension(self):
+        p = self.dir_path / "backup.enex"
+        p.write_text("<en-export></en-export>", encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "evernote")
+        self.assertEqual(result.confidence, "high")
+        self.assertEqual(result.registry_key, "evernote")
+        self.assertIn("evernote", result.parser_path)
+
+    def test_jex_extension(self):
+        p = self.dir_path / "notes.jex"
+        p.write_bytes(b"PK\x03\x04fake-jex-zip-bytes")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "joplin")
+        self.assertEqual(result.confidence, "high")
+        self.assertEqual(result.registry_key, "joplin")
+
+    def test_apple_notes_sqlite(self):
+        p = self.dir_path / "NoteStore.sqlite"
+        conn = sqlite3.connect(p)
+        conn.execute("CREATE TABLE ZICCLOUDSYNCINGOBJECT (Z_PK INTEGER)")
+        conn.execute("CREATE TABLE ZICNOTEBODY (Z_PK INTEGER)")
+        conn.commit()
+        conn.close()
+        result = detect_source(p)
+        self.assertEqual(result.kind, "apple_notes")
+        self.assertEqual(result.confidence, "high")
+        self.assertEqual(result.registry_key, "apple_notes")
+
+    def test_generic_sqlite_without_apple_schema(self):
+        p = self.dir_path / "generic.db"
+        conn = sqlite3.connect(p)
+        conn.execute("CREATE TABLE widgets (id INTEGER)")
+        conn.commit()
+        conn.close()
+        result = detect_source(p)
+        self.assertEqual(result.kind, "sqlite")
+        self.assertEqual(result.confidence, "low")
+        self.assertIsNone(result.registry_key)
+
+    def test_dayone_zip(self):
+        p = self.dir_path / "export.zip"
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("Journal.json", json.dumps({"entries": []}))
+        result = detect_source(p)
+        self.assertEqual(result.kind, "dayone")
+        self.assertEqual(result.confidence, "high")
+        self.assertEqual(result.registry_key, "dayone")
+
+    def test_simplenote_zip_with_manifest(self):
+        p = self.dir_path / "export.zip"
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("notes.json", json.dumps([]))
+        result = detect_source(p)
+        self.assertEqual(result.kind, "simplenote")
+        self.assertEqual(result.confidence, "high")
+        self.assertEqual(result.registry_key, "simplenote")
+
+    def test_logseq_zip(self):
+        p = self.dir_path / "vault.zip"
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("pages/foo.md", "# Foo")
+            z.writestr("journals/2026_01_01.md", "content")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "logseq")
+        self.assertEqual(result.registry_key, "logseq")
+
+    def test_dayone_json(self):
+        p = self.dir_path / "journal.json"
+        p.write_text(json.dumps({"entries": []}), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "dayone")
+        self.assertEqual(result.confidence, "high")
+        self.assertEqual(result.registry_key, "dayone")
+
+    def test_airtable_json(self):
+        p = self.dir_path / "rows.json"
+        p.write_text(json.dumps([{"Design ID": "x", "Title": "t", "Concept": "c"}]), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "airtable_poc")
+        self.assertEqual(result.registry_key, "airtable_poc")
+
+    def test_canonical_json(self):
+        p = self.dir_path / "db.json"
+        p.write_text(json.dumps([{
+            "id": "ID0000001", "title": "T", "body": "B",
+            "created_at": "2026-01-01T00:00:00Z", "source_system": "evernote"
+        }]), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "canonical")
+        self.assertEqual(result.confidence, "high")
+        self.assertIsNone(result.registry_key)
+        self.assertIn("load_notes_from_json", result.parser_path)
+
+    def test_roam_json(self):
+        p = self.dir_path / "roam.json"
+        p.write_text(json.dumps([{"title": "Page One", "children": []}]), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "roam")
+        self.assertEqual(result.registry_key, "roam")
+
+    def test_unknown_json(self):
+        p = self.dir_path / "misc.json"
+        p.write_text(json.dumps({"foo": "bar"}), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "json")
+        self.assertEqual(result.confidence, "low")
+        self.assertIsNone(result.registry_key)
+
+    def test_logseq_directory(self):
+        pages = self.dir_path / "pages"
+        pages.mkdir()
+        (pages / "note.md").write_text("# Note", encoding="utf-8")
+        result = detect_source(self.dir_path)
+        self.assertEqual(result.kind, "logseq")
+        self.assertEqual(result.registry_key, "logseq")
+
+    def test_empty_directory(self):
+        empty = self.dir_path / "empty"
+        empty.mkdir()
+        result = detect_source(empty)
+        self.assertEqual(result.kind, "unknown-directory")
+        self.assertEqual(result.confidence, "low")
+        self.assertIsNone(result.registry_key)
+
+    def test_fallback_binary_sniff(self):
+        p = self.dir_path / "scanned.dat"
+        p.write_bytes(b"%PDF-1.4\n%mock pdf bytes")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "pdf")
+        self.assertEqual(result.confidence, "medium")
+        self.assertIsNone(result.registry_key)
+
+    def test_truly_unknown_file(self):
+        p = self.dir_path / "mystery.xyz"
+        p.write_bytes(b"\x01\x02\x03\x04not a known format at all")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "unknown")
+        self.assertEqual(result.confidence, "low")
+
+
+if __name__ == "__main__":
+    unittest.main()

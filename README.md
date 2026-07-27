@@ -2,144 +2,164 @@
 
 > **Marlinspike Format** • Lifecycle: `Active & Improving` • Security: `Internal` • [Governance](.orchestration/agent-instructions.md)
 
-**A precision, offline-first data liberation engine and solopreneur dashboard.**
+**An offline-first parsing engine and CLI for liberating notes out of legacy PKM (Personal Knowledge Management) tools.**
 
-The Marlinspike (`marlinspike`) extracts raw data from legacy platforms (like Evernote), translates it into a high-fidelity canonical format, and exports it to clean Markdown structures (Obsidian vaults) or structured API integrations (Plane, Airtable). It features a robust Python CLI, a premium React/Vite local dashboard, and a background sync daemon.
+Marlinspike reads raw exports from apps like Evernote, Joplin, and Apple Notes, translates them into a single canonical note schema, and writes them back out to clean Markdown (Obsidian vaults), JSON, or external APIs (Airtable, idea-system). It ships as an installable Python package with a real `marlinspike` CLI — point it at a file, and it tells you what it is and turns it into structured data.
 
 ---
 
-   🧭 Fitting Out Guide (Onboarding & Configuration)
+## Supported inputs
 
-This guide walks you through setting up `marlinspike` in your personal environment, establishing sync routes, and running the data pipeline.
+| Source | Format on disk | Notes |
+| :--- | :--- | :--- |
+| Evernote | `.enex` | Full ENML → Markdown conversion, inline SVG extraction, attachments |
+| Joplin | `.jex` | Export archive |
+| Apple Notes | `NoteStore.sqlite` | Reads the CoreData `ZICCLOUDSYNCINGOBJECT` schema directly |
+| Day One | `.zip` (with `Journal.json`) or plain `.json` | |
+| Roam Research | `.json` or `.zip` | Page/block export with block-reference resolution |
+| Logseq | vault directory or `.zip` of `.md` files | |
+| SimpleNote | `.zip` (`notes.json`/`source.json` or `.txt` export) | |
+| Airtable (POC adapter) | `.json` | Mock/offline Airtable row export |
+| Marlinspike canonical DB | `.json` | Output of a previous `migrate`/`canonical-export` run |
 
-    1. Prerequisites & Dependencies
+Anything else (images, PDFs, `.docx`, `.html`, generic `.zip`) is still identified by magic bytes, but routed to Marlinspike's attachment tooling (`ocr`, `pdf-*`) instead of the note pipeline.
 
-`marlinspike` requires Python 3.10+ and a few system-level dependencies for media downscaling and visual OCR.
+---
 
-     Native Dependencies
-*   **Linux (Ubuntu/Debian):**
-    ```bash
-    sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
-    ```
-*   **macOS:**
-    ```bash
-    brew install tesseract
-    ```
-*   **Windows:**
-    1. Download and run the Tesseract installer from [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki).
-    2. Ensure Tesseract is installed to the default path: `C:\Program Files\Tesseract-OCR\tesseract.exe` (the library will automatically detect it there) or add the directory to your system `PATH`.
+## Install
 
-     Python Package Setup
-Clone this repository and install `marlinspike` in editable mode inside your active virtual environment:
+Requires Python 3.10+.
+
 ```bash
+git clone https://github.com/Bosun-PKM-Tools/marlinspike.git
+cd marlinspike
 pip install -e .
 ```
-This registers the global `marlinspike` CLI command in your shell.
 
----
+This registers the `marlinspike` command in your active virtual environment. OCR features additionally need the Tesseract binary:
 
-    2. Core Concepts: Berths, Fairleads, and Routes
-
-*   **Berth (Data Storage Unit):** A destination or storage vault (e.g. your local Obsidian vault or a Backblaze B2 bucket).
-*   **Fairlead (Ingest Channels):** A directory watched for incoming files (e.g. `C:\Users\aewoo\drop-kikr`). Files dropped here are synced over Tailscale to the server's staging zone.
-*   **Route:** The data translation pipeline (e.g. raw `.enex` or clipper HTML → canonical index database → Obsidian vault).
-
----
-
-    3. Setting Up Active Sync (Laptop ➔ VPS)
-
-Your laptop's drops are routed to your VPS (`marlinspike-host`) via Tailscale and Syncthing:
-1.  **Laptop watch folder:** `C:\Users\aewoo\drop-kikr`
-2.  **VPS staging zone:** `/root/idea-drop`
-3.  **Active DB:** SQLite configuration database on the VPS (`/root/repos/idea-system/data/ideas.db`).
-
-Files dropped into `drop-kikr` are synced automatically and processed by the background ingestion loops.
-
----
-
-    4. SQLite Configuration Store
-
-`marlinspike` uses a machine-local sqlite table inside `ideas.db` to securely store API keys and credentials (such as Plane, Backblaze B2, or GDrive tokens). Key tokens are encrypted with AES-256 using machine-specific keys to prevent accidental leaks.
-
-To store a credential value:
 ```bash
-  Set a configuration value (stored securely in SQLite)
-marlinspike config set b2:bucket:kikr-personal-bucket:key_id "your-key-id"
-marlinspike config set b2:bucket:kikr-personal-bucket:application_key "your-app-key"
+# Linux (Ubuntu/Debian)
+sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+
+# macOS
+brew install tesseract
+
+# Windows
+# Install from https://github.com/UB-Mannheim/tesseract/wiki
+# Default path C:\Program Files\Tesseract-OCR\tesseract.exe is auto-detected.
 ```
 
 ---
 
-    5. CLI Usage Examples
+## CLI usage
 
-     Import Evernote Backup with Resumable Checkpoints
-Ingest `.enex` files into an Obsidian vault. If the sync is interrupted, it uses the SQLite database checkpoint registry to skip already processed notes and resumes atomically where it left off:
+### Identify a file before touching it
+
+`sniff` inspects a path and reports the detected format, a confidence level, and the parser Marlinspike would use — without parsing anything:
+
 ```bash
-marlinspike import /path/to/backup.enex -o /path/to/obsidian/vault --db /path/to/ideas.db
+marlinspike sniff ~/Downloads/evernote-export.enex
+```
+```
+🔎 Sniffing /home/alan/Downloads/evernote-export.enex...
+   Detected type:  evernote
+   Confidence:     high
+   Likely parser:  marlinspike.importers.evernote.parse_evernote_enex
+   Reason:         File extension '.enex' is the Evernote export format.
 ```
 
-     Visual Crop OCR
-Extract text from a specific bounding box `(x, y, width, height)` of an image or a PDF page. For scanned PDFs with no embedded text, it automatically renders the page and falls back to visual raster crop OCR:
-```bash
-  Image bounding box crop
-marlinspike ocr crop /path/to/screenshot.png --box 10 10 200 100
+Add `--json` for scriptable output:
 
-  PDF Page 1 bounding box crop
-marlinspike ocr crop /path/to/document.pdf --page 1 --box 50 50 300 150
+```bash
+marlinspike sniff ~/Downloads/roam-export.zip --json
 ```
 
-     DOM Text Density Web Clipper
-Clean up scrapbooked HTML pages, extracting only high-density article containers:
+### Parse a file into canonical notes
+
+`parse` detects the format and runs the matching importer, printing a human summary by default or the full canonical note list with `--json`:
+
 ```bash
-  Simplified mode (strips ads, sidebars, media, and raw link targets)
-marlinspike clip https://example.com/article --mode simplified -o my_note.md
+marlinspike parse ~/Downloads/evernote-export.enex
 ```
+```
+📄 Parsed /home/alan/Downloads/evernote-export.enex as 'evernote' (high confidence)
+✅ 42 note(s) extracted:
+
+  [8f3a1c2e-...] Weekly Planning Notes  (source: evernote, lane: marlinspike)
+  [b91d7e40-...] Recipe: Sourdough      (source: evernote, lane: unassigned)
+  ...
+```
+
+Note IDs shown here are the raw source GUIDs; run `marlinspike migrate` afterward to assign sequential canonical IDs (`ID0000001`, ...).
+
+```bash
+marlinspike parse ~/Downloads/evernote-export.enex --json > notes.json
+```
+
+### Full pipeline: import straight to an Obsidian vault
+
+```bash
+marlinspike import /path/to/backup.enex -o /path/to/obsidian/vault --compress
+```
+
+### Migrate + validate against the canonical schema
+
+```bash
+marlinspike migrate /path/to/backup.enex -o migrated.json
+marlinspike canonical-validate migrated.json
+```
+
+Run `marlinspike --help` for the complete command list, including `pdf-merge`/`pdf-split`/`pdf-extract`/`pdf-compress`, `ocr`, `triage`, `push-to-idea-system`, `search`, and `stats`.
 
 ---
 
-    6. Managing Server-Side Ingestion Daemons (VPS)
+## Library usage
 
-On your VPS (`marlinspike-host`), the ingestion API and directory watcher run as system-level systemd daemons:
+Marlinspike's detection and importer layers are plain Python and safe to call directly:
 
-*   **Intake API Daemon:** `idea-system-intake-api.service`
-*   **Drop Watcher Daemon:** `idea-system-watcher.service`
+```python
+from pathlib import Path
+from marlinspike.detect import detect_source
+from marlinspike.adapters import registry
 
-     Service Administration Commands:
-```bash
-  Restart the ingestion services
-systemctl restart idea-system-intake-api.service
-systemctl restart idea-system-watcher.service
+result = detect_source("export.enex")
+print(result.kind, result.confidence)          # "evernote" "high"
 
-  View live daemon logs
-journalctl -u idea-system-intake-api.service -f --no-pager
-journalctl -u idea-system-watcher.service -f --no-pager
-
-  Check service status
-systemctl status idea-system-intake-api.service
-systemctl status idea-system-watcher.service
+if result.registry_key:
+    importer = registry.get_importer(result.registry_key)
+    notes = importer({"path": "export.enex"})   # List[CanonicalNote]
+    for note in notes:
+        print(note.id, note.title)
 ```
+
+See [docs/CANONICAL_MODEL.md](docs/CANONICAL_MODEL.md) for the full `CanonicalNote` schema.
 
 ---
 
-   🛠️ Maintenance & Documentation Checklist
+## Relation to the Bosun-PKM-Tools ecosystem
 
-To prevent documentation rot, whenever changes are made to the codebase, you **must** update the corresponding files in this repository.
+Marlinspike is the current name in an ongoing lineage of PKM tooling under the `Bosun-PKM-Tools` organization (previously `puntr`, then `fid`/`sws-multitool`). It focuses specifically on the **parsing/liberation** layer — reading proprietary exports and producing the canonical note format that the rest of the ecosystem (Obsidian vault export, the `idea-system` intake API, Plane sync) builds on. Sibling repositories in the org cover other domains on top of the same canonical schema.
+
+---
+
+## Maintenance & Documentation Checklist
+
+To prevent documentation rot, whenever changes are made to the codebase, update the corresponding files:
 
 | Triggering Change | Documentation Files to Update |
 | :--- | :--- |
-| **New CLI commands, options, or environment variables** | Update the [Fitting Out Guide]( -fitting-out-guide-onboarding--configuration) in `README.md` |
+| **New CLI commands, options, or environment variables** | Update the CLI usage section above |
 | **Modifications to note metadata, tags, or JSON structure** | Update [docs/CANONICAL_MODEL.md](docs/CANONICAL_MODEL.md) and `docs/super_table_spec.json` |
 | **Updates to image downscaling, PDF compression, or asset paths** | Update [docs/ATTACHMENTS_POLICY.md](docs/ATTACHMENTS_POLICY.md) |
 | **New features completed or new milestone goals established** | Mark items as completed/add new items in [docs/ROADMAP.md](docs/ROADMAP.md) |
 
 ---
 
-   Standalone Environment Testing
-
-You can run the full test suite locally on your computer to verify imports, OCR logic, and sync states:
+## Running the test suite
 
 ```powershell
-  Set PYTHONPATH to find the src module and run pytest
+# Set PYTHONPATH to find the src module and run pytest
 $env:PYTHONPATH="src"; python -m pytest -s
 ```
 *(Using `-s` is recommended to bypass Python 3.14 console capture warnings.)*
