@@ -5,9 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "marlinspike"
 version = "0.2.1"
-description = "Marlinspike — offline-first data liberation engine (Evernote → Obsidian / Airtable / idea-system)"
+description = "Offline-first parsing engine for liberating notes from Evernote, Joplin, Apple Notes, Day One, Roam, Logseq, SimpleNote and Airtable into a canonical Markdown/JSON schema."
 readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Alan Woodyard", email = "aewoodyard@gmail.com" },
+]
+keywords = ["pkm", "evernote", "obsidian", "notes", "migration", "parser", "cli"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+    "Topic :: Text Processing :: Markup",
+]
 dependencies = [
     "markdownify>=0.11.6",
     "python-dateutil>=2.8.2",
@@ -19,6 +33,11 @@ dependencies = [
     "openpyxl>=3.1.0",
     "pytesseract>=0.3.10",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Bosun-PKM-Tools/marlinspike"
+Repository = "https://github.com/Bosun-PKM-Tools/marlinspike"
+Issues = "https://github.com/Bosun-PKM-Tools/marlinspike/issues"
 
 [project.scripts]
 marlinspike = "marlinspike.cli:main"
