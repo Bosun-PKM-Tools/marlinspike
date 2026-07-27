@@ -4,8 +4,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from fid.importers.roam import parse_roam_json
-from fid.canonical.models import CanonicalNote
+from marlinspike.importers.roam import parse_roam_json
+from marlinspike.canonical.models import CanonicalNote
 
 MOCK_ROAM_DATA = [
     {
@@ -27,7 +27,7 @@ MOCK_ROAM_DATA = [
                 "edit-time": 1783425600000,
                 "children": [
                     {
-                        "string": "Sub-block item with #see-what-sticks tag",
+                        "string": "Sub-block item with #marlinspike tag",
                         "uid": "block_203",
                         "create-time": 1783425600000,
                         "edit-time": 1783425600000
@@ -80,8 +80,8 @@ class TestRoamJsonImporter(unittest.TestCase):
         
         # Check tag extraction & lane mapping
         self.assertIn("software", journal_note.tags)
-        self.assertIn("see-what-sticks", journal_note.tags)
-        self.assertEqual(journal_note.lane, "see-what-sticks") # Last/matching lane tag mapping
+        self.assertIn("marlinspike", journal_note.tags)
+        self.assertEqual(journal_note.lane, "marlinspike") # Last/matching lane tag mapping
         
         # Check block outline rendering
         # Expecting sub-block to have indent spaces

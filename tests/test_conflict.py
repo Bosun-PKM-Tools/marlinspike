@@ -2,8 +2,8 @@ import unittest
 import os
 import tempfile
 import shutil
-from fid.canonical.models import CanonicalNote, CanonicalProperty
-from fid.triage import resolve_note_conflict
+from marlinspike.canonical.models import CanonicalNote, CanonicalProperty
+from marlinspike.triage import resolve_note_conflict
 
 class TestConflictResolution(unittest.TestCase):
     def setUp(self):

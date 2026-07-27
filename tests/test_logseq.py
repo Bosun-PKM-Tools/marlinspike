@@ -3,8 +3,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from fid.importers.logseq import parse_logseq_vault
-from fid.canonical.models import CanonicalNote
+from marlinspike.importers.logseq import parse_logseq_vault
+from marlinspike.canonical.models import CanonicalNote
 
 MOCK_JOURNAL_CONTENT = """title:: July 7th, 2026
 tags:: journal, [[ap]], logic
@@ -20,7 +20,7 @@ author:: Senior Developer
 """
 
 MOCK_PAGE_CONTENT = """- title:: Logseq Vault Parser
-  tags:: dev, [SwS] test
+  tags:: dev, [Marlinspike] test
 
 - Introduction
   - This note outlines the Logseq vault parser design.
@@ -47,8 +47,8 @@ class TestLogseqVaultParser(unittest.TestCase):
         self.assertEqual(note.title, "Logseq Vault Parser")
         self.assertEqual(note.source_system, "logseq")
         self.assertIn("dev", note.tags)
-        self.assertIn("[SwS] test", note.tags)
-        self.assertEqual(note.lane, "see-what-sticks")
+        self.assertIn("[Marlinspike] test", note.tags)
+        self.assertEqual(note.lane, "marlinspike")
         
         # Verify body formatting (unbulleted top-level, shifted-left nested)
         body_lines = note.body.splitlines()

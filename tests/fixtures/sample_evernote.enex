@@ -2,7 +2,7 @@
 <!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">
 <en-export export-date="20260517T201929Z" application="Evernote" version="10.0">
   <note>
-    <title>SVG Graphics Note [SwS]</title>
+    <title>SVG Graphics Note [Marlinspike]</title>
     <content>
       <![CDATA[<?xml version="1.0" encoding="UTF-8"?>
       <!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd">
@@ -21,11 +21,11 @@
     <created>20260517T201929Z</created>
     <updated>20260517T210755Z</updated>
     <guid>guid-123456</guid>
-    <tag>see-what-sticks</tag>
-    <tag>[SwS] tag</tag>
+    <tag>marlinspike</tag>
+    <tag>[marlinspike] tag</tag>
     <note-attributes>
       <author>Alan Turing</author>
-      <source-url>https://github.com/woodyardae/sws-multitool</source-url>
+      <source-url>https://github.com/Bosun-PKM-Tools/marlinspike</source-url>
     </note-attributes>
   </note>
 </en-export>

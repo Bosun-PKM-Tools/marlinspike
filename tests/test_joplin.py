@@ -4,8 +4,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from fid.importers.joplin import parse_joplin_jex
-from fid.canonical.models import CanonicalNote
+from marlinspike.importers.joplin import parse_joplin_jex
+from marlinspike.canonical.models import CanonicalNote
 
 MOCK_NOTE = """My Awesome Joplin Note
 

@@ -3,7 +3,7 @@ import tempfile
 import sqlite3
 import shutil
 from pathlib import Path
-from fid.canonical.sync_state import SyncRegistry
+from marlinspike.canonical.sync_state import SyncRegistry
 
 # We will also mock or test command line executions of enex2obsidian
 import subprocess

@@ -2,7 +2,7 @@ import unittest
 import os
 import tempfile
 import sqlite3
-from fid.utils.config_store import ConfigStore
+from marlinspike.utils.config_store import ConfigStore
 
 class TestConfigStore(unittest.TestCase):
     def setUp(self):

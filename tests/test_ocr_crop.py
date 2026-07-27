@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 from PIL import Image
 import fitz  # PyMuPDF
-from fid.utils.ocr import crop_image_and_ocr, crop_pdf_and_ocr
+from marlinspike.utils.ocr import crop_image_and_ocr, crop_pdf_and_ocr
 
 class TestOCRCrop(unittest.TestCase):
     def setUp(self):

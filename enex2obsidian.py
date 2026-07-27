@@ -27,7 +27,7 @@ from markdownify import MarkdownConverter
 
 # Add src to path to import local package modules
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
-from fid.canonical.sync_state import SyncRegistry
+from marlinspike.canonical.sync_state import SyncRegistry
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CONFIG — change these to customize the conversion

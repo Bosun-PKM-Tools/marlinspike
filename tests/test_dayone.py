@@ -3,7 +3,7 @@ import json
 import zipfile
 import tempfile
 from pathlib import Path
-from fid.importers.dayone import parse_dayone_archive
+from marlinspike.importers.dayone import parse_dayone_archive
 
 class TestDayOneImporter(unittest.TestCase):
     def setUp(self):

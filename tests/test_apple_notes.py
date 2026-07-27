@@ -3,7 +3,7 @@ import sqlite3
 import gzip
 import tempfile
 from pathlib import Path
-from fid.importers.apple_notes import parse_apple_notes_db
+from marlinspike.importers.apple_notes import parse_apple_notes_db
 
 class TestAppleNotesImporter(unittest.TestCase):
     def setUp(self):

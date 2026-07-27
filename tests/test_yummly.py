@@ -1,6 +1,6 @@
 import unittest
 import json
-from fid.parsers.yummly import parse_yummly_recipe, format_iso8601_duration
+from marlinspike.parsers.yummly import parse_yummly_recipe, format_iso8601_duration
 
 class TestYummlyParser(unittest.TestCase):
     

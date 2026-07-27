@@ -1,5 +1,5 @@
 import unittest
-from fid.parsers.bear import parse_bear_json
+from marlinspike.parsers.bear import parse_bear_json
 
 class TestBearParser(unittest.TestCase):
     
