@@ -1,6 +1,6 @@
 import unittest
 import json
-from fid.parsers.keep import parse_keep_json
+from marlinspike.parsers.keep import parse_keep_json
 
 class TestKeepParser(unittest.TestCase):
     
@@ -10,7 +10,7 @@ class TestKeepParser(unittest.TestCase):
             "textContent": "Write a parsing library for Google Keep.\nMake sure it works offline.",
             "createdTimestampUsec": 1683460800000000, # 2023-05-07T12:00:00Z
             "userEditedTimestampUsec": 1683461589000000, # 2023-05-07T12:13:09Z
-            "labels": [{"name": "SWS"}, {"name": "Ideas"}],
+            "labels": [{"name": "MARLINSPIKE"}, {"name": "Ideas"}],
             "isArchived": False,
             "isPinned": True,
             "isTrashed": False,
@@ -24,7 +24,7 @@ class TestKeepParser(unittest.TestCase):
         self.assertIn("created: 2023-05-07T12:00:00Z", md)
         self.assertIn("updated: 2023-05-07T12:13:09Z", md)
         self.assertIn("labels:", md)
-        self.assertIn("  - SWS", md)
+        self.assertIn("  - MARLINSPIKE", md)
         self.assertIn("  - Ideas", md)
         self.assertIn("is_archived: false", md)
         self.assertIn("is_pinned: true", md)

@@ -3,7 +3,7 @@ import json
 import zipfile
 import tempfile
 from pathlib import Path
-from fid.importers.simplenote import parse_simplenote_archive
+from marlinspike.importers.simplenote import parse_simplenote_archive
 
 class TestSimpleNoteImporter(unittest.TestCase):
     def setUp(self):
@@ -18,7 +18,7 @@ class TestSimpleNoteImporter(unittest.TestCase):
                     "content": "# Ideas for Project\n1. Design sniffer\n2. Design OCR",
                     "createdate": "2023-05-10T12:00:00.000Z",
                     "modifydate": "2023-05-11T14:30:00.000Z",
-                    "tags": ["work", "fid"],
+                    "tags": ["work", "marlinspike"],
                     "deleted": False
                 },
                 {
@@ -46,7 +46,7 @@ class TestSimpleNoteImporter(unittest.TestCase):
         self.assertEqual(note.id, "SNnote1key")
         self.assertEqual(note.created_at, "2023-05-10T12:00:00Z")
         self.assertEqual(note.updated_at, "2023-05-11T14:30:00Z")
-        self.assertEqual(note.tags, ["work", "fid"])
+        self.assertEqual(note.tags, ["work", "marlinspike"])
         self.assertEqual(note.source_system, "simplenote")
 
     def test_parse_zip_json(self):

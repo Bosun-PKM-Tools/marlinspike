@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 from PIL import Image, ImageDraw
 import fitz  # PyMuPDF
-from fid.utils.ocr import extract_text_from_image, extract_text_from_pdf, extract_text
+from marlinspike.utils.ocr import extract_text_from_image, extract_text_from_pdf, extract_text
 
 class TestOCR(unittest.TestCase):
     def setUp(self):

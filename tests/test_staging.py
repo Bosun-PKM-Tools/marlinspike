@@ -2,7 +2,7 @@ import unittest
 import os
 import tempfile
 import sqlite3
-from fid.staging import StagingQueue
+from marlinspike.staging import StagingQueue
 
 class TestStagingQueue(unittest.TestCase):
     def setUp(self):

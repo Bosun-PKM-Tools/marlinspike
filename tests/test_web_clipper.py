@@ -1,5 +1,5 @@
 import pytest
-from fid.adapters.web_clipper import extract_article
+from marlinspike.adapters.web_clipper import extract_article
 
 @pytest.fixture
 def sample_html():

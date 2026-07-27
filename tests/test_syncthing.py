@@ -1,10 +1,10 @@
 import unittest
 from unittest.mock import patch, MagicMock
-from fid.utils.syncthing import SyncthingClient
+from marlinspike.utils.syncthing import SyncthingClient
 
 class TestSyncthingClient(unittest.TestCase):
-    @patch("fid.utils.syncthing.os.path.exists")
-    @patch("fid.utils.syncthing.ET.parse")
+    @patch("marlinspike.utils.syncthing.os.path.exists")
+    @patch("marlinspike.utils.syncthing.ET.parse")
     def test_init_load_config(self, mock_parse, mock_exists):
         mock_exists.return_value = True
         mock_gui = MagicMock()
