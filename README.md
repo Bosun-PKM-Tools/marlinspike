@@ -19,6 +19,9 @@ Marlinspike reads raw exports from apps like Evernote, Joplin, and Apple Notes, 
 | Roam Research | `.json` or `.zip` | Page/block export with block-reference resolution |
 | Logseq | vault directory or `.zip` of `.md` files | |
 | SimpleNote | `.zip` (`notes.json`/`source.json` or `.txt` export) | |
+| Claude | `.json` (nested list or flat messages) | Custom conversation exporter |
+| ChatGPT | `.zip` (containing `conversations.json`) or `.json` | Full export with node mapping resolution |
+| Cursor | `.json` (SQLite workspaceStorage extract) | Bubble chat tab export |
 | Airtable (POC adapter) | `.json` | Mock/offline Airtable row export |
 | Marlinspike canonical DB | `.json` | Output of a previous `migrate`/`canonical-export` run |
 

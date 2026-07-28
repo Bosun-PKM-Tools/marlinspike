@@ -2,6 +2,8 @@ from .keep import parse_keep_json
 from .bear import parse_bear_json
 from .yummly import parse_yummly_recipe
 from .claude_conversation import parse_claude_conversations, parse_single_conversation
+from .chatgpt_conversation import parse_chatgpt_conversations
+from .cursor_conversation import parse_cursor_conversations
 from .heic import (
     convert_heic_to_jpeg,
     convert_heic_to_png,

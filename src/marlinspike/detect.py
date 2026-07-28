@@ -25,6 +25,9 @@ _PARSER_PATHS = {
     "dayone": "marlinspike.importers.dayone.parse_dayone_archive",
     "simplenote": "marlinspike.importers.simplenote.parse_simplenote_archive",
     "airtable_poc": "marlinspike.adapters.airtable_poc.parse_airtable_json",
+    "claude": "marlinspike.parsers.claude_conversation.parse_claude_conversations",
+    "chatgpt": "marlinspike.parsers.chatgpt_conversation.parse_chatgpt_conversations",
+    "cursor": "marlinspike.parsers.cursor_conversation.parse_cursor_conversations",
     "canonical": "marlinspike.cli.load_notes_from_json",
 }
 
@@ -125,6 +128,15 @@ def _classify_zip(p: Path) -> DetectionResult:
     if any(n.endswith("Journal.json") for n in names):
         return DetectionResult("dayone", "high", "Zip archive contains 'Journal.json', the Day One export manifest.", "dayone")
 
+    if "conversations.json" in names:
+        try:
+            with zipfile.ZipFile(p, "r") as z:
+                sample = json.loads(z.read("conversations.json").decode("utf-8", errors="ignore"))
+            if isinstance(sample, list) and sample and isinstance(sample[0], dict) and "mapping" in sample[0]:
+                return DetectionResult("chatgpt", "high", "Zip archive contains 'conversations.json' with ChatGPT mappings.", "chatgpt")
+        except Exception:
+            pass
+
     if any(n.endswith("notes.json") or n.endswith("source.json") for n in names):
         return DetectionResult("simplenote", "high", "Zip archive contains a SimpleNote 'notes.json'/'source.json' manifest.", "simplenote")
 
@@ -187,6 +199,27 @@ def _classify_json(p: Path) -> DetectionResult:
                 "JSON matches Marlinspike's canonical note schema (already migrated).",
             )
 
+        if "conversation_id" in first and any(k in first for k in ("sender", "role", "text", "content")):
+            return DetectionResult(
+                "claude", "high",
+                "JSON rows match Claude flat conversation export format.",
+                "claude",
+            )
+
+        if "uuid" in first and any(k in first for k in ("chat_messages", "messages")):
+            return DetectionResult(
+                "claude", "high",
+                "JSON rows match Claude nested conversation export format.",
+                "claude",
+            )
+
+        if "id" in first and "mapping" in first:
+            return DetectionResult(
+                "chatgpt", "high",
+                "JSON matches ChatGPT export schema (conversations with mappings).",
+                "chatgpt",
+            )
+
         if all(("children" in r or "title" in r) for r in data):
             return DetectionResult("roam", "medium", "JSON is a list of page objects, matching a Roam Research export.", "roam")
 
@@ -200,6 +233,40 @@ def _classify_json(p: Path) -> DetectionResult:
     elif isinstance(data, dict):
         if "entries" in data:
             return DetectionResult("dayone", "high", "JSON has a top-level 'entries' key, matching a Day One journal export.", "dayone")
+
+        if "conversations" in data or "chats" in data:
+            # Could be Claude Desktop export
+            convs = data.get("conversations") or data.get("chats")
+            if isinstance(convs, list) and convs and isinstance(convs[0], dict) and any(k in convs[0] for k in ("chat_messages", "messages", "uuid")):
+                return DetectionResult(
+                    "claude", "high",
+                    "JSON object has 'conversations' key matching Claude export format.",
+                    "claude",
+                )
+
+        if "tabs" in data:
+            # Could be Cursor tab export
+            tabs = data.get("tabs")
+            if isinstance(tabs, list) and tabs and isinstance(tabs[0], dict) and any(k in tabs[0] for k in ("tabId", "bubbles", "messages")):
+                return DetectionResult(
+                    "cursor", "high",
+                    "JSON object has 'tabs' key matching Cursor chat history export format.",
+                    "cursor",
+                )
+
+        if "tabId" in data and any(k in data for k in ("bubbles", "messages")):
+            return DetectionResult(
+                "cursor", "high",
+                "JSON matches Cursor single tab chat export format.",
+                "cursor",
+            )
+
+        if "id" in data and "mapping" in data:
+            return DetectionResult(
+                "chatgpt", "high",
+                "JSON matches ChatGPT single conversation schema.",
+                "chatgpt",
+            )
 
         if "Design ID" in data or "Concept" in data:
             return DetectionResult("airtable_poc", "high", "JSON object contains Airtable POC fields ('Design ID'/'Concept').", "airtable_poc")

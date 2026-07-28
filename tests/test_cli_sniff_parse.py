@@ -45,6 +45,27 @@ class TestSniffCommand(unittest.TestCase):
         data = json.loads(out)
         self.assertEqual(data["kind"], "airtable_poc")
 
+    def test_sniff_claude_json(self):
+        code, out = run_cli("sniff", str(FIXTURES / "claude_conversation_minimal.json"), "--json")
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertEqual(data["kind"], "claude")
+        self.assertEqual(data["registry_key"], "claude")
+
+    def test_sniff_chatgpt_json(self):
+        code, out = run_cli("sniff", str(FIXTURES / "chatgpt_conversation_minimal.json"), "--json")
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertEqual(data["kind"], "chatgpt")
+        self.assertEqual(data["registry_key"], "chatgpt")
+
+    def test_sniff_cursor_json(self):
+        code, out = run_cli("sniff", str(FIXTURES / "cursor_conversation_minimal.json"), "--json")
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertEqual(data["kind"], "cursor")
+        self.assertEqual(data["registry_key"], "cursor")
+
     def test_sniff_unknown_path_is_deterministic_not_error(self):
         code, out = run_cli("sniff", "does/not/exist.foo")
         self.assertEqual(code, 0)
@@ -71,6 +92,30 @@ class TestParseCommand(unittest.TestCase):
         self.assertEqual(code, 0)
         notes = json.loads(out)
         self.assertEqual(notes[0]["source_system"], "airtable")
+
+    def test_parse_claude_json(self):
+        code, out = run_cli("parse", str(FIXTURES / "claude_conversation_minimal.json"), "--json")
+        self.assertEqual(code, 0)
+        notes = json.loads(out)
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0]["source_system"], "claude")
+        self.assertIn("Hello Claude", notes[0]["body"])
+
+    def test_parse_chatgpt_json(self):
+        code, out = run_cli("parse", str(FIXTURES / "chatgpt_conversation_minimal.json"), "--json")
+        self.assertEqual(code, 0)
+        notes = json.loads(out)
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0]["source_system"], "chatgpt")
+        self.assertIn("Hello ChatGPT", notes[0]["body"])
+
+    def test_parse_cursor_json(self):
+        code, out = run_cli("parse", str(FIXTURES / "cursor_conversation_minimal.json"), "--json")
+        self.assertEqual(code, 0)
+        notes = json.loads(out)
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0]["source_system"], "cursor")
+        self.assertIn("Hello Cursor", notes[0]["body"])
 
     def test_parse_unrecognized_format_exits_nonzero(self):
         with tempfile.TemporaryDirectory() as tmp:
