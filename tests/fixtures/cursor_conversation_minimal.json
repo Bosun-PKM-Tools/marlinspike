@@ -1,0 +1,20 @@
+{
+  "tabs": [
+    {
+      "tabId": "cursor-convo-0001",
+      "chatTitle": "Cursor Chat",
+      "bubbles": [
+        {
+          "type": "user",
+          "rawText": "Hello Cursor",
+          "timestamp": 1785240000000
+        },
+        {
+          "type": "ai",
+          "rawText": "Hello! I am here to help you code.",
+          "timestamp": 1785240060000
+        }
+      ]
+    }
+  ]
+}
