@@ -1,5 +1,4 @@
 import unittest
-import json
 from pathlib import Path
 from marlinspike.parsers.claude_conversation import parse_claude_conversations
 
@@ -18,17 +17,28 @@ class TestClaudeConversationParser(unittest.TestCase):
         
         # Verify frontmatter
         self.assertIn("source_system: claude", md)
+        self.assertIn("source_application: Claude", md)
         self.assertIn("conversation_id: claude-convo-0001", md)
         self.assertIn("title: \"Claude Chat\"", md)
         self.assertIn("created_at: 2026-07-28T12:00:00Z", md)
         self.assertIn("updated_at: 2026-07-28T12:01:00Z", md)
+        self.assertIn("normalized_role_strategy: preserve-native-role-plus-normalized-user-assistant-v1", md)
+        self.assertIn("default_output_path: \"claude/claude-convo-0001.md\"", md)
+        self.assertIn("topic_branch_split: none", md)
+        self.assertIn("split_detected: false", md)
+        self.assertIn("repositories_touched: []", md)
+        self.assertIn("scripts_or_files_created: []", md)
         
         # Verify body content
         self.assertIn("# Claude Chat", md)
-        self.assertIn("## User", md)
+        self.assertIn("_conversation_start: 2026-07-28T12:00:00Z_", md)
+        self.assertIn("_conversation_end: 2026-07-28T12:01:00Z_", md)
+        self.assertIn("## human (normalized: User)", md)
         self.assertIn("Hello Claude", md)
-        self.assertIn("## Assistant", md)
+        self.assertIn("_timestamp: 2026-07-28T12:00:00Z_", md)
+        self.assertIn("## assistant (normalized: Assistant)", md)
         self.assertIn("Hello! How can I help you today?", md)
+        self.assertIn("_timestamp: 2026-07-28T12:01:00Z_", md)
 
     def test_parse_flat_message_list(self):
         flat_data = [
@@ -55,12 +65,12 @@ class TestClaudeConversationParser(unittest.TestCase):
         md = results["c-convo-1"]
         self.assertIn("source_system: claude", md)
         self.assertIn("conversation_id: c-convo-1", md)
-        self.assertIn("model: claude-3-5", md)
+        self.assertIn("model: \"claude-3-5\"", md)
         self.assertIn("created_at: 2026-07-28T10:00:00Z", md)
         self.assertIn("updated_at: 2026-07-28T10:01:00Z", md)
         
-        self.assertIn("## User\nHello flat list", md)
-        self.assertIn("## Assistant\nYes, this is flat message list", md)
+        self.assertIn("## human (normalized: User)\n_timestamp: 2026-07-28T10:00:00Z_\nHello flat list", md)
+        self.assertIn("## assistant (normalized: Assistant)\n_timestamp: 2026-07-28T10:01:00Z_\nYes, this is flat message list", md)
 
     def test_missing_optional_fields_graceful(self):
         minimal = [
@@ -85,7 +95,7 @@ class TestClaudeConversationParser(unittest.TestCase):
         self.assertNotIn("created_at:", md)
         
         self.assertIn("# Conversation c-convo-2", md)
-        self.assertIn("## User\nJust text", md)
+        self.assertIn("## human (normalized: User)\nJust text", md)
 
     def test_invalid_input_type_raises_value_error(self):
         with self.assertRaises(ValueError):
@@ -109,3 +119,24 @@ class TestClaudeConversationParser(unittest.TestCase):
         second_idx = md.index("Second message")
 
         self.assertTrue(first_idx < third_idx < second_idx)
+
+    def test_metadata_detection_and_branch_split_when_detectable(self):
+        records = [
+            {
+                "conversation_id": "conv-ship-1",
+                "sender": "human",
+                "text": (
+                    "Working in Bosun-PKM-Tools/marlinspike on feat/transcript-hardening. "
+                    "Created src/marlinspike/parsers/new_parser.py for FreENEXt."
+                ),
+                "created_at": "2026-07-28T09:00:00Z",
+            }
+        ]
+
+        md = parse_claude_conversations(records)["conv-ship-1"]
+        self.assertIn("repositories_touched: [\"Bosun-PKM-Tools/marlinspike\"]", md)
+        self.assertIn("product_names_mentioned: [\"Marlinspike\", \"FreENEXt\"]", md)
+        self.assertIn("scripts_or_files_created: [\"src/marlinspike/parsers/new_parser.py\"]", md)
+        self.assertIn("default_output_path: \"claude/feat-transcript-hardening/conv-ship-1.md\"", md)
+        self.assertIn("topic_branch_split: branch", md)
+        self.assertIn("split_detected: true", md)

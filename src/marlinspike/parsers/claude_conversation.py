@@ -2,45 +2,16 @@ import json
 from datetime import datetime, timezone
 from typing import Dict, Any, Union, List, Optional
 
-def _parse_timestamp(val: Any) -> Optional[datetime]:
-    """
-    Parses a timestamp val (numeric epoch or ISO string) into a UTC datetime.
-    """
-    if not val:
-        return None
-    if isinstance(val, (int, float)):
-        t = float(val)
-        if t > 5e10:  # Heuristic for millisecond epoch
-            t = t / 1000.0
-        return datetime.fromtimestamp(t, tz=timezone.utc)
-    if isinstance(val, str):
-        val = val.strip()
-        if not val:
-            return None
-        # Handle string epoch
-        try:
-            if "." in val:
-                t = float(val)
-            else:
-                t = int(val)
-            if t > 5e10:
-                t = t / 1000.0
-            return datetime.fromtimestamp(t, tz=timezone.utc)
-        except ValueError:
-            pass
-        try:
-            # Handle Z suffix for fromisoformat compatibility in Python versions
-            if val.endswith("Z"):
-                val = val[:-1] + "+00:00"
-            return datetime.fromisoformat(val)
-        except ValueError:
-            pass
-        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d"):
-            try:
-                return datetime.strptime(val, fmt).replace(tzinfo=timezone.utc)
-            except ValueError:
-                pass
-    return None
+from marlinspike.parsers.conversation_common import (
+    NORMALIZED_ROLE_STRATEGY,
+    build_output_path,
+    detect_files_created,
+    detect_products,
+    detect_repositories,
+    normalize_role,
+    parse_timestamp,
+    to_iso_z,
+)
 
 def parse_single_conversation(conversation_id: str, messages: List[Dict[str, Any]], title: Optional[str] = None, model: Optional[str] = None) -> str:
     """
@@ -50,8 +21,18 @@ def parse_single_conversation(conversation_id: str, messages: List[Dict[str, Any
     parsed_messages = []
     for idx, msg in enumerate(messages):
         ts_val = msg.get("timestamp") or msg.get("created_at")
-        ts = _parse_timestamp(ts_val)
+        ts = parse_timestamp(ts_val)
+        native_role, normalized_role = normalize_role(msg.get("role") or msg.get("sender"))
+        content_val = msg.get("content") or msg.get("text") or ""
+        if isinstance(content_val, list):
+            content_str = " ".join(block.get("text", "") for block in content_val if isinstance(block, dict)).strip()
+        else:
+            content_str = str(content_val).strip()
         parsed_messages.append((ts, idx, msg))
+        msg["_native_role"] = native_role
+        msg["_normalized_role"] = normalized_role
+        msg["_content_str"] = content_str
+        msg["_timestamp_dt"] = ts
 
     # Stably sort: messages with timestamps are sorted chronologically,
     # fallback to their original index. Use offset-aware datetime.min for compatibility.
@@ -70,23 +51,37 @@ def parse_single_conversation(conversation_id: str, messages: List[Dict[str, Any
     created_at = None
     updated_at = None
     if valid_dts:
-        created_at = min(valid_dts).isoformat().replace("+00:00", "Z")
-        updated_at = max(valid_dts).isoformat().replace("+00:00", "Z")
+        created_at = to_iso_z(min(valid_dts))
+        updated_at = to_iso_z(max(valid_dts))
 
     # 3. Build YAML Frontmatter
+    text_blobs = [m.get("_content_str", "") for m in sorted_messages]
+    repositories_touched = detect_repositories(text_blobs)
+    product_names_mentioned = detect_products([title or "", *text_blobs])
+    scripts_or_files_created = detect_files_created(text_blobs)
+    default_output_path, split_reason = build_output_path("claude", conversation_id, title or "", text_blobs)
+
     frontmatter = []
     frontmatter.append("---")
     frontmatter.append("source: claude")
     frontmatter.append("source_system: claude")
+    frontmatter.append("source_application: Claude")
     frontmatter.append(f"conversation_id: {conversation_id}")
     if title:
-        frontmatter.append(f"title: {json.dumps(title) if (':' in title or ',' in title or ' ' in title) else title}")
+        frontmatter.append(f"title: {json.dumps(title)}")
     if model:
-        frontmatter.append(f"model: {model}")
+        frontmatter.append(f"model: {json.dumps(model)}")
     if created_at:
         frontmatter.append(f"created_at: {created_at}")
     if updated_at:
         frontmatter.append(f"updated_at: {updated_at}")
+    frontmatter.append(f"repositories_touched: {json.dumps(repositories_touched)}")
+    frontmatter.append(f"product_names_mentioned: {json.dumps(product_names_mentioned)}")
+    frontmatter.append(f"scripts_or_files_created: {json.dumps(scripts_or_files_created)}")
+    frontmatter.append(f"default_output_path: {json.dumps(default_output_path)}")
+    frontmatter.append(f"topic_branch_split: {split_reason}")
+    frontmatter.append(f"split_detected: {'true' if split_reason != 'none' else 'false'}")
+    frontmatter.append(f"normalized_role_strategy: {NORMALIZED_ROLE_STRATEGY}")
     frontmatter.append("---")
     frontmatter_str = "\n".join(frontmatter)
 
@@ -94,23 +89,18 @@ def parse_single_conversation(conversation_id: str, messages: List[Dict[str, Any
     body_parts = []
     display_title = title or f"Conversation {conversation_id}"
     body_parts.append(f"# {display_title}\n")
+    if created_at:
+        body_parts.append(f"_conversation_start: {created_at}_")
+    if updated_at:
+        body_parts.append(f"_conversation_end: {updated_at}_")
+    if created_at or updated_at:
+        body_parts.append("")
     for msg in sorted_messages:
-        raw_role = str(msg.get("role") or msg.get("sender") or "unknown").strip().lower()
-        if raw_role in ("user", "human"):
-            role = "User"
-        elif raw_role in ("assistant", "ai"):
-            role = "Assistant"
-        else:
-            role = raw_role.title()
-
-        content_val = msg.get("content") or msg.get("text") or ""
-        if isinstance(content_val, list):
-            content_str = " ".join(block.get("text", "") for block in content_val if isinstance(block, dict)).strip()
-        else:
-            content_str = str(content_val).strip()
-
-        body_parts.append(f"## {role}")
-        body_parts.append(content_str)
+        body_parts.append(f"## {msg.get('_native_role')} (normalized: {msg.get('_normalized_role')})")
+        ts = to_iso_z(msg.get("_timestamp_dt"))
+        if ts:
+            body_parts.append(f"_timestamp: {ts}_")
+        body_parts.append(msg.get("_content_str", ""))
         body_parts.append("")
 
     body_str = "\n".join(body_parts).strip()
