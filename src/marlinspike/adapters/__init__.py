@@ -148,6 +148,175 @@ def simplenote_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNo
     from marlinspike.importers.simplenote import parse_simplenote_archive
     return parse_simplenote_archive(Path(archive_path))
 
+# Claude Importer Adapter wrapper
+def claude_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    path = source_config.get("path")
+    if not path:
+        raise ValueError("Claude importer requires 'path' setting.")
+    from pathlib import Path
+    from marlinspike.parsers.claude_conversation import parse_claude_conversations
+    
+    content = Path(path).read_text(encoding="utf-8")
+    parsed_convos = parse_claude_conversations(content)
+    
+    notes = []
+    for cid, md in parsed_convos.items():
+        title = f"Conversation {cid}"
+        created_at = ""
+        updated_at = ""
+        
+        parts = md.split("---", 2)
+        body = md
+        if len(parts) >= 3:
+            body = parts[2].strip()
+            for line in parts[1].strip().splitlines():
+                if ":" in line:
+                    k, v = line.split(":", 1)
+                    k = k.strip()
+                    v = v.strip().strip('"').strip("'")
+                    if k == "title":
+                        title = v
+                    elif k == "created_at":
+                        created_at = v
+                    elif k == "updated_at":
+                        updated_at = v
+        
+        import datetime
+        if not created_at:
+            created_at = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+        if not updated_at:
+            updated_at = created_at
+            
+        notes.append(
+            CanonicalNote(
+                id=f"claude-{cid[:8]}",
+                title=title,
+                body=body,
+                created_at=created_at,
+                updated_at=updated_at,
+                source_system="claude",
+                tags=["claude"],
+                properties={},
+                attachments=[]
+            )
+        )
+    return notes
+
+# ChatGPT Importer Adapter wrapper
+def chatgpt_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    path = source_config.get("path")
+    if not path:
+        raise ValueError("ChatGPT importer requires 'path' setting.")
+    from pathlib import Path
+    from marlinspike.parsers.chatgpt_conversation import parse_chatgpt_conversations
+    import zipfile
+    
+    p = Path(path)
+    if zipfile.is_zipfile(p):
+        with zipfile.ZipFile(p, "r") as z:
+            content = z.read("conversations.json").decode("utf-8", errors="ignore")
+    else:
+        content = p.read_text(encoding="utf-8")
+        
+    parsed_convos = parse_chatgpt_conversations(content)
+    
+    notes = []
+    for cid, md in parsed_convos.items():
+        title = f"Conversation {cid}"
+        created_at = ""
+        updated_at = ""
+        
+        parts = md.split("---", 2)
+        body = md
+        if len(parts) >= 3:
+            body = parts[2].strip()
+            for line in parts[1].strip().splitlines():
+                if ":" in line:
+                    k, v = line.split(":", 1)
+                    k = k.strip()
+                    v = v.strip().strip('"').strip("'")
+                    if k == "title":
+                        title = v
+                    elif k == "created_at":
+                        created_at = v
+                    elif k == "updated_at":
+                        updated_at = v
+        
+        import datetime
+        if not created_at:
+            created_at = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+        if not updated_at:
+            updated_at = created_at
+            
+        notes.append(
+            CanonicalNote(
+                id=f"chatgpt-{cid[:8]}",
+                title=title,
+                body=body,
+                created_at=created_at,
+                updated_at=updated_at,
+                source_system="chatgpt",
+                tags=["chatgpt"],
+                properties={},
+                attachments=[]
+            )
+        )
+    return notes
+
+# Cursor Importer Adapter wrapper
+def cursor_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    path = source_config.get("path")
+    if not path:
+        raise ValueError("Cursor importer requires 'path' setting.")
+    from pathlib import Path
+    from marlinspike.parsers.cursor_conversation import parse_cursor_conversations
+    
+    content = Path(path).read_text(encoding="utf-8")
+    parsed_convos = parse_cursor_conversations(content)
+    
+    notes = []
+    for cid, md in parsed_convos.items():
+        title = f"Conversation {cid}"
+        created_at = ""
+        updated_at = ""
+        
+        parts = md.split("---", 2)
+        body = md
+        if len(parts) >= 3:
+            body = parts[2].strip()
+            for line in parts[1].strip().splitlines():
+                if ":" in line:
+                    k, v = line.split(":", 1)
+                    k = k.strip()
+                    v = v.strip().strip('"').strip("'")
+                    if k == "title":
+                        title = v
+                    elif k == "created_at":
+                        created_at = v
+                    elif k == "updated_at":
+                        updated_at = v
+        
+        import datetime
+        if not created_at:
+            created_at = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+        if not updated_at:
+            updated_at = created_at
+            
+        notes.append(
+            CanonicalNote(
+                id=f"cursor-{cid[:8]}",
+                title=title,
+                body=body,
+                created_at=created_at,
+                updated_at=updated_at,
+                source_system="cursor",
+                tags=["cursor"],
+                properties={},
+                attachments=[]
+            )
+        )
+    return notes
+
 # Register new importers
 registry.register_importer("joplin", joplin_import_adapter)
 registry.register_importer("roam", roam_import_adapter)
@@ -155,4 +324,7 @@ registry.register_importer("logseq", logseq_import_adapter)
 registry.register_importer("apple_notes", apple_notes_import_adapter)
 registry.register_importer("dayone", dayone_import_adapter)
 registry.register_importer("simplenote", simplenote_import_adapter)
+registry.register_importer("claude", claude_import_adapter)
+registry.register_importer("chatgpt", chatgpt_import_adapter)
+registry.register_importer("cursor", cursor_import_adapter)
 

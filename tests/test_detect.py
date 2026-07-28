@@ -138,6 +138,66 @@ class TestDetectSource(unittest.TestCase):
         self.assertEqual(result.kind, "logseq")
         self.assertEqual(result.registry_key, "logseq")
 
+    def test_claude_json(self):
+        p = self.dir_path / "claude.json"
+        p.write_text(json.dumps({
+            "conversations": [
+                {
+                    "uuid": "uuid-1",
+                    "chat_messages": [{"sender": "human", "text": "hello"}]
+                }
+            ]
+        }), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "claude")
+        self.assertEqual(result.registry_key, "claude")
+        self.assertEqual(result.confidence, "high")
+
+    def test_chatgpt_json(self):
+        p = self.dir_path / "chatgpt.json"
+        p.write_text(json.dumps([
+            {
+                "id": "convo-1",
+                "mapping": {
+                    "node-1": {
+                        "message": {"author": {"role": "user"}, "content": {"parts": ["hello"]}}
+                    }
+                }
+            }
+        ]), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "chatgpt")
+        self.assertEqual(result.registry_key, "chatgpt")
+        self.assertEqual(result.confidence, "high")
+
+    def test_cursor_json(self):
+        p = self.dir_path / "cursor.json"
+        p.write_text(json.dumps({
+            "tabs": [
+                {
+                    "tabId": "tab-1",
+                    "bubbles": [{"type": "user", "rawText": "hello"}]
+                }
+            ]
+        }), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "cursor")
+        self.assertEqual(result.registry_key, "cursor")
+        self.assertEqual(result.confidence, "high")
+
+    def test_chatgpt_zip(self):
+        p = self.dir_path / "chatgpt_export.zip"
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("conversations.json", json.dumps([
+                {
+                    "id": "convo-1",
+                    "mapping": {"n": {"message": {"author": {"role": "user"}, "content": {"parts": ["x"]}}}}
+                }
+            ]))
+        result = detect_source(p)
+        self.assertEqual(result.kind, "chatgpt")
+        self.assertEqual(result.registry_key, "chatgpt")
+
     def test_empty_directory(self):
         empty = self.dir_path / "empty"
         empty.mkdir()
