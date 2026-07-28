@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "marlinspike"
-version = "0.2.1"
+version = "0.3.0"
 description = "Offline-first parsing engine for liberating notes from Evernote, Joplin, Apple Notes, Day One, Roam, Logseq, SimpleNote and Airtable into a canonical Markdown/JSON schema."
 readme = "README.md"
 requires-python = ">=3.10"
