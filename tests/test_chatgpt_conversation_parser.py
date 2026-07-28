@@ -17,15 +17,22 @@ class TestChatGPTConversationParser(unittest.TestCase):
         
         # Verify frontmatter
         self.assertIn("source_system: chatgpt", md)
+        self.assertIn("source_application: ChatGPT", md)
         self.assertIn("conversation_id: chatgpt-convo-0001", md)
         self.assertIn("title: \"ChatGPT Chat\"", md)
         self.assertIn("created_at: 2026-07-28T12:00:00Z", md) # epoch 1785240000.0 is 2026-07-28T12:00:00Z
         self.assertIn("updated_at: 2026-07-28T12:01:00Z", md) # epoch 1785240060.0 is 2026-07-28T12:01:00Z
+        self.assertIn("normalized_role_strategy: preserve-native-role-plus-normalized-user-assistant-v1", md)
+        self.assertIn("default_output_path: \"chatgpt/chatgpt-convo-0001.md\"", md)
+        self.assertIn("topic_branch_split: none", md)
+        self.assertIn("split_detected: false", md)
         
         # Verify body
         self.assertIn("# ChatGPT Chat", md)
-        self.assertIn("## User\nHello ChatGPT", md)
-        self.assertIn("## Assistant\nHello! How can I assist you?", md)
+        self.assertIn("_conversation_start: 2026-07-28T12:00:00Z_", md)
+        self.assertIn("_conversation_end: 2026-07-28T12:01:00Z_", md)
+        self.assertIn("## user (normalized: User)\n_timestamp: 2026-07-28T12:00:00Z_\nHello ChatGPT", md)
+        self.assertIn("## assistant (normalized: Assistant)\n_timestamp: 2026-07-28T12:01:00Z_\nHello! How can I assist you?", md)
 
     def test_missing_optional_fields_graceful(self):
         minimal_data = {
@@ -49,4 +56,29 @@ class TestChatGPTConversationParser(unittest.TestCase):
         self.assertNotIn("created_at:", md)
         
         self.assertIn("# Conversation gpt-convo-2", md)
-        self.assertIn("## User\nOnly user content", md)
+        self.assertIn("## user (normalized: User)\nOnly user content", md)
+
+    def test_branch_split_and_detected_metadata(self):
+        data = {
+            "id": "chatgpt-convo-ship-1",
+            "title": "Ship lane",
+            "mapping": {
+                "a": {
+                    "message": {
+                        "author": {"role": "user"},
+                        "content": {"parts": [
+                            "I updated feat/metadata-hardening in Bosun-PKM-Tools/marlinspike "
+                            "and created docs/release-note.md for FreENEXt."
+                        ]},
+                        "create_time": 1785240000.0
+                    }
+                }
+            }
+        }
+        md = parse_chatgpt_conversations([data])["chatgpt-convo-ship-1"]
+        self.assertIn("repositories_touched: [\"Bosun-PKM-Tools/marlinspike\"]", md)
+        self.assertIn("product_names_mentioned: [\"Marlinspike\", \"FreENEXt\"]", md)
+        self.assertIn("scripts_or_files_created: [\"docs/release-note.md\"]", md)
+        self.assertIn("default_output_path: \"chatgpt/feat-metadata-hardening/chatgpt-convo-ship-1.md\"", md)
+        self.assertIn("topic_branch_split: branch", md)
+        self.assertIn("split_detected: true", md)

@@ -6,6 +6,12 @@
 
 Marlinspike reads raw exports from apps like Evernote, Joplin, and Apple Notes, translates them into a single canonical note schema, and writes them back out to clean Markdown (Obsidian vaults), JSON, or external APIs (Airtable, idea-system). It ships as an installable Python package with a real `marlinspike` CLI — point it at a file, and it tells you what it is and turns it into structured data.
 
+## Release intro draft (public-facing)
+
+Marlinspike now parses Claude, ChatGPT, and Cursor conversations into canonical Markdown + YAML, preserving source-native speaker roles while adding normalized role metadata for consistent downstream search. It stays local-first by design: parse and enrich transcripts directly on your machine without shipping chat history to hosted processing pipelines.
+
+This lane also advances FreENEXt-aligned transcript intelligence through metadata hardening (timestamps, repo/product/file detection hints, and source-scoped output paths). Core parser functionality remains free.
+
 ---
 
 ## Supported inputs
