@@ -1,0 +1,31 @@
+[
+  {
+    "id": "chatgpt-convo-0001",
+    "title": "ChatGPT Chat",
+    "create_time": 1785240000.0,
+    "mapping": {
+      "node-1": {
+        "message": {
+          "author": {
+            "role": "user"
+          },
+          "content": {
+            "parts": ["Hello ChatGPT"]
+          },
+          "create_time": 1785240000.0
+        }
+      },
+      "node-2": {
+        "message": {
+          "author": {
+            "role": "assistant"
+          },
+          "content": {
+            "parts": ["Hello! How can I assist you?"]
+          },
+          "create_time": 1785240060.0
+        }
+      }
+    }
+  }
+]
