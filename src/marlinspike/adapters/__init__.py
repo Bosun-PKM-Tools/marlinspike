@@ -8,6 +8,8 @@ from marlinspike.importers.logseq import parse_logseq_vault
 from marlinspike.exporters.obsidian import export_note_to_obsidian
 from marlinspike.adapters.airtable_poc import parse_airtable_json
 from marlinspike.exporters.idea_system import push_notes_to_idea_system
+from marlinspike.adapters.enex_adapter import parse_enex_bytes, parse_enex_file
+from marlinspike.adapters.yummly_adapter import parse_yummly_export, parse_yummly_file
 
 logger = logging.getLogger("marlinspike.adapters")
 

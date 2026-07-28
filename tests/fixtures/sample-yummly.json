@@ -1,0 +1,58 @@
+[
+  {
+    "id": "yum-rec-0001",
+    "name": "Weeknight Chili",
+    "ingredientLines": [
+      "1 lb ground beef",
+      "1 can kidney beans",
+      "2 cups diced tomatoes",
+      "1 tbsp chili powder"
+    ],
+    "recipeInstructions": [
+      "Brown the beef in a large pot.",
+      "Add beans and tomatoes, stir to combine.",
+      "Simmer for 30 minutes, stirring occasionally."
+    ],
+    "tags": ["dinner", "comfort-food"],
+    "source": "https://example.com/recipes/chili",
+    "images": [
+      "https://example.com/images/chili-1.jpg",
+      "https://example.com/images/chili-2.jpg"
+    ],
+    "nutritionEstimates": [
+      {"attribute": "ENERC_KCAL", "value": 420, "unit": {"name": "calorie"}},
+      {"attribute": "PROCNT", "value": 28, "unit": {"name": "gram"}}
+    ],
+    "prepTimeInSeconds": 900,
+    "cookTimeInSeconds": 1800,
+    "numberOfServings": 6,
+    "cuisine": "American",
+    "course": "Main Course"
+  },
+  {
+    "id": "yum-rec-0002",
+    "name": "Simple Garden Salad",
+    "ingredients": [
+      {"name": "romaine lettuce", "quantity": 1, "unit": "head"},
+      {"name": "cherry tomatoes", "quantity": 1, "unit": "cup"},
+      {"name": "olive oil", "quantity": 2, "unit": "tbsp"}
+    ],
+    "steps": [
+      "Chop the romaine lettuce.",
+      "Halve the cherry tomatoes.",
+      "Toss everything with olive oil."
+    ],
+    "source": "https://example.com/recipes/garden-salad",
+    "images": [],
+    "prepTime": "10 mins",
+    "cookTime": "0 mins",
+    "yield": "2 servings",
+    "recipeCuisine": "Mediterranean",
+    "recipeCategory": "Salad"
+  },
+  {
+    "name": "Untitled Draft Recipe",
+    "ingredientLines": [],
+    "instructions": "Mix everything together.\nServe immediately."
+  }
+]
