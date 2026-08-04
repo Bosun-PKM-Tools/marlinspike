@@ -104,10 +104,57 @@ class TestRoamJsonImporter(unittest.TestCase):
         zip_path = self.temp_path / "roam_export.zip"
         with zipfile.ZipFile(zip_path, "w") as z:
             z.writestr("graph.json", json.dumps(MOCK_ROAM_DATA))
-            
+
         notes, warnings = parse_roam_json(zip_path)
         self.assertEqual(len(notes), 2)
         self.assertEqual(notes[0].source_system, "roam")
+
+    def test_page_missing_uid_does_not_crash_whole_batch(self):
+        data = [
+            {"title": "No UID Page", "children": []},
+            {"title": "Fine Page", "uid": "fine-1", "children": []},
+        ]
+        json_path = self.temp_path / "roam_export.json"
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
+        notes, warnings = parse_roam_json(json_path)
+
+        titles = {n.title for n in notes}
+        self.assertIn("No UID Page", titles)
+        self.assertIn("Fine Page", titles)
+
+    def test_malformed_page_entry_is_skipped_not_fatal(self):
+        data = [
+            "this is not a page object",
+            {"title": "Fine Page", "uid": "fine-1", "children": []},
+        ]
+        json_path = self.temp_path / "roam_export.json"
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
+        notes, warnings = parse_roam_json(json_path)
+
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0].title, "Fine Page")
+        self.assertTrue(len(warnings) >= 1)
+
+    def test_duplicate_page_uid_keeps_first_occurrence(self):
+        data = [
+            {"title": "First Copy", "uid": "dup-uid", "children": []},
+            {"title": "Second Copy", "uid": "dup-uid", "children": []},
+        ]
+        json_path = self.temp_path / "roam_export.json"
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
+        notes, warnings = parse_roam_json(json_path)
+
+        matching = [n for n in notes if n.id == "dup-uid"]
+        self.assertEqual(len(matching), 1)
+        self.assertEqual(matching[0].title, "First Copy")
+        self.assertTrue(any("uplicate" in w for w in warnings))
+
 
 if __name__ == "__main__":
     unittest.main()

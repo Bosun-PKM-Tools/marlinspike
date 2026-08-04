@@ -3,6 +3,9 @@ import json
 import zipfile
 import tempfile
 from pathlib import Path
+
+import pytest
+
 from marlinspike.importers.simplenote import parse_simplenote_archive
 
 class TestSimpleNoteImporter(unittest.TestCase):
@@ -86,6 +89,55 @@ class TestSimpleNoteImporter(unittest.TestCase):
         titles = {n.title for n in notes}
         self.assertIn("Note One", titles)
         self.assertIn("Note Two Title", titles)
+
+    def test_zip_txt_with_invalid_date_time_does_not_crash(self):
+        import io
+        zip_path = self.dir_path / "bad_dates.zip"
+        with zipfile.ZipFile(zip_path, "w") as z:
+            info = zipfile.ZipInfo("Weird Note.txt")
+            info.date_time = (1980, 0, 0, 0, 0, 0)  # invalid month/day
+            z.writestr(info, "Weird Note Title\nContent here.")
+
+        notes = parse_simplenote_archive(zip_path)
+
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0].title, "Weird Note Title")
+
+    def test_malformed_top_level_json_raises_clear_value_error(self):
+        json_path = self.dir_path / "notes.json"
+        json_path.write_text('{"activeNotes": [truncated', encoding="utf-8")
+
+        with pytest.raises(ValueError, match="[Ii]nvalid JSON"):
+            parse_simplenote_archive(json_path)
+
+    def test_non_dict_note_entry_skipped_not_fatal(self):
+        json_path = self.dir_path / "notes.json"
+        json_path.write_text(json.dumps({
+            "activeNotes": [
+                "this is not a note object",
+                {"key": "goodkey", "content": "Fine note", "deleted": False},
+            ]
+        }), encoding="utf-8")
+
+        notes = parse_simplenote_archive(json_path)
+
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0].title, "Fine note")
+
+    def test_note_entry_with_bad_content_type_skipped_not_fatal(self):
+        json_path = self.dir_path / "notes.json"
+        json_path.write_text(json.dumps({
+            "activeNotes": [
+                {"key": "badkey", "content": 12345, "deleted": False},
+                {"key": "goodkey", "content": "Fine note", "deleted": False},
+            ]
+        }), encoding="utf-8")
+
+        notes = parse_simplenote_archive(json_path)
+
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0].title, "Fine note")
+
 
 if __name__ == "__main__":
     unittest.main()

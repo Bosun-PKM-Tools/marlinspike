@@ -5,6 +5,7 @@ from marlinspike.adapters.yummly_adapter import parse_yummly_export, parse_yumml
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SAMPLE_YUMMLY = FIXTURES / "sample-yummly.json"
+MALFORMED_YUMMLY = FIXTURES / "sample-yummly-malformed.json"
 
 
 def _by_title(recipes, title):
@@ -107,4 +108,21 @@ class TestYummlyAdapter:
     def test_non_list_entry_is_skipped_with_error(self):
         recipes, errors = parse_yummly_export([{"name": "Ok Recipe"}, "not-a-recipe-object"])
         assert len(recipes) == 1
+        assert len(errors) == 1
+
+
+class TestYummlyAdapterMalformedTopLevelJson:
+    def test_truncated_json_string_returns_empty_with_error_not_crash(self):
+        recipes, errors = parse_yummly_export('[{"name": "Ok"}, {"name": "Truncat')
+        assert recipes == []
+        assert len(errors) == 1
+
+    def test_garbage_string_returns_empty_with_error_not_crash(self):
+        recipes, errors = parse_yummly_export("not json at all")
+        assert recipes == []
+        assert len(errors) == 1
+
+    def test_truncated_file_returns_empty_with_error_not_crash(self):
+        recipes, errors = parse_yummly_file(MALFORMED_YUMMLY)
+        assert recipes == []
         assert len(errors) == 1

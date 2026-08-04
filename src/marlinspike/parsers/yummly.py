@@ -115,9 +115,15 @@ def parse_yummly_recipe(content: Union[str, Dict[str, Any]]) -> str:
     Includes YAML frontmatter, standard Markdown representation, and embedded JSON-LD.
     """
     if isinstance(content, str):
-        data = json.loads(content)
+        try:
+            data = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON in Yummly recipe: {exc}") from exc
     else:
         data = content
+
+    if not isinstance(data, dict):
+        raise ValueError(f"Yummly recipe must be a JSON object, got {type(data).__name__}")
 
     name = data.get("name") or data.get("title") or "Unnamed Recipe"
     servings = data.get("numberOfServings") or data.get("yield") or data.get("servings")

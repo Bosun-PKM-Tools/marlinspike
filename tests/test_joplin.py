@@ -123,6 +123,33 @@ class TestJoplinJexImporter(unittest.TestCase):
         self.assertIn("![[logo.png]]", note.body)
         self.assertIn("[[manual.pdf|Doc Link]]", note.body)
         self.assertNotIn(":/3a2b1c0d4e5f6g7h8i9j0k1l2m3n4o5p", note.body)
-        
+
+    def test_corrupt_archive_returns_error_not_crash(self):
+        bogus_path = self.temp_path / "not-a-real.jex"
+        bogus_path.write_bytes(b"this is not a zip or tar archive at all")
+
+        notes, warnings = parse_joplin_jex(bogus_path)
+
+        self.assertEqual(notes, [])
+        self.assertEqual(len(warnings), 1)
+
+    def test_duplicate_note_id_keeps_first_occurrence(self):
+        zip_path = self.temp_path / "dup.jex"
+        duplicate_note = MOCK_NOTE.replace(
+            "Here is the body of the note.", "This is a duplicate copy of the note."
+        ).replace("![My Image]", "").replace("[Doc Link]", "")
+
+        with zipfile.ZipFile(zip_path, "w") as z:
+            z.writestr("note_id_123.md", MOCK_NOTE)
+            z.writestr("note_id_123_dup.md", duplicate_note)
+
+        notes, warnings = parse_joplin_jex(zip_path)
+
+        matching = [n for n in notes if n.id == "note_id_123"]
+        self.assertEqual(len(matching), 1)
+        self.assertIn("Here is the body of the note.", matching[0].body)
+        self.assertTrue(any("uplicate" in w for w in warnings))
+
+
 if __name__ == "__main__":
     unittest.main()

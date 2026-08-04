@@ -1,6 +1,9 @@
 import json
+import logging
 from datetime import datetime, timezone
 from typing import Dict, Any, Union, List, Optional
+
+logger = logging.getLogger("marlinspike.parsers.claude_conversation")
 
 from marlinspike.parsers.conversation_common import (
     NORMALIZED_ROLE_STRATEGY,
@@ -12,6 +15,46 @@ from marlinspike.parsers.conversation_common import (
     parse_timestamp,
     to_iso_z,
 )
+
+def extract_claude_artifacts(convo: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Scan a raw Claude conversation dict for message-level `attachments`/
+    `files` carrying `extracted_content` -- Claude's export format embeds the
+    extracted text of uploaded documents directly in the JSON, so unlike
+    ChatGPT's asset pointers this resolves with no separate byte lookup.
+
+    Returns a list of {filename, mime_type, data} dicts ready to become
+    CanonicalAttachment objects. Pure function, no I/O.
+    """
+    artifacts: List[Dict[str, Any]] = []
+    if not isinstance(convo, dict):
+        return artifacts
+
+    messages = convo.get("chat_messages") or convo.get("messages") or []
+    if not isinstance(messages, list):
+        return artifacts
+
+    for msg in messages:
+        if not isinstance(msg, dict):
+            continue
+        for key in ("attachments", "files"):
+            entries = msg.get(key)
+            if not isinstance(entries, list):
+                continue
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                extracted = entry.get("extracted_content")
+                if not extracted:
+                    continue
+                filename = entry.get("file_name") or entry.get("name") or "attachment.txt"
+                artifacts.append({
+                    "filename": filename,
+                    "mime_type": "text/plain",
+                    "data": str(extracted).encode("utf-8"),
+                })
+
+    return artifacts
+
 
 def parse_single_conversation(conversation_id: str, messages: List[Dict[str, Any]], title: Optional[str] = None, model: Optional[str] = None) -> str:
     """
@@ -112,7 +155,10 @@ def parse_claude_conversations(content: Union[str, List[Dict[str, Any]]]) -> Dic
     into a dictionary of {conversation_id: markdown_content}.
     """
     if isinstance(content, str):
-        data = json.loads(content)
+        try:
+            data = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON in Claude export: {exc}") from exc
     else:
         data = content
 
@@ -136,7 +182,10 @@ def parse_claude_conversations(content: Union[str, List[Dict[str, Any]]]) -> Dic
             cid = str(msg.get("conversation_id") or "unknown").strip()
             grouped.setdefault(cid, []).append(msg)
         for cid, messages in grouped.items():
-            results[cid] = parse_single_conversation(cid, messages)
+            try:
+                results[cid] = parse_single_conversation(cid, messages)
+            except Exception as e:
+                logger.warning(f"Skipped malformed Claude conversation '{cid}': {e}")
     else:
         # Nested conversations
         for convo in data:
@@ -146,6 +195,9 @@ def parse_claude_conversations(content: Union[str, List[Dict[str, Any]]]) -> Dic
             title = convo.get("name") or convo.get("title")
             messages = convo.get("chat_messages") or convo.get("messages") or []
             model = convo.get("model")
-            results[cid] = parse_single_conversation(cid, messages, title=title, model=model)
+            try:
+                results[cid] = parse_single_conversation(cid, messages, title=title, model=model)
+            except Exception as e:
+                logger.warning(f"Skipped malformed Claude conversation '{cid}': {e}")
 
     return results

@@ -60,12 +60,32 @@ def parse_simplenote_dict(note_dict: Dict[str, Any], index: int) -> CanonicalNot
         attachments=[]
     )
 
+def _load_json(raw: str, source: str) -> Any:
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid JSON in SimpleNote export ({source}): {exc}") from exc
+
+
+def _append_parsed_notes(active_notes: List[Any], notes: List[CanonicalNote]) -> None:
+    for idx, note_dict in enumerate(active_notes):
+        if not isinstance(note_dict, dict):
+            logger.warning(f"Skipped malformed SimpleNote entry at index {idx}: not a JSON object")
+            continue
+        if note_dict.get("deleted", False):
+            continue
+        try:
+            notes.append(parse_simplenote_dict(note_dict, idx))
+        except Exception as e:
+            logger.warning(f"Skipped malformed SimpleNote entry at index {idx}: {e}")
+
+
 def parse_simplenote_archive(archive_path: Path) -> List[CanonicalNote]:
     if not archive_path.exists():
         raise FileNotFoundError(f"SimpleNote archive not found at {archive_path}")
-        
+
     notes = []
-    
+
     if zipfile.is_zipfile(archive_path):
         with zipfile.ZipFile(archive_path, "r") as z:
             # Check for JSON files first
@@ -74,21 +94,18 @@ def parse_simplenote_archive(archive_path: Path) -> List[CanonicalNote]:
                 if name.endswith("notes.json") or name.endswith("source.json"):
                     json_filename = name
                     break
-                    
+
             if json_filename:
                 json_data = z.read(json_filename).decode("utf-8")
-                data = json.loads(json_data)
+                data = _load_json(json_data, json_filename)
                 # Notes can be top level list or under activeNotes / notes
                 active_notes = []
                 if isinstance(data, list):
                     active_notes = data
                 elif isinstance(data, dict):
                     active_notes = data.get("activeNotes") or data.get("notes") or []
-                    
-                for idx, note_dict in enumerate(active_notes):
-                    if note_dict.get("deleted", False):
-                        continue
-                    notes.append(parse_simplenote_dict(note_dict, idx))
+
+                _append_parsed_notes(active_notes, notes)
             else:
                 # Iterate over txt files in the zip
                 idx = 1
@@ -97,9 +114,12 @@ def parse_simplenote_archive(archive_path: Path) -> List[CanonicalNote]:
                         content = z.read(name).decode("utf-8", errors="ignore")
                         # Info from zip info
                         info = z.getinfo(name)
-                        dt = datetime.datetime(*info.date_time, tzinfo=datetime.timezone.utc)
-                        iso_time = dt.isoformat().replace("+00:00", "Z")
-                        
+                        try:
+                            dt = datetime.datetime(*info.date_time, tzinfo=datetime.timezone.utc)
+                            iso_time = dt.isoformat().replace("+00:00", "Z")
+                        except (ValueError, TypeError):
+                            iso_time = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+
                         lines = content.splitlines()
                         title = ""
                         for line in lines:
@@ -108,9 +128,9 @@ def parse_simplenote_archive(archive_path: Path) -> List[CanonicalNote]:
                                 break
                         if not title:
                             title = Path(name).stem
-                            
+
                         note_id = f"SN{hashlib.md5(name.encode('utf-8')).hexdigest()[:10]}"
-                        
+
                         notes.append(CanonicalNote(
                             id=note_id,
                             title=title,
@@ -130,17 +150,13 @@ def parse_simplenote_archive(archive_path: Path) -> List[CanonicalNote]:
             json_file = archive_path / "source.json"
             
         if json_file.exists():
-            with open(json_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
+            data = _load_json(json_file.read_text(encoding="utf-8"), str(json_file))
             active_notes = []
             if isinstance(data, list):
                 active_notes = data
             elif isinstance(data, dict):
                 active_notes = data.get("activeNotes") or data.get("notes") or []
-            for idx, note_dict in enumerate(active_notes):
-                if note_dict.get("deleted", False):
-                    continue
-                notes.append(parse_simplenote_dict(note_dict, idx))
+            _append_parsed_notes(active_notes, notes)
         else:
             # Parse all txt files in directory
             idx = 1
@@ -176,16 +192,12 @@ def parse_simplenote_archive(archive_path: Path) -> List[CanonicalNote]:
                 idx += 1
     elif archive_path.suffix.lower() == ".json":
         # Direct JSON file
-        with open(archive_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
+        data = _load_json(archive_path.read_text(encoding="utf-8"), str(archive_path))
         active_notes = []
         if isinstance(data, list):
             active_notes = data
         elif isinstance(data, dict):
             active_notes = data.get("activeNotes") or data.get("notes") or []
-        for idx, note_dict in enumerate(active_notes):
-            if note_dict.get("deleted", False):
-                continue
-            notes.append(parse_simplenote_dict(note_dict, idx))
-            
+        _append_parsed_notes(active_notes, notes)
+
     return notes

@@ -108,5 +108,20 @@ class TestLogseqVaultParser(unittest.TestCase):
         self.assertIn("July 7th, 2026", notes_dict)
         self.assertIn("Logseq Vault Parser", notes_dict)
 
+    def test_empty_zip_member_does_not_abort_the_batch(self):
+        """Regression: an empty .md member parses without crashing and
+        doesn't take down the rest of the vault import."""
+        zip_path = self.temp_path / "vault_with_empty.zip"
+        with zipfile.ZipFile(zip_path, "w") as z:
+            z.writestr("pages/Empty Page.md", "")
+            z.writestr("pages/Logseq Vault Parser.md", MOCK_PAGE_CONTENT)
+
+        notes, warnings = parse_logseq_vault(zip_path)
+
+        titles = {n.title for n in notes}
+        self.assertIn("Logseq Vault Parser", titles)
+        self.assertIn("Empty Page", titles)
+
+
 if __name__ == "__main__":
     unittest.main()

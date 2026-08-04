@@ -127,5 +127,13 @@ class TestAppleNotesImporter(unittest.TestCase):
         self.assertEqual(notes[0].body, "protobuf_junk_text_here_Note_Body_Content")
         self.assertEqual(notes[0].id, "AN0000042")
 
+    def test_corrupt_non_sqlite_file_returns_empty_not_crash(self):
+        self.db_path.write_bytes(b"this is not a sqlite database file at all, just junk bytes")
+
+        notes = parse_apple_notes_db(self.db_path)
+
+        self.assertEqual(notes, [])
+
+
 if __name__ == "__main__":
     unittest.main()

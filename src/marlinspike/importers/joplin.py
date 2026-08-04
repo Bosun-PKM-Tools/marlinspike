@@ -135,11 +135,16 @@ def parse_joplin_jex(jex_path: Path) -> Tuple[List[CanonicalNote], List[str]]:
             warnings.append(f"Failed to parse item {name}: {e}")
             
     # Process raw notes
+    seen_note_ids = set()
     for body, metadata in raw_notes:
         note_id = metadata.get("id")
         if not note_id:
             continue
-            
+        if note_id in seen_note_ids:
+            warnings.append(f"Duplicate note id '{note_id}' -- keeping first occurrence, dropping duplicate.")
+            continue
+        seen_note_ids.add(note_id)
+
         # Parse title
         body_lines = body.splitlines()
         extracted_title = None

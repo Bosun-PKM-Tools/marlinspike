@@ -1,5 +1,6 @@
 import re
 import json
+import hashlib
 import zipfile
 import logging
 import datetime
@@ -76,10 +77,12 @@ def parse_roam_json(json_path: Path) -> Tuple[List[CanonicalNote], List[str]]:
                 scan_blocks(block["children"], page_title)
                 
     for page in json_data:
+        if not isinstance(page, dict):
+            continue
         title = page.get("title") or "Untitled Page"
         children = page.get("children", [])
         scan_blocks(children, title)
-        
+
     # 3. Render blocks recursively and build notes
     notes: List[CanonicalNote] = []
     
@@ -107,55 +110,68 @@ def parse_roam_json(json_path: Path) -> Tuple[List[CanonicalNote], List[str]]:
                 lines.extend(render_block_tree(block["children"], level + 1))
         return lines
 
-    for page in json_data:
-        title = page.get("title") or "Untitled Page"
-        uid = page.get("uid") or hashlib.md5(title.encode()).hexdigest()[:9]
-        created_at = ms_to_iso(page.get("create-time"))
-        updated_at = ms_to_iso(page.get("edit-time"))
-        
-        children = page.get("children", [])
-        rendered_lines = render_block_tree(children, level=0)
-        body = "\n".join(rendered_lines)
-        
-        # Extract tags from all blocks of the page
-        tags_set = set()
-        def collect_tags(blocks: List[Dict[str, Any]]):
-            for block in blocks:
-                string = block.get("string", "")
-                tags_set.update(extract_tags_from_text(string))
-                if "children" in block:
-                    collect_tags(block["children"])
-        collect_tags(children)
-        tags_list = sorted(list(tags_set))
-        
-        # Map product lane from tags
-        lane = None
-        for tag in tags_list:
-            tag_lower = tag.lower()
-            if "[marlinspike]" in tag_lower or "marlinspike" in tag_lower:
-                lane = "marlinspike"
-            elif "[ap]" in tag_lower or "access-paralegal" in tag_lower:
-                lane = "access-paralegal"
-            elif "[pod]" in tag_lower or "print-on-demand" in tag_lower:
-                lane = "print-on-demand"
-            elif "[software]" in tag_lower:
-                lane = "software"
-                
-        # Other metadata fields can be stored as properties
-        properties = {}
-        
-        note = CanonicalNote(
-            id=uid,
-            title=title,
-            body=body,
-            created_at=created_at,
-            updated_at=updated_at,
-            source_system="roam",
-            lane=lane,
-            tags=tags_list,
-            properties=properties,
-            attachments=[]
-        )
-        notes.append(note)
-        
+    seen_uids = set()
+    for index, page in enumerate(json_data):
+        if not isinstance(page, dict):
+            warnings.append(f"Skipped malformed page entry at index {index}: not a JSON object")
+            continue
+        try:
+            title = page.get("title") or "Untitled Page"
+            uid = page.get("uid") or hashlib.md5(title.encode()).hexdigest()[:9]
+
+            if uid in seen_uids:
+                warnings.append(f"Duplicate page uid '{uid}' -- keeping first occurrence, dropping duplicate.")
+                continue
+            seen_uids.add(uid)
+
+            created_at = ms_to_iso(page.get("create-time"))
+            updated_at = ms_to_iso(page.get("edit-time"))
+
+            children = page.get("children", [])
+            rendered_lines = render_block_tree(children, level=0)
+            body = "\n".join(rendered_lines)
+
+            # Extract tags from all blocks of the page
+            tags_set = set()
+            def collect_tags(blocks: List[Dict[str, Any]]):
+                for block in blocks:
+                    string = block.get("string", "")
+                    tags_set.update(extract_tags_from_text(string))
+                    if "children" in block:
+                        collect_tags(block["children"])
+            collect_tags(children)
+            tags_list = sorted(list(tags_set))
+
+            # Map product lane from tags
+            lane = None
+            for tag in tags_list:
+                tag_lower = tag.lower()
+                if "[marlinspike]" in tag_lower or "marlinspike" in tag_lower:
+                    lane = "marlinspike"
+                elif "[ap]" in tag_lower or "access-paralegal" in tag_lower:
+                    lane = "access-paralegal"
+                elif "[pod]" in tag_lower or "print-on-demand" in tag_lower:
+                    lane = "print-on-demand"
+                elif "[software]" in tag_lower:
+                    lane = "software"
+
+            # Other metadata fields can be stored as properties
+            properties = {}
+
+            note = CanonicalNote(
+                id=uid,
+                title=title,
+                body=body,
+                created_at=created_at,
+                updated_at=updated_at,
+                source_system="roam",
+                lane=lane,
+                tags=tags_list,
+                properties=properties,
+                attachments=[]
+            )
+            notes.append(note)
+        except Exception as e:
+            warnings.append(f"Skipped malformed page entry at index {index}: {e}")
+
     return notes, warnings

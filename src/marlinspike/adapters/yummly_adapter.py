@@ -197,9 +197,16 @@ def _parse_recipe(data: dict) -> dict:
 
 def parse_yummly_export(content: Union[str, list, dict]) -> tuple[list[dict], list[str]]:
     """Parse a Yummly export (JSON string, list of dicts, or single dict) into
-    (recipes, error_messages). Malformed entries are skipped, not fatal."""
+    (recipes, error_messages). Malformed entries are skipped, not fatal --
+    including a completely invalid/truncated top-level JSON string, which
+    returns an empty result plus a single error rather than raising."""
     if isinstance(content, str):
-        data = json.loads(content)
+        try:
+            data = json.loads(content)
+        except json.JSONDecodeError as exc:
+            message = f"Failed to parse Yummly export: invalid top-level JSON: {exc}"
+            logger.error(message)
+            return [], [message]
     else:
         data = content
 

@@ -61,12 +61,30 @@ def parse_dayone_entry(entry: Dict[str, Any]) -> CanonicalNote:
         attachments=attachments
     )
 
+def _load_journal_json(raw: str, source: str) -> Any:
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid JSON in Day One journal ({source}): {exc}") from exc
+
+
+def _safe_parse_entry(entry: Any, index: int) -> "CanonicalNote | None":
+    if not isinstance(entry, dict):
+        logger.warning(f"Skipped malformed Day One entry at index {index}: not a JSON object")
+        return None
+    try:
+        return parse_dayone_entry(entry)
+    except Exception as e:
+        logger.warning(f"Skipped malformed Day One entry at index {index}: {e}")
+        return None
+
+
 def parse_dayone_archive(archive_path: Path) -> List[CanonicalNote]:
     if not archive_path.exists():
         raise FileNotFoundError(f"Day One archive not found at {archive_path}")
-        
+
     notes = []
-    
+
     # Check if ZIP or JSON
     if zipfile.is_zipfile(archive_path):
         with zipfile.ZipFile(archive_path, "r") as z:
@@ -76,18 +94,20 @@ def parse_dayone_archive(archive_path: Path) -> List[CanonicalNote]:
                 if name.endswith("Journal.json"):
                     journal_filename = name
                     break
-                    
+
             if not journal_filename:
                 raise ValueError("Could not find Journal.json inside the Day One zip archive.")
-                
+
             journal_data = z.read(journal_filename).decode("utf-8")
-            data = json.loads(journal_data)
-            
+            data = _load_journal_json(journal_data, journal_filename)
+
             # Read attachments/photos data from zip if available
             # Map photos from the photos/ folder inside zip
-            entries = data.get("entries", [])
-            for entry in entries:
-                note = parse_dayone_entry(entry)
+            entries = data.get("entries", []) if isinstance(data, dict) else []
+            for index, entry in enumerate(entries):
+                note = _safe_parse_entry(entry, index)
+                if note is None:
+                    continue
                 # If there are photos in the zip, populate their data
                 for attachment in note.attachments:
                     photo_path = f"photos/{attachment.md5}.{attachment.mime_type.split('/')[-1]}"
@@ -103,10 +123,11 @@ def parse_dayone_archive(archive_path: Path) -> List[CanonicalNote]:
                 notes.append(note)
     else:
         # Try loading directly as JSON file
-        with open(archive_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        entries = data.get("entries", [])
-        for entry in entries:
-            notes.append(parse_dayone_entry(entry))
-            
+        data = _load_journal_json(archive_path.read_text(encoding="utf-8"), str(archive_path))
+        entries = data.get("entries", []) if isinstance(data, dict) else []
+        for index, entry in enumerate(entries):
+            note = _safe_parse_entry(entry, index)
+            if note is not None:
+                notes.append(note)
+
     return notes

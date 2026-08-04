@@ -1,5 +1,8 @@
 import json
+import logging
 from typing import Dict, Any, Union, List
+
+logger = logging.getLogger("marlinspike.parsers.chatgpt_conversation")
 
 from marlinspike.parsers.conversation_common import (
     NORMALIZED_ROLE_STRATEGY,
@@ -11,6 +14,68 @@ from marlinspike.parsers.conversation_common import (
     parse_timestamp,
     to_iso_z,
 )
+
+_ASSET_CONTENT_TYPES = {
+    "image_asset_pointer": "image",
+    "audio_asset_pointer": "audio",
+    "video_container_asset_pointer": "video",
+}
+
+
+def extract_chatgpt_artifact_refs(convo: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Scan a raw ChatGPT conversation dict for referenced uploaded/generated
+    file artifacts: image/audio/video asset pointers embedded in message
+    content, and message-level `metadata.attachments` entries.
+
+    Returns a list of {id, name, mime_type, kind} refs. This is a pure
+    function -- no I/O, no zip access -- resolving these ids to actual bytes
+    happens at the adapter layer, which has access to the export bundle.
+    """
+    refs: List[Dict[str, Any]] = []
+    seen_ids = set()
+
+    mapping = convo.get("mapping") if isinstance(convo, dict) else None
+    if not isinstance(mapping, dict):
+        return refs
+
+    for node in mapping.values():
+        if not isinstance(node, dict):
+            continue
+        msg = node.get("message")
+        if not isinstance(msg, dict):
+            continue
+
+        content_obj = msg.get("content")
+        if isinstance(content_obj, dict):
+            content_type = content_obj.get("content_type")
+            kind = _ASSET_CONTENT_TYPES.get(content_type)
+            if kind:
+                pointer = content_obj.get("asset_pointer") or ""
+                file_id = pointer.split("file-service://", 1)[-1] if "file-service://" in pointer else pointer
+                if file_id and file_id not in seen_ids:
+                    seen_ids.add(file_id)
+                    refs.append({"id": file_id, "name": None, "mime_type": None, "kind": kind})
+
+        metadata = msg.get("metadata")
+        if isinstance(metadata, dict):
+            attachments = metadata.get("attachments")
+            if isinstance(attachments, list):
+                for att in attachments:
+                    if not isinstance(att, dict):
+                        continue
+                    att_id = att.get("id")
+                    if not att_id or att_id in seen_ids:
+                        continue
+                    seen_ids.add(att_id)
+                    refs.append({
+                        "id": att_id,
+                        "name": att.get("name"),
+                        "mime_type": att.get("mime_type") or att.get("mimeType"),
+                        "kind": "file",
+                    })
+
+    return refs
+
 
 def parse_single_conversation(convo_id: str, convo: Dict[str, Any]) -> str:
     title = convo.get("title") or ""
@@ -154,7 +219,10 @@ def parse_chatgpt_conversations(content: Union[str, List[Dict[str, Any]], Dict[s
     Parses ChatGPT export JSON structure into canonical Markdown with YAML frontmatter.
     """
     if isinstance(content, str):
-        data = json.loads(content)
+        try:
+            data = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON in ChatGPT export: {exc}") from exc
     else:
         data = content
 
@@ -173,6 +241,9 @@ def parse_chatgpt_conversations(content: Union[str, List[Dict[str, Any]], Dict[s
         if not convo_id:
             continue
         convo_id = str(convo_id)
-        results[convo_id] = parse_single_conversation(convo_id, convo)
+        try:
+            results[convo_id] = parse_single_conversation(convo_id, convo)
+        except Exception as e:
+            logger.warning(f"Skipped malformed ChatGPT conversation '{convo_id}': {e}")
 
     return results

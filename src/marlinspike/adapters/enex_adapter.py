@@ -24,13 +24,15 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import html
 import logging
 from pathlib import Path
 from typing import Optional
-from xml.etree import ElementTree as ET
 
 from dateutil import parser as dateparser
 from markdownify import MarkdownConverter
+
+from marlinspike.importers.enex_recovery import parse_enex_document, dedupe_notes
 
 logger = logging.getLogger("marlinspike.adapters.enex_adapter")
 
@@ -95,16 +97,25 @@ def _parse_geo(attrs_el) -> Optional[dict]:
     return geo
 
 
-def _parse_attachments(note_el) -> tuple[list[dict], dict[str, str]]:
-    """Returns (attachment metadata list, md5 -> filename map for body rendering)."""
+def _parse_attachments(note_el, note_label: str) -> tuple[list[dict], dict[str, str], list[str]]:
+    """Returns (attachment metadata list, md5 -> filename map, warnings).
+
+    A single corrupt resource is skipped and logged -- it no longer aborts
+    the whole note.
+    """
     attachments = []
     names_by_md5 = {}
+    warnings = []
     for res_el in note_el.findall("resource"):
         data_el = res_el.find("data")
         if data_el is None or not data_el.text:
             continue
         raw = "".join(data_el.text.split())
-        data = base64.b64decode(raw, validate=True)  # raises binascii.Error on corrupt input
+        try:
+            data = base64.b64decode(raw, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            warnings.append(f"Skipped corrupt attachment in note '{note_label}': {exc}")
+            continue
 
         mime = _text(res_el, "mime") or "application/octet-stream"
         md5 = hashlib.md5(data).hexdigest()
@@ -125,13 +136,18 @@ def _parse_attachments(note_el) -> tuple[list[dict], dict[str, str]]:
         })
         names_by_md5[md5] = filename
 
-    return attachments, names_by_md5
+    return attachments, names_by_md5, warnings
 
 
 def _render_markdown(content_xml: str, attachment_names: dict[str, str]) -> str:
     import re
 
     content = content_xml or ""
+    stripped = content.strip()
+    # Legacy export/migration tools sometimes double-escape the en-note
+    # wrapper (e.g. "&lt;en-note&gt;...") instead of using a raw CDATA body.
+    if not stripped.startswith("<en-note") and "&lt;en-note&gt;" in stripped:
+        content = html.unescape(content)
     content = re.sub(r"<\?xml[^?]*\?>", "", content)
     content = re.sub(r"<!DOCTYPE[^>]*>", "", content)
     content = re.sub(r"</?en-note[^>]*>", "", content)
@@ -142,19 +158,27 @@ def _render_markdown(content_xml: str, attachment_names: dict[str, str]) -> str:
     return body_md
 
 
-def _parse_note(note_el, notebook: str) -> dict:
+def _derive_note_id(note_el) -> str:
+    guid = _text(note_el, "guid")
+    if guid:
+        return guid
+    title_el = note_el.find("title")
+    title = title_el.text if title_el is not None and title_el.text else "Untitled Note"
+    created_raw = _text(note_el, "created") or ""
+    return hashlib.md5(f"{title}{created_raw}".encode("utf-8")).hexdigest()
+
+
+def _parse_note(note_el, notebook: str) -> tuple[dict, list[str]]:
     title_el = note_el.find("title")
     title = title_el.text if title_el is not None and title_el.text else "Untitled Note"
 
     content_el = note_el.find("content")
     content_xml = content_el.text if content_el is not None and content_el.text else ""
 
-    guid = _text(note_el, "guid")
+    note_id = _derive_note_id(note_el)
     created_raw = _text(note_el, "created")
     created_at = _normalize_date(created_raw)
     updated_at = _normalize_date(_text(note_el, "updated")) or created_at
-
-    note_id = guid or hashlib.md5(f"{title}{created_raw or ''}".encode("utf-8")).hexdigest()
 
     tags = [t.text.strip() for t in note_el.findall("tag") if t.text and t.text.strip()]
 
@@ -167,10 +191,10 @@ def _parse_note(note_el, notebook: str) -> dict:
         author = _text(attrs_el, "author")
         geo = _parse_geo(attrs_el)
 
-    attachments, attachment_names = _parse_attachments(note_el)
+    attachments, attachment_names, attachment_warnings = _parse_attachments(note_el, note_id)
     body_markdown = _render_markdown(content_xml, attachment_names)
 
-    return {
+    note = {
         "id": note_id,
         "title": title,
         "created_at": created_at,
@@ -184,32 +208,71 @@ def _parse_note(note_el, notebook: str) -> dict:
         "attachments": attachments,
         "raw_html": content_xml,
     }
+    return note, attachment_warnings
 
 
 def parse_enex_bytes(data: bytes, notebook: str) -> tuple[list[dict], list[str]]:
-    """Parse raw .enex bytes into (notes, error_messages). Bad notes are skipped."""
+    """Parse raw .enex bytes into (notes, error_messages). Bad notes are skipped.
+
+    Tolerant of malformed/truncated XML (recovers well-formed <note> blocks
+    around a poisoned one), duplicate <note> guids (first occurrence wins),
+    and per-note/per-attachment failures.
+    """
     notes: list[dict] = []
     errors: list[str] = []
 
-    try:
-        root = ET.fromstring(data)
-    except ET.ParseError as exc:
-        message = f"Failed to parse ENEX document for notebook '{notebook}': {exc}"
-        logger.error(message)
-        errors.append(message)
-        return notes, errors
+    note_elements, doc_warnings = parse_enex_document(data)
+    for w in doc_warnings:
+        errors.append(f"[{notebook}] {w}" if notebook else w)
 
-    for note_el in root.findall("note"):
+    note_elements, dedup_warnings = dedupe_notes(note_elements, _derive_note_id)
+    for w in dedup_warnings:
+        errors.append(f"[{notebook}] {w}" if notebook else w)
+
+    for note_el in note_elements:
         guid = _text(note_el, "guid") or "<no-guid>"
         title = _text(note_el, "title") or "<untitled>"
         try:
-            notes.append(_parse_note(note_el, notebook))
+            note, attachment_warnings = _parse_note(note_el, notebook)
         except (binascii.Error, ValueError, AttributeError) as exc:
             message = f"Skipped malformed note '{title}' ({guid}) in notebook '{notebook}': {exc}"
             logger.error(message)
             errors.append(message)
+            continue
+        errors.extend(attachment_warnings)
+        notes.append(note)
 
     return notes, errors
+
+
+_REQUIRED_NOTE_FIELDS = ("id", "title", "body_markdown", "created_at")
+_REQUIRED_ATTACHMENT_FIELDS = ("filename", "mime", "size_bytes", "blob_warning")
+
+
+def validate_enex_note(note: dict) -> list[str]:
+    """Hand-rolled schema check for the dict shape produced by this adapter.
+
+    Returns a list of human-readable error strings; an empty list means the
+    note matches the documented Harbor ingest contract shape.
+    """
+    errors = []
+    for field in _REQUIRED_NOTE_FIELDS:
+        if not note.get(field):
+            errors.append(f"Missing required field: '{field}'")
+
+    attachments = note.get("attachments", [])
+    if not isinstance(attachments, list):
+        errors.append(f"Field 'attachments' must be a list, got {type(attachments).__name__}")
+    else:
+        for index, attachment in enumerate(attachments):
+            if not isinstance(attachment, dict):
+                errors.append(f"attachments[{index}] must be a dict, got {type(attachment).__name__}")
+                continue
+            for field in _REQUIRED_ATTACHMENT_FIELDS:
+                if field not in attachment:
+                    errors.append(f"attachments[{index}] missing required field: '{field}'")
+
+    return errors
 
 
 def parse_enex_file(path: Path | str) -> tuple[list[dict], list[str]]:

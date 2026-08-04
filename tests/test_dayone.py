@@ -3,6 +3,9 @@ import json
 import zipfile
 import tempfile
 from pathlib import Path
+
+import pytest
+
 from marlinspike.importers.dayone import parse_dayone_archive
 
 class TestDayOneImporter(unittest.TestCase):
@@ -70,6 +73,37 @@ class TestDayOneImporter(unittest.TestCase):
         self.assertEqual(note.title, "Morning Thoughts")
         self.assertEqual(len(note.attachments), 1)
         self.assertEqual(note.attachments[0].data, b"fake_png_data_here")
+
+    def test_malformed_top_level_json_raises_clear_value_error(self):
+        json_path = self.dir_path / "Journal.json"
+        json_path.write_text('{"entries": [truncated', encoding="utf-8")
+
+        with pytest.raises(ValueError, match="[Ii]nvalid JSON"):
+            parse_dayone_archive(json_path)
+
+    def test_non_dict_entry_skipped_not_fatal(self):
+        json_path = self.dir_path / "Journal.json"
+        json_path.write_text(json.dumps({
+            "entries": ["not an entry object", self.entry_data["entries"][0]]
+        }), encoding="utf-8")
+
+        notes = parse_dayone_archive(json_path)
+
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0].title, "Morning Thoughts")
+
+    def test_entry_with_non_string_text_skipped_not_fatal(self):
+        bad_entry = {"uuid": "bad-entry-uuid", "text": 12345}
+        json_path = self.dir_path / "Journal.json"
+        json_path.write_text(json.dumps({
+            "entries": [bad_entry, self.entry_data["entries"][0]]
+        }), encoding="utf-8")
+
+        notes = parse_dayone_archive(json_path)
+
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0].title, "Morning Thoughts")
+
 
 if __name__ == "__main__":
     unittest.main()

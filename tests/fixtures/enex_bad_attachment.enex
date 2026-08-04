@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export3.dtd">
+<en-export export-date="20230601T000000Z" application="Evernote" version="10.0">
+  <note>
+    <title>Note With One Bad And One Good Attachment</title>
+    <content><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd">
+<en-note><div>The note body itself is fine; one of its two resources is corrupt.</div></en-note>
+]]></content>
+    <created>20230115T120000Z</created>
+    <guid>note-guid-badattach-0001</guid>
+    <resource>
+      <data encoding="base64">!!!not-valid-base64!!!///===bad</data>
+      <mime>application/octet-stream</mime>
+      <resource-attributes>
+        <file-name>corrupt.bin</file-name>
+      </resource-attributes>
+    </resource>
+    <resource>
+      <data encoding="base64">iVBORw0KGgpGQUtFX1NNQUxMX1BOR19CWVRFU19GT1JfVEVTVElOR4lQTkcNChoKRkFLRV9TTUFMTF9QTkdfQllURVNfRk9SX1RFU1RJTkeJUE5HDQoaCkZBS0VfU01BTExfUE5HX0JZVEVTX0ZPUl9URVNUSU5HiVBORw0KGgpGQUtFX1NNQUxMX1BOR19CWVRFU19GT1JfVEVTVElORw==</data>
+      <mime>image/png</mime>
+      <resource-attributes>
+        <file-name>good-photo.png</file-name>
+      </resource-attributes>
+    </resource>
+  </note>
+</en-export>

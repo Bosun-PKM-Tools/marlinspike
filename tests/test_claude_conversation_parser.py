@@ -101,6 +101,26 @@ class TestClaudeConversationParser(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_claude_conversations({"not": "a list"})
 
+    def test_malformed_top_level_json_raises_clear_value_error(self):
+        with self.assertRaisesRegex(ValueError, "[Ii]nvalid JSON"):
+            parse_claude_conversations('[{"uuid": "truncated')
+
+    def test_one_malformed_conversation_does_not_abort_the_batch(self):
+        good = {
+            "uuid": "good-convo",
+            "chat_messages": [{"role": "user", "content": "Hello"}],
+        }
+        bad = {
+            "uuid": "bad-convo",
+            # a non-dict message entry crashes msg.get(...) inside parse_single_conversation
+            "chat_messages": ["not a message object"],
+        }
+
+        results = parse_claude_conversations([bad, good])
+
+        self.assertIn("good-convo", results)
+        self.assertNotIn("bad-convo", results)
+
     def test_stable_sorting_with_mixed_or_missing_timestamps(self):
         # Create records where some timestamps are missing
         records = [

@@ -1,6 +1,9 @@
 import json
+import logging
 from datetime import datetime, timezone
 from typing import Dict, Any, Union, List
+
+logger = logging.getLogger("marlinspike.parsers.cursor_conversation")
 
 from marlinspike.parsers.conversation_common import (
     NORMALIZED_ROLE_STRATEGY,
@@ -138,7 +141,10 @@ def parse_cursor_conversations(content: Union[str, Dict[str, Any], List[Dict[str
     Parses Cursor chat JSON structure into canonical Markdown with YAML frontmatter.
     """
     if isinstance(content, str):
-        data = json.loads(content)
+        try:
+            data = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON in Cursor export: {exc}") from exc
     else:
         data = content
 
@@ -163,6 +169,9 @@ def parse_cursor_conversations(content: Union[str, Dict[str, Any], List[Dict[str
             convo_id = f"cursor-convo-{index}"
         
         convo_id = str(convo_id)
-        results[convo_id] = parse_single_conversation(convo_id, tab)
+        try:
+            results[convo_id] = parse_single_conversation(convo_id, tab)
+        except Exception as e:
+            logger.warning(f"Skipped malformed Cursor tab '{convo_id}': {e}")
 
     return results

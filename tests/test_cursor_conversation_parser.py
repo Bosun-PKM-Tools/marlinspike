@@ -1,5 +1,8 @@
 import unittest
 from pathlib import Path
+
+import pytest
+
 from marlinspike.parsers.cursor_conversation import parse_cursor_conversations
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -79,3 +82,35 @@ class TestCursorConversationParser(unittest.TestCase):
         self.assertIn("default_output_path: \"cursor/feat-parser-metadata/cur-convo-ship-2.md\"", md)
         self.assertIn("topic_branch_split: branch", md)
         self.assertIn("split_detected: true", md)
+
+    def test_malformed_top_level_json_raises_clear_value_error(self):
+        with pytest.raises(ValueError, match="[Ii]nvalid JSON"):
+            parse_cursor_conversations('{"tabs": [truncated')
+
+    def test_one_malformed_tab_does_not_abort_the_batch(self):
+        good = {"tabId": "good-convo", "bubbles": [{"type": "user", "rawText": "Hi"}]}
+        bad = {"tabId": "bad-convo", "bubbles": 12345}  # not iterable as bubble dicts
+
+        results = parse_cursor_conversations([bad, good])
+
+        self.assertIn("good-convo", results)
+        self.assertNotIn("bad-convo", results)
+
+    def test_no_attachment_concept_in_current_cursor_export_schema(self):
+        """Cursor's bubble/tab export schema (bubbles: [{type, rawText/text,
+        timestamp, model}]) carries no file/attachment reference field --
+        confirmed by inspecting parse_single_conversation, which only reads
+        rawText/text/content/type/role/timestamp/model per bubble. This is
+        documented here as a deliberate 'not applicable' finding, not a
+        silently-missed feature: there is nothing to extract yet."""
+        tab_with_every_known_bubble_field = {
+            "tabId": "cursor-schema-check",
+            "bubbles": [{
+                "type": "user",
+                "rawText": "some text",
+                "timestamp": 1785240000000,
+                "model": "gpt-test",
+            }],
+        }
+        md = parse_cursor_conversations([tab_with_every_known_bubble_field])["cursor-schema-check"]
+        self.assertNotIn("attachment", md.lower())

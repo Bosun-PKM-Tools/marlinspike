@@ -221,6 +221,121 @@ class TestDetectSource(unittest.TestCase):
         self.assertEqual(result.kind, "unknown")
         self.assertEqual(result.confidence, "low")
 
+    def test_bear_single_note_json(self):
+        p = self.dir_path / "note.json"
+        p.write_text(json.dumps({
+            "title": "My Note", "text": "# My Note\n\nbody", "creationDate": "2023-05-07T12:00:00Z",
+        }), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "bear")
+        self.assertEqual(result.registry_key, "bear")
+
+    def test_bear_note_array_json(self):
+        p = self.dir_path / "bear_export.json"
+        p.write_text(json.dumps([
+            {"title": "A", "text": "# A\n\nbody", "creationDate": "2023-05-07T12:00:00Z"},
+        ]), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "bear")
+        self.assertEqual(result.registry_key, "bear")
+
+    def test_bear_directory_of_note_files(self):
+        (self.dir_path / "note1.json").write_text(json.dumps({
+            "title": "A", "text": "# A\n\nbody", "creationDate": "2023-05-07T12:00:00Z",
+        }), encoding="utf-8")
+        result = detect_source(self.dir_path)
+        self.assertEqual(result.kind, "bear")
+        self.assertEqual(result.registry_key, "bear")
+
+    def test_keep_single_note_json(self):
+        p = self.dir_path / "note.json"
+        p.write_text(json.dumps({
+            "title": "Groceries", "textContent": "milk, eggs", "createdTimestampUsec": 1683460800000000,
+        }), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "keep")
+        self.assertEqual(result.registry_key, "keep")
+
+    def test_keep_directory_of_note_files(self):
+        (self.dir_path / "note1.json").write_text(json.dumps({
+            "title": "Groceries", "listContent": [{"text": "milk"}], "createdTimestampUsec": 1683460800000000,
+        }), encoding="utf-8")
+        result = detect_source(self.dir_path)
+        self.assertEqual(result.kind, "keep")
+        self.assertEqual(result.registry_key, "keep")
+
+    def test_docx_extension_recognized_as_attachment_format(self):
+        p = self.dir_path / "doc.docx"
+        p.write_bytes(b"PK\x03\x04fake docx bytes, not a real zip")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "docx")
+        self.assertIsNone(result.registry_key)
+        self.assertIn("office_psd", result.parser_path)
+
+    def test_xlsx_extension_recognized_as_attachment_format(self):
+        p = self.dir_path / "sheet.xlsx"
+        p.write_bytes(b"PK\x03\x04fake xlsx bytes, not a real zip")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "xlsx")
+        self.assertIsNone(result.registry_key)
+
+    def test_psd_extension_recognized_as_attachment_format(self):
+        p = self.dir_path / "art.psd"
+        p.write_bytes(b"8BPSfakepsdbytes")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "psd")
+        self.assertIsNone(result.registry_key)
+
+    def test_tiff_extension_recognized_as_attachment_format(self):
+        p = self.dir_path / "scan.tiff"
+        p.write_bytes(b"II*\x00faketiffbytes")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "tiff")
+        self.assertIsNone(result.registry_key)
+
+    def test_heic_extension_recognized_as_attachment_format(self):
+        p = self.dir_path / "photo.heic"
+        p.write_bytes(b"faketheicbytes")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "heic")
+        self.assertIsNone(result.registry_key)
+        self.assertIn("heic", result.parser_path)
+
+    def test_standard_notes_json(self):
+        p = self.dir_path / "backup.json"
+        p.write_text(json.dumps({
+            "items": [
+                {"uuid": "n1", "content_type": "Note", "content": {"title": "A", "text": "b"}},
+            ]
+        }), encoding="utf-8")
+        result = detect_source(p)
+        self.assertEqual(result.kind, "standard_notes")
+        self.assertEqual(result.registry_key, "standard_notes")
+
+    def test_obsidian_vault_directory_detected_separately_from_logseq(self):
+        (self.dir_path / ".obsidian").mkdir()
+        (self.dir_path / "note.md").write_text("---\ntitle: A\n---\n\nProse body.", encoding="utf-8")
+        result = detect_source(self.dir_path)
+        self.assertEqual(result.kind, "obsidian")
+        self.assertEqual(result.registry_key, "obsidian")
+
+    def test_plain_markdown_directory_without_obsidian_folder_still_logseq(self):
+        (self.dir_path / "note.md").write_text("- bullet content", encoding="utf-8")
+        result = detect_source(self.dir_path)
+        self.assertEqual(result.kind, "logseq")
+
+    def test_standard_notes_zip(self):
+        zip_path = self.dir_path / "Standard Notes Backup.zip"
+        with zipfile.ZipFile(zip_path, "w") as z:
+            z.writestr("Standard Notes Backup and Import File.txt", json.dumps({
+                "items": [
+                    {"uuid": "n1", "content_type": "Note", "content": {"title": "A", "text": "b"}},
+                ]
+            }))
+        result = detect_source(zip_path)
+        self.assertEqual(result.kind, "standard_notes")
+        self.assertEqual(result.registry_key, "standard_notes")
+
 
 if __name__ == "__main__":
     unittest.main()

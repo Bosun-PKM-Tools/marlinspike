@@ -40,12 +40,17 @@ def parse_apple_notes_db(db_path: Path) -> List[CanonicalNote]:
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    
-    cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
-    tables = [row["name"] for row in cursor.fetchall()]
-    
+
+    try:
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        tables = [row["name"] for row in cursor.fetchall()]
+    except sqlite3.Error as e:
+        logger.error(f"Apple Notes database at {db_path} is not a readable SQLite database: {e}")
+        conn.close()
+        return []
+
     notes = []
-    
+
     # 1. Main Core Data schema: ZICCLOUDSYNCINGOBJECT & ZICNOTEBODY
     if "ZICCLOUDSYNCINGOBJECT" in tables and "ZICNOTEBODY" in tables:
         try:

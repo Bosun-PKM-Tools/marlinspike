@@ -1,5 +1,6 @@
 import unittest
 import json
+import pytest
 from marlinspike.parsers.yummly import parse_yummly_recipe, format_iso8601_duration
 
 class TestYummlyParser(unittest.TestCase):
@@ -62,3 +63,11 @@ class TestYummlyParser(unittest.TestCase):
         self.assertIn('</script>', md)
         self.assertIn('"@type": "Recipe"', md)
         self.assertIn('"recipeIngredient": [', md)
+
+    def test_malformed_json_string_raises_clear_value_error(self):
+        with pytest.raises(ValueError, match="[Ii]nvalid JSON"):
+            parse_yummly_recipe('{"name": "Truncat')
+
+    def test_non_object_json_raises_clear_value_error(self):
+        with pytest.raises(ValueError, match="JSON object"):
+            parse_yummly_recipe('["not", "an", "object"]')

@@ -28,7 +28,31 @@ _PARSER_PATHS = {
     "claude": "marlinspike.parsers.claude_conversation.parse_claude_conversations",
     "chatgpt": "marlinspike.parsers.chatgpt_conversation.parse_chatgpt_conversations",
     "cursor": "marlinspike.parsers.cursor_conversation.parse_cursor_conversations",
+    "bear": "marlinspike.parsers.bear.parse_bear_json",
+    "keep": "marlinspike.parsers.keep.parse_keep_json",
+    "docx": "marlinspike.parsers.office_psd.read_docx_text",
+    "xlsx": "marlinspike.parsers.office_psd.read_xlsx_text",
+    "psd": "marlinspike.parsers.office_psd.parse_psd_metadata",
+    "tiff": "marlinspike.parsers.office_psd.parse_tiff_metadata",
+    "heic": "marlinspike.parsers.heic.open_heic_image",
+    "standard_notes": "marlinspike.importers.standard_notes.parse_standard_notes_export",
+    "obsidian": "marlinspike.importers.obsidian.parse_obsidian_vault",
+    "recipe": "marlinspike.parsers.recipe.parse_recipe_json",
     "canonical": "marlinspike.cli.load_notes_from_json",
+}
+
+# Attachment/utility formats: Marlinspike can process these (extract text,
+# metadata, or convert them) but they aren't PKM *notes* -- there's no
+# CanonicalNote-producing importer, so registry_key stays None, matching how
+# generic 'pdf'/'png' magic-byte hits already behave.
+_ATTACHMENT_EXTENSIONS = {
+    ".docx": "docx",
+    ".xlsx": "xlsx",
+    ".psd": "psd",
+    ".tiff": "tiff",
+    ".tif": "tiff",
+    ".heic": "heic",
+    ".heif": "heic",
 }
 
 _CANONICAL_KEYS = ("id", "title", "body", "created_at", "source_system")
@@ -55,6 +79,30 @@ class DetectionResult:
         }
 
 
+def _detect_note_dict_kind(d: dict) -> Optional[str]:
+    """Returns 'bear', 'keep', or None for a single-note-shaped dict, used by
+    both the single-JSON-file path and the directory-of-one-note-per-file
+    path (Bear/Keep bulk exports commonly write one JSON file per note)."""
+    if not isinstance(d, dict):
+        return None
+    if "text" in d and any(k in d for k in ("creationDate", "modificationDate")):
+        return "bear"
+    if any(k in d for k in ("textContent", "listContent")) and any(
+        k in d for k in ("createdTimestampUsec", "userEditedTimestampUsec", "isArchived", "isPinned", "isTrashed")
+    ):
+        return "keep"
+    return None
+
+
+def _looks_like_standard_notes_backup(data: Any) -> bool:
+    if not isinstance(data, dict):
+        return False
+    items = data.get("items")
+    if not isinstance(items, list) or not items:
+        return False
+    return isinstance(items[0], dict) and "content_type" in items[0]
+
+
 def detect_source(path: Union[str, Path]) -> DetectionResult:
     p = Path(path)
     if not p.exists():
@@ -69,6 +117,14 @@ def detect_source(path: Union[str, Path]) -> DetectionResult:
         return DetectionResult("evernote", "high", "File extension '.enex' is the Evernote export format.", "evernote")
     if suffix == ".jex":
         return DetectionResult("joplin", "high", "File extension '.jex' is the Joplin export archive format.", "joplin")
+
+    if suffix in _ATTACHMENT_EXTENSIONS:
+        kind = _ATTACHMENT_EXTENSIONS[suffix]
+        return DetectionResult(
+            kind, "high",
+            f"File extension '{suffix}' matches the {kind} attachment format. "
+            f"No PKM note importer is registered for this format -- it's processed as an attachment/utility file.",
+        )
 
     if suffix in (".sqlite", ".db"):
         return _classify_sqlite(p)
@@ -87,6 +143,16 @@ def detect_source(path: Union[str, Path]) -> DetectionResult:
 
 
 def _classify_directory(p: Path) -> DetectionResult:
+    if (p / ".obsidian").is_dir():
+        md_files = list(p.glob("**/*.md"))
+        return DetectionResult(
+            "obsidian", "high",
+            f"Directory contains an '.obsidian' config folder ({len(md_files)} markdown file(s)), "
+            f"matching an Obsidian vault -- routed separately from Logseq to avoid outliner-bullet "
+            f"stripping mangling prose notes.",
+            "obsidian",
+        )
+
     md_files = list(p.glob("**/*.md"))
     if md_files:
         confidence = "high" if len(md_files) > 1 else "medium"
@@ -95,6 +161,22 @@ def _classify_directory(p: Path) -> DetectionResult:
             f"Directory contains {len(md_files)} markdown file(s), matching a Logseq vault layout.",
             "logseq",
         )
+
+    json_files = sorted(p.glob("*.json"))
+    if json_files:
+        try:
+            sample = json.loads(json_files[0].read_text(encoding="utf-8"))
+        except Exception:
+            sample = None
+        note_kind = _detect_note_dict_kind(sample) if isinstance(sample, dict) else None
+        if note_kind:
+            return DetectionResult(
+                note_kind, "medium",
+                f"Directory contains {len(json_files)} JSON file(s); sampled '{json_files[0].name}' "
+                f"matches the {note_kind.title()} single-note export shape.",
+                note_kind,
+            )
+
     return DetectionResult("unknown-directory", "low", "Directory contains no recognizable PKM export files.")
 
 
@@ -139,6 +221,20 @@ def _classify_zip(p: Path) -> DetectionResult:
 
     if any(n.endswith("notes.json") or n.endswith("source.json") for n in names):
         return DetectionResult("simplenote", "high", "Zip archive contains a SimpleNote 'notes.json'/'source.json' manifest.", "simplenote")
+
+    backup_candidates = [n for n in names if n.lower().endswith((".txt", ".json"))]
+    for name in backup_candidates:
+        try:
+            with zipfile.ZipFile(p, "r") as z:
+                sample = json.loads(z.read(name).decode("utf-8", errors="ignore"))
+        except Exception:
+            continue
+        if _looks_like_standard_notes_backup(sample):
+            return DetectionResult(
+                "standard_notes", "high",
+                f"Zip member '{name}' matches the Standard Notes backup shape ({{'items': [{{'content_type': ...}}]}}).",
+                "standard_notes",
+            )
 
     md_names = [n for n in names if n.endswith(".md")]
     if md_names:
@@ -220,6 +316,14 @@ def _classify_json(p: Path) -> DetectionResult:
                 "chatgpt",
             )
 
+        note_kind = _detect_note_dict_kind(first)
+        if note_kind:
+            return DetectionResult(
+                note_kind, "medium",
+                f"JSON is a list whose entries match the {note_kind.title()} single-note export shape.",
+                note_kind,
+            )
+
         if all(("children" in r or "title" in r) for r in data):
             return DetectionResult("roam", "medium", "JSON is a list of page objects, matching a Roam Research export.", "roam")
 
@@ -230,7 +334,29 @@ def _classify_json(p: Path) -> DetectionResult:
                 "simplenote",
             )
 
+        if "recipeIngredient" in first or "recipeInstructions" in first or "ingredientLines" in first:
+            return DetectionResult(
+                "recipe", "high",
+                "JSON list contains recipe fields (recipeIngredient/recipeInstructions).",
+                "recipe",
+            )
+
     elif isinstance(data, dict):
+        note_kind = _detect_note_dict_kind(data)
+        if note_kind:
+            return DetectionResult(
+                note_kind, "high",
+                f"JSON object matches the {note_kind.title()} single-note export shape.",
+                note_kind,
+            )
+
+        if _looks_like_standard_notes_backup(data):
+            return DetectionResult(
+                "standard_notes", "high",
+                "JSON matches the Standard Notes backup shape ({'items': [{'content_type': ...}]}).",
+                "standard_notes",
+            )
+
         if "entries" in data:
             return DetectionResult("dayone", "high", "JSON has a top-level 'entries' key, matching a Day One journal export.", "dayone")
 
@@ -270,6 +396,13 @@ def _classify_json(p: Path) -> DetectionResult:
 
         if "Design ID" in data or "Concept" in data:
             return DetectionResult("airtable_poc", "high", "JSON object contains Airtable POC fields ('Design ID'/'Concept').", "airtable_poc")
+
+        if "recipeIngredient" in data or "recipeInstructions" in data or "ingredientLines" in data:
+            return DetectionResult(
+                "recipe", "high",
+                "JSON object contains recipe fields (recipeIngredient/recipeInstructions).",
+                "recipe",
+            )
 
         if all(k in data for k in _CANONICAL_KEYS):
             return DetectionResult("canonical", "high", "JSON matches Marlinspike's canonical note schema (already migrated).")
