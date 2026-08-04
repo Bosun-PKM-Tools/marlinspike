@@ -179,6 +179,15 @@ def main():
         help="idea-system intake token (overrides IDEA_SYSTEM_TOKEN env var)",
     )
 
+    # Crawl subcommand
+    crawl_parser = subparsers.add_parser("crawl", help="Politely crawl a domain to discover and parse menus/recipes")
+    crawl_parser.add_argument("domain", type=str, help="Target domain (e.g. example.com)")
+    crawl_parser.add_argument("--start-url", action="append", default=[], help="Optional start URLs")
+    crawl_parser.add_argument("--max-pages", type=int, default=10, help="Max pages to crawl")
+    crawl_parser.add_argument("--delay", type=float, default=1.0, help="Polite delay between requests (seconds)")
+    crawl_parser.add_argument("--json", action="store_true", help="Emit JSON output")
+
+
     # 8. PDF Merge subcommand
     pdf_merge_parser = subparsers.add_parser("pdf-merge", help="Merge multiple PDFs into a single file")
     pdf_merge_parser.add_argument("input_files", nargs="+", type=str, help="Paths to input PDF files")
@@ -489,6 +498,23 @@ def main():
             print("  - SQLite VACUUM completed successfully. Reclaimed free disk space.")
         else:
             print("  ⚠️ Database cleaning finished with minor warnings.")
+
+    elif args.command == "crawl":
+        from marlinspike.spiders.generic_spider import GenericMenuSpider
+        spider = GenericMenuSpider(
+            domain=args.domain,
+            start_urls=args.start_url if args.start_url else None,
+            delay_seconds=args.delay,
+            max_pages=args.max_pages,
+        )
+        print(f"🕷️ Launching Menu Spider for domain '{args.domain}' (max_pages={args.max_pages}, delay={args.delay}s)...")
+        notes = spider.crawl()
+        if args.json:
+            print(json.dumps([n.to_dict() for n in notes], indent=2))
+        else:
+            print(f"✅ Crawl complete: {len(notes)} menu/recipe item(s) extracted across {len(spider.visited_urls)} page(s):")
+            for note in notes[:20]:
+                print(f"  - [{note.id}] {note.title} (source: {note.source_system})")
 
 if __name__ == "__main__":
     main()

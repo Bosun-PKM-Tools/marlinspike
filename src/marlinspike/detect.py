@@ -38,6 +38,8 @@ _PARSER_PATHS = {
     "standard_notes": "marlinspike.importers.standard_notes.parse_standard_notes_export",
     "obsidian": "marlinspike.importers.obsidian.parse_obsidian_vault",
     "recipe": "marlinspike.parsers.recipe.parse_recipe_json",
+    "menu": "marlinspike.parsers.menu.parse_menu_html",
+    "ocr_menu": "marlinspike.parsers.ocr_menu.parse_menu_image_text",
     "canonical": "marlinspike.cli.load_notes_from_json",
 }
 

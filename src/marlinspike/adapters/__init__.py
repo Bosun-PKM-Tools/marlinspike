@@ -530,6 +530,26 @@ def recipe_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
     return _import_single_note_json_directory_or_array(source_config, parse_recipe_json, "recipe")
 
 
+# Menu HTML/Schema Importer Adapter wrapper
+def menu_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    from marlinspike.parsers.menu import parse_menu_html
+    html_content = source_config.get("content") or ""
+    path = source_config.get("path")
+    if not html_content and path:
+        from pathlib import Path
+        html_content = Path(path).read_text(encoding="utf-8", errors="replace")
+    url = source_config.get("url", "")
+    return parse_menu_html(html_content, source_url=url)
+
+
+# OCR Visual Menu Importer Adapter wrapper
+def ocr_menu_import_adapter(source_config: Dict[str, Any]) -> List[CanonicalNote]:
+    from marlinspike.parsers.ocr_menu import parse_menu_image_text
+    text = source_config.get("text") or source_config.get("content") or ""
+    filename = source_config.get("filename") or source_config.get("path", "")
+    return parse_menu_image_text(text, filename=filename)
+
+
 # Register new importers
 registry.register_importer("joplin", joplin_import_adapter)
 registry.register_importer("roam", roam_import_adapter)
@@ -545,4 +565,7 @@ registry.register_importer("keep", keep_import_adapter)
 registry.register_importer("standard_notes", standard_notes_import_adapter)
 registry.register_importer("obsidian", obsidian_import_adapter)
 registry.register_importer("recipe", recipe_import_adapter)
+registry.register_importer("menu", menu_import_adapter)
+registry.register_importer("ocr_menu", ocr_menu_import_adapter)
+
 
