@@ -127,6 +127,8 @@ def parse_schema_ld_json(html_str: str, source_url: str = "") -> List[CanonicalN
                         body_lines.append(f"{idx}. {stp}")
                     body_lines.append("")
 
+                lang_val = _clean_text(item.get("inLanguage") or "en").lower().split("-")[0][:2]
+
                 note_id = f"recipe-{domain}-{re.sub(r'[^a-zA-Z0-9]', '-', name.lower())[:30]}"
                 note = CanonicalNote(
                     id=note_id,
@@ -136,9 +138,10 @@ def parse_schema_ld_json(html_str: str, source_url: str = "") -> List[CanonicalN
                     updated_at=now_iso,
                     source_system="schema_ld_json",
                     type="recipe",
-                    tags=["schema_org", "recipe", domain],
+                    tags=["schema_org", "recipe", domain, f"lang:{lang_val}"],
                 )
                 note.properties["url"] = CanonicalProperty("url", source_url, "url")
+                note.properties["language"] = CanonicalProperty("language", lang_val, "text")
                 notes.append(note)
 
             # 2. Menu or MenuItem Schema

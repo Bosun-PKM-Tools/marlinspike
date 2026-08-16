@@ -183,6 +183,7 @@ def main():
     crawl_parser = subparsers.add_parser("crawl", help="Politely crawl a domain to discover and parse menus/recipes")
     crawl_parser.add_argument("domain", type=str, help="Target domain (e.g. example.com)")
     crawl_parser.add_argument("--start-url", action="append", default=[], help="Optional start URLs")
+    crawl_parser.add_argument("--sitemap", action="store_true", help="Use sitemap.xml for URL discovery at scale")
     crawl_parser.add_argument("--max-pages", type=int, default=10, help="Max pages to crawl")
     crawl_parser.add_argument("--delay", type=float, default=1.0, help="Polite delay between requests (seconds)")
     crawl_parser.add_argument("--json", action="store_true", help="Emit JSON output")
@@ -500,14 +501,24 @@ def main():
             print("  ⚠️ Database cleaning finished with minor warnings.")
 
     elif args.command == "crawl":
-        from marlinspike.spiders.generic_spider import GenericMenuSpider
-        spider = GenericMenuSpider(
-            domain=args.domain,
-            start_urls=args.start_url if args.start_url else None,
-            delay_seconds=args.delay,
-            max_pages=args.max_pages,
-        )
-        print(f"🕷️ Launching Menu Spider for domain '{args.domain}' (max_pages={args.max_pages}, delay={args.delay}s)...")
+        if getattr(args, "sitemap", False):
+            from marlinspike.spiders.sitemap_spider import SitemapSpider
+            spider = SitemapSpider(
+                domain=args.domain,
+                delay_seconds=args.delay,
+                max_pages=args.max_pages,
+            )
+            print(f"🗺️ Launching Sitemap Spider for domain '{args.domain}' (max_pages={args.max_pages}, delay={args.delay}s)...")
+        else:
+            from marlinspike.spiders.generic_spider import GenericMenuSpider
+            spider = GenericMenuSpider(
+                domain=args.domain,
+                start_urls=args.start_url if args.start_url else None,
+                delay_seconds=args.delay,
+                max_pages=args.max_pages,
+            )
+            print(f"🕷️ Launching Menu Spider for domain '{args.domain}' (max_pages={args.max_pages}, delay={args.delay}s)...")
+
         notes = spider.crawl()
         if args.json:
             print(json.dumps([n.to_dict() for n in notes], indent=2))
