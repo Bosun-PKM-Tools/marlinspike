@@ -38,6 +38,36 @@ class MenuSpidersAndParsersTests(unittest.TestCase):
         self.assertIn("2 avocados", note.body)
         self.assertIn("Mash avocados.", note.body)
 
+    def test_parse_schema_ld_json_howto_sections(self):
+        html = """
+        <html>
+        <head>
+        <script type="application/ld+json">
+        {
+          "@type": "Recipe",
+          "name": "Composite Pasta",
+          "recipeInstructions": [
+            {
+              "@type": "HowToSection",
+              "name": "For the Sauce",
+              "itemListElement": [
+                { "@type": "HowToStep", "text": "Melt butter in pan." },
+                { "@type": "HowToStep", "text": "Add heavy cream and parmesan." }
+              ]
+            }
+          ]
+        }
+        </script>
+        </head>
+        </html>
+        """
+        notes = parse_schema_ld_json(html, source_url="https://example.com/pasta")
+        self.assertEqual(len(notes), 1)
+        note = notes[0]
+        self.assertIn("**For the Sauce**", note.body)
+        self.assertIn("Melt butter in pan.", note.body)
+        self.assertIn("Add heavy cream and parmesan.", note.body)
+
     def test_parse_schema_ld_json_menu(self):
         html = """
         <html>

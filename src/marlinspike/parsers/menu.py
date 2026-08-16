@@ -19,6 +19,30 @@ def _clean_text(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+def _extract_instruction_steps(raw_instructions: Any) -> List[str]:
+    steps: List[str] = []
+    if isinstance(raw_instructions, str):
+        cleaned = _clean_text(raw_instructions)
+        if cleaned:
+            steps.append(cleaned)
+    elif isinstance(raw_instructions, list):
+        for item in raw_instructions:
+            steps.extend(_extract_instruction_steps(item))
+    elif isinstance(raw_instructions, dict):
+        item_type = str(raw_instructions.get("@type", ""))
+        if "HowToSection" in item_type or "itemListElement" in raw_instructions:
+            sec_name = _clean_text(raw_instructions.get("name") or "")
+            if sec_name:
+                steps.append(f"**{sec_name}**")
+            sub_items = raw_instructions.get("itemListElement") or []
+            steps.extend(_extract_instruction_steps(sub_items))
+        else:
+            step_text = _clean_text(raw_instructions.get("text") or raw_instructions.get("name") or "")
+            if step_text:
+                steps.append(step_text)
+    return steps
+
+
 def parse_schema_ld_json(html_str: str, source_url: str = "") -> List[CanonicalNote]:
     """Tier 1 Parser: Extracts Schema.org/Recipe, Menu, and MenuItem objects from JSON-LD script blocks."""
     notes: List[CanonicalNote] = []
@@ -70,18 +94,7 @@ def parse_schema_ld_json(html_str: str, source_url: str = "") -> List[CanonicalN
                 if isinstance(ingredients, str):
                     ingredients = [ingredients]
 
-                instructions = item.get("recipeInstructions") or []
-                instruction_steps = []
-                if isinstance(instructions, str):
-                    instruction_steps.append(_clean_text(instructions))
-                elif isinstance(instructions, list):
-                    for step in instructions:
-                        if isinstance(step, dict):
-                            step_text = step.get("text") or step.get("name") or ""
-                            if step_text:
-                                instruction_steps.append(_clean_text(step_text))
-                        elif isinstance(step, str):
-                            instruction_steps.append(_clean_text(step))
+                instruction_steps = _extract_instruction_steps(item.get("recipeInstructions") or [])
 
                 yield_val = _clean_text(item.get("recipeYield") or "")
                 prep_time = _clean_text(item.get("prepTime") or "")
