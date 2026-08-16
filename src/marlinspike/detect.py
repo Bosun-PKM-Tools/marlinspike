@@ -134,6 +134,9 @@ def detect_source(path: Union[str, Path]) -> DetectionResult:
     if zipfile.is_zipfile(p):
         return _classify_zip(p)
 
+    if suffix in (".html", ".htm"):
+        return DetectionResult("menu", "high", "HTML web page containing potential menu or Schema.org recipe content.", "menu")
+
     if suffix == ".json":
         return _classify_json(p)
 
