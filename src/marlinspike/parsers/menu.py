@@ -314,7 +314,11 @@ def parse_recipe_scrapers_fallback(html_str: str, source_url: str = "") -> List[
         return []
 
 
-def parse_edamam_recipe_payload(payload: Dict[str, Any], source_url: str = "") -> CanonicalNote:
+def parse_edamam_recipe_payload(
+    payload: Dict[str, Any],
+    source_url: str = "",
+    instructions: List[str] | None = None,
+) -> CanonicalNote:
     """Translates raw Edamam Recipe Search/Nutrition API payload into a CanonicalNote Markdown note."""
     recipe = payload.get("recipe", payload)
     title = recipe.get("label") or recipe.get("title") or "Untitled Edamam Recipe"
@@ -361,6 +365,12 @@ def parse_edamam_recipe_payload(payload: Dict[str, Any], source_url: str = "") -
             if isinstance(item, dict):
                 text = item.get("text") or item.get("food") or "Ingredient"
                 body_lines.append(f"- {text}")
+
+    if instructions:
+        body_lines.append("\n## Instructions")
+        for i, step in enumerate(instructions, 1):
+            if step.strip():
+                body_lines.append(f"{i}. {step.strip()}")
 
     # Extract 28+ Nutrition Breakdown
     total_nutrients = recipe.get("totalNutrients") or {}
