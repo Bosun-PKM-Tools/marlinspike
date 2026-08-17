@@ -37,6 +37,22 @@ class SitemapSpider(BaseSpider):
         )
         self.sitemap_url = sitemap_url or f"https://{self.domain}/sitemap.xml"
 
+    def auto_discover_sitemaps(self) -> List[str]:
+        """Parses robots.txt to auto-discover sitemap URLs for the domain."""
+        robots_url = f"https://{self.domain}/robots.txt"
+        discovered: List[str] = []
+        html = self.fetch_page(robots_url)
+        if html:
+            for line in html.splitlines():
+                if line.lower().startswith("sitemap:"):
+                    s_url = line.split(":", 1)[1].strip()
+                    if s_url:
+                        discovered.append(s_url)
+        if not discovered:
+            discovered.append(f"https://{self.domain}/sitemap.xml")
+            discovered.append(f"https://{self.domain}/sitemap_index.xml")
+        return discovered
+
     def fetch_sitemap_xml(self, url: str) -> str | None:
         """Fetches raw sitemap XML, handling gzipped (.xml.gz) streams automatically."""
         req = urllib.request.Request(url, headers={"User-Agent": self.user_agent})

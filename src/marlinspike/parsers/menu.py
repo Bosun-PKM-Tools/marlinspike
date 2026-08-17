@@ -271,6 +271,48 @@ def parse_heuristic_html_menu(html_str: str, source_url: str = "") -> List[Canon
     return notes
 
 
+def parse_recipe_scrapers_fallback(html_str: str, source_url: str = "") -> List[CanonicalNote]:
+    """Tier 2 Parser Fallback: Uses open-source recipe-scrapers library."""
+    if not source_url:
+        return []
+    try:
+        from recipe_scrapers import scrape_html
+        scraper = scrape_html(html_str, org_url=source_url)
+        title = scraper.title()
+        ingredients = scraper.ingredients()
+        instructions = scraper.instructions().split("\n")
+        
+        if not title or not ingredients:
+            return []
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        domain = urlparse(source_url).netloc or "web-intake"
+
+        body_lines = [f"# {title}", f"Source: {source_url}\n", "## Ingredients"]
+        for ing in ingredients:
+            body_lines.append(f"- {ing}")
+        body_lines.append("\n## Instructions")
+        for i, step in enumerate(instructions, 1):
+            if step.strip():
+                body_lines.append(f"{i}. {step.strip()}")
+
+        note_id = f"recipe-scraper-{domain}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+        note = CanonicalNote(
+            id=note_id,
+            title=title,
+            body="\n".join(body_lines),
+            created_at=now_iso,
+            updated_at=now_iso,
+            source_system="recipe_scrapers_fallback",
+            type="recipe",
+            tags=["recipe_scrapers", "recipe", domain],
+        )
+        note.properties["url"] = CanonicalProperty("url", source_url, "url")
+        return [note]
+    except Exception:
+        return []
+
+
 def parse_menu_html(html_str: str, source_url: str = "") -> List[CanonicalNote]:
     """Combined Multi-Tier HTML Parser for Web Recipes and Commercial Menus."""
     # 1. Tier 1: Try Schema.org JSON-LD structured extraction first
@@ -278,5 +320,10 @@ def parse_menu_html(html_str: str, source_url: str = "") -> List[CanonicalNote]:
     if schema_notes:
         return schema_notes
 
-    # 2. Tier 2: Fallback to Heuristic HTML parsing
+    # 2. Tier 2: Try recipe-scrapers library fallback
+    recipe_scraper_notes = parse_recipe_scrapers_fallback(html_str, source_url)
+    if recipe_scraper_notes:
+        return recipe_scraper_notes
+
+    # 3. Tier 3: Fallback to Heuristic HTML menu parsing
     return parse_heuristic_html_menu(html_str, source_url)
