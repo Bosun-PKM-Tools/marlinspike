@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from datetime import datetime, timezone
@@ -311,6 +312,94 @@ def parse_recipe_scrapers_fallback(html_str: str, source_url: str = "") -> List[
         return [note]
     except Exception:
         return []
+
+
+def parse_edamam_recipe_payload(payload: Dict[str, Any], source_url: str = "") -> CanonicalNote:
+    """Translates raw Edamam Recipe Search/Nutrition API payload into a CanonicalNote Markdown note."""
+    recipe = payload.get("recipe", payload)
+    title = recipe.get("label") or recipe.get("title") or "Untitled Edamam Recipe"
+    url = recipe.get("url") or source_url
+    image_url = recipe.get("image") or ""
+    cautions = recipe.get("cautions") or []
+    diet_labels = recipe.get("dietLabels") or []
+    health_labels = recipe.get("healthLabels") or []
+    cuisine_type = recipe.get("cuisineType") or []
+    meal_type = recipe.get("mealType") or []
+    dish_type = recipe.get("dishType") or []
+    yield_qty = recipe.get("yield") or 1.0
+
+    ingredients_lines = recipe.get("ingredientLines") or []
+    raw_ingredients = recipe.get("ingredients") or []
+
+    # Build Markdown body
+    now_iso = datetime.now(timezone.utc).isoformat()
+    domain = urlparse(url).netloc or "edamam.com"
+
+    body_lines = [
+        f"# {title}",
+        f"Source: {url}",
+        f"Image CDN: {image_url}" if image_url else "",
+        f"License Note: Edamam API Harvest - Rights reserved by original publisher ({domain})\n",
+        f"## Recipe Metadata",
+        f"- **Servings**: {yield_qty}",
+        f"- **Cuisine**: {', '.join(cuisine_type) if cuisine_type else 'Global'}",
+        f"- **Meal Type**: {', '.join(meal_type) if meal_type else 'General'}",
+        f"- **Dish Type**: {', '.join(dish_type) if dish_type else 'Dish'}",
+    ]
+
+    if diet_labels:
+        body_lines.append(f"- **Diet Labels**: {', '.join(diet_labels)}")
+    if health_labels:
+        body_lines.append(f"- **Health/Allergen Labels**: {', '.join(health_labels[:15])}")
+
+    body_lines.append("\n## Ingredients")
+    if ingredients_lines:
+        for ing in ingredients_lines:
+            body_lines.append(f"- {ing}")
+    elif raw_ingredients:
+        for item in raw_ingredients:
+            if isinstance(item, dict):
+                text = item.get("text") or item.get("food") or "Ingredient"
+                body_lines.append(f"- {text}")
+
+    # Extract 28+ Nutrition Breakdown
+    total_nutrients = recipe.get("totalNutrients") or {}
+    if total_nutrients:
+        body_lines.append("\n## Nutrition Facts (Total per Recipe)")
+        body_lines.append("| Nutrient | Amount | Unit |")
+        body_lines.append("| :--- | :--- | :--- |")
+        for key, nut in total_nutrients.items():
+            if isinstance(nut, dict):
+                label = nut.get("label", key)
+                quantity = round(nut.get("quantity", 0.0), 2)
+                unit = nut.get("unit", "")
+                body_lines.append(f"| {label} | {quantity} | {unit} |")
+
+    # Generate tags
+    tags = ["edamam", "recipe", domain]
+    for dl in diet_labels:
+        tags.append(f"diet:{dl.lower().replace(' ', '_')}")
+    for hl in health_labels[:10]:
+        tags.append(f"health:{hl.lower().replace(' ', '_')}")
+
+    note_id = f"edamam-{hashlib.md5(url.encode('utf-8')).hexdigest()[:12]}" if url else f"edamam-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+
+    note = CanonicalNote(
+        id=note_id,
+        title=title,
+        body="\n".join(body_lines),
+        created_at=now_iso,
+        updated_at=now_iso,
+        source_system="edamam_api_harvester",
+        type="recipe",
+        tags=tags,
+    )
+    note.properties["url"] = CanonicalProperty("url", url, "url")
+    if image_url:
+        note.properties["image_url"] = CanonicalProperty("image_url", image_url, "url")
+        note.properties["image_license"] = CanonicalProperty("image_license", "Edamam CDN Hosted", "text")
+
+    return note
 
 
 def parse_menu_html(html_str: str, source_url: str = "") -> List[CanonicalNote]:
