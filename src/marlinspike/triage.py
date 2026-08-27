@@ -125,7 +125,7 @@ def resolve_note_conflict(existing_note: CanonicalNote, incoming_note: Canonical
     """
     import os
     import dateutil.parser
-    from datetime import datetime
+    from datetime import datetime, timezone
     
     # Parse timestamps safely
     try:
@@ -150,7 +150,7 @@ def resolve_note_conflict(existing_note: CanonicalNote, incoming_note: Canonical
     if winner.body != loser.body and archive_dir:
         try:
             os.makedirs(archive_dir, exist_ok=True)
-            archive_path = os.path.join(archive_dir, f"{loser.id}_conflict_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}.md")
+            archive_path = os.path.join(archive_dir, f"{loser.id}_conflict_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}.md")
             with open(archive_path, "w", encoding="utf-8") as f:
                 f.write(f"---# original_modified_at: {loser.updated_at or loser.created_at}\n")
                 f.write(f"title: {loser.title}\n")

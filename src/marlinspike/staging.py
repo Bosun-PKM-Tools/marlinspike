@@ -1,7 +1,7 @@
 import sqlite3
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 class StagingQueue:
     def __init__(self, db_path):
@@ -46,7 +46,7 @@ class StagingQueue:
         original_filename = note.get("original_filename", "")
         original_created_at = note.get("original_created_at", "")
         original_modified_at = note.get("original_modified_at", "")
-        staged_at = datetime.utcnow().isoformat()
+        staged_at = datetime.now(timezone.utc).isoformat()
 
         with sqlite3.connect(self.db_path) as conn:
             conn.execute("""
@@ -115,7 +115,7 @@ class StagingQueue:
         if not note:
             return False
 
-        now = datetime.utcnow().isoformat()
+        now = datetime.now(timezone.utc).isoformat()
         
         # Load schema matching target table columns
         with sqlite3.connect(self.db_path) as conn:

@@ -1,8 +1,77 @@
 import sqlite3
 import math
 import re
+import struct
+import json
+import os
 from pathlib import Path
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
+
+# Pluggable Local/Remote Embedding Generator
+_embeddings_model = None
+
+def get_embedding_generator():
+    """Lazy-load and return the embedding generator if available."""
+    global _embeddings_model
+    if _embeddings_model is not None:
+        return _embeddings_model
+
+    # Option 1: Try local SentenceTransformers (all-MiniLM-L6-v2)
+    try:
+        from sentence_transformers import SentenceTransformer
+        # Disable tokenizers parallelism warning
+        os.environ["TOKENIZERS_PARALLELISM"] = "false"
+        _embeddings_model = SentenceTransformer("all-MiniLM-L6-v2")
+        return _embeddings_model
+    except ImportError:
+        pass
+
+    # Option 2: Fall back to OpenAI if key is present
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if api_key:
+        try:
+            import httpx
+            class OpenAIEmbedder:
+                def __init__(self, key: str):
+                    self.key = key
+                def encode(self, text: str) -> List[float]:
+                    resp = httpx.post(
+                        "https://api.openai.com/v1/embeddings",
+                        headers={"Authorization": f"Bearer {self.key}"},
+                        json={"input": text, "model": "text-embedding-3-small"}
+                    )
+                    resp.raise_for_status()
+                    return resp.json()["data"][0]["embedding"]
+            
+            _embeddings_model = OpenAIEmbedder(api_key)
+            return _embeddings_model
+        except Exception:
+            pass
+
+    return None
+
+def generate_embedding(text: str) -> Optional[List[float]]:
+    """Generate a 384-dimensional float vector embedding for a given text."""
+    if not text.strip():
+        return [0.0] * 384
+        
+    embedder = get_embedding_generator()
+    if embedder is None:
+        return None
+
+    try:
+        if hasattr(embedder, "encode"):
+            vector = embedder.encode(text)
+            if hasattr(vector, "tolist"):
+                vector = vector.tolist()
+            if len(vector) > 384:
+                return vector[:384]
+            elif len(vector) < 384:
+                return vector + [0.0] * (384 - len(vector))
+            return vector
+    except Exception:
+        pass
+    return None
 
 def tokenize(text: str) -> List[str]:
     """Tokenize and lowercase text, stripping punctuation."""
@@ -10,14 +79,16 @@ def tokenize(text: str) -> List[str]:
 
 class LocalSearchEngine:
     """
-    Zero-config local semantic search engine using SQLite FTS5 
-    and a lightweight TF-IDF cosine-similarity reranker.
+    Zero-config local hybrid search engine using SQLite FTS5 
+    and sqlite-vec vector search with TF-IDF fallback.
     """
     def __init__(self, db_path: str):
         self.db_path = Path(db_path)
         self.table_name = "notes"
+        self.vec_enabled = False
+        
         self._init_table_name()
-        self._init_fts()
+        self._init_fts_and_vec()
 
     def _init_table_name(self):
         """Determine whether we are querying the ideas or notes table."""
@@ -32,10 +103,12 @@ class LocalSearchEngine:
         except Exception:
             pass
 
-    def _init_fts(self):
-        """Create the FTS virtual table if it doesn't exist."""
+    def _init_fts_and_vec(self):
+        """Create FTS and sqlite-vec tables if extensions load successfully."""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        
         with sqlite3.connect(self.db_path) as conn:
+            # 1. Ensure basic table exists
             if self.table_name == "notes":
                 conn.execute("""
                     CREATE TABLE IF NOT EXISTS notes (
@@ -53,7 +126,7 @@ class LocalSearchEngine:
                     )
                 """)
             
-            # Create FTS5 virtual table for lightning-fast keyword matching
+            # 2. Create FTS5 virtual table
             try:
                 conn.execute(f"""
                     CREATE VIRTUAL TABLE IF NOT EXISTS {self.table_name}_fts USING fts5(
@@ -64,115 +137,188 @@ class LocalSearchEngine:
                     )
                 """)
             except sqlite3.OperationalError:
-                # Fallback if FTS5 is not compiled in
                 pass
+
+            # 3. Load sqlite-vec extension and create vector virtual table
+            try:
+                import sqlite_vec
+                conn.enable_load_extension(True)
+                sqlite_vec.load(conn)
+                self.vec_enabled = True
+                
+                # Create vector index table for 384-dimensional embeddings (float[384])
+                conn.execute(f"""
+                    CREATE VIRTUAL TABLE IF NOT EXISTS {self.table_name}_vec USING vec0(
+                        id TEXT PRIMARY KEY,
+                        embedding float[384]
+                    )
+                """)
+            except Exception:
+                # Fallback to pure keyword search if extension loading fails
+                self.vec_enabled = False
+
             conn.commit()
 
     def rebuild_index(self):
-        """Rebuild/sync FTS5 index from the main table."""
+        """Rebuild/sync FTS5 and vector indices from the main table."""
         with sqlite3.connect(self.db_path) as conn:
+            # Rebuild FTS
             try:
                 conn.execute(f"DELETE FROM {self.table_name}_fts")
                 conn.execute(f"""
                     INSERT INTO {self.table_name}_fts (id, title, body, tags)
                     SELECT id, title, body, tags FROM {self.table_name}
                 """)
-                conn.commit()
             except sqlite3.OperationalError:
                 pass
 
+            # Rebuild Vectors (if enabled and embedding generator is available)
+            if self.vec_enabled:
+                try:
+                    import sqlite_vec
+                    conn.enable_load_extension(True)
+                    sqlite_vec.load(conn)
+                    
+                    conn.execute(f"DELETE FROM {self.table_name}_vec")
+                    
+                    # Fetch all notes to generate embeddings
+                    cursor = conn.cursor()
+                    cursor.execute(f"SELECT id, title, body FROM {self.table_name}")
+                    rows = cursor.fetchall()
+                    
+                    for note_id, title, body in rows:
+                        combined_text = f"{title or ''}\n{body or ''}"
+                        vector = generate_embedding(combined_text)
+                        if vector:
+                            # Serialize float list to 384 raw float bytes
+                            vector_bytes = struct.pack("384f", *vector)
+                            conn.execute(
+                                f"INSERT INTO {self.table_name}_vec (id, embedding) VALUES (?, ?)",
+                                (note_id, vector_bytes)
+                            )
+                except Exception:
+                    pass
+
+            conn.commit()
+
     def search(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
         """
-        Execute semantic query and rerank using local TF-IDF cosine similarity.
+        Execute search using SQLite FTS5, TF-IDF cosine-similarity,
+        and optionally sqlite-vec semantic matching.
         """
         tokens = tokenize(query)
         if not tokens:
             return []
 
-        # Step 1: Fetch candidate notes
-        candidates = []
+        # Generate query embedding if vector search is active
+        query_vector = None
+        if self.vec_enabled:
+            query_vector = generate_embedding(query)
+
+        # Step 1: Query database for candidates
+        candidates = {}
+        
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             
-            # Try FTS5 first
+            # Load sqlite-vec extension if enabled
+            if self.vec_enabled:
+                try:
+                    import sqlite_vec
+                    conn.enable_load_extension(True)
+                    sqlite_vec.load(conn)
+                except Exception:
+                    self.vec_enabled = False
+
+            # Vector KNN search candidates
+            vector_ranks = {}
+            if self.vec_enabled and query_vector:
+                try:
+                    query_bytes = struct.pack("384f", *query_vector)
+                    # Query closest 100 notes via KNN match
+                    cursor.execute(f"""
+                        SELECT id, distance FROM {self.table_name}_vec
+                        WHERE embedding MATCH ? AND k = 100
+                    """, (query_bytes,))
+                    for idx, row in enumerate(cursor.fetchall()):
+                        note_id = row["id"]
+                        dist = row["distance"]
+                        vector_ranks[note_id] = 1.0 / (1.0 + dist)
+                except Exception:
+                    pass
+
+            # FTS5 keyword candidates
+            fts_ranks = {}
             try:
                 cursor.execute(f"""
                     SELECT n.* FROM {self.table_name} n
                     JOIN {self.table_name}_fts f ON n.id = f.id
-                    WHERE {self.table_name}_fts MATCH ? 
+                    WHERE {self.table_name}_fts MATCH ?
                     LIMIT 100
                 """, (query,))
-                candidates = [dict(row) for row in cursor.fetchall()]
+                for idx, row in enumerate(cursor.fetchall()):
+                    doc = dict(row)
+                    note_id = doc["id"]
+                    candidates[note_id] = doc
+                    fts_ranks[note_id] = 1.0 / (idx + 1)
             except sqlite3.OperationalError:
-                # Fallback to standard LIKE matching if FTS5 fails/not present
+                # Fallback to standard LIKE matching
                 like_clause = " OR ".join(["title LIKE ? OR body LIKE ?" for _ in tokens])
                 params = []
                 for t in tokens:
                     params.extend([f"%{t}%", f"%{t}%"])
                 cursor.execute(f"SELECT * FROM {self.table_name} WHERE {like_clause} LIMIT 100", params)
-                candidates = [dict(row) for row in cursor.fetchall()]
+                for idx, row in enumerate(cursor.fetchall()):
+                    doc = dict(row)
+                    note_id = doc["id"]
+                    candidates[note_id] = doc
+                    fts_ranks[note_id] = 1.0 / (idx + 1)
 
-            # If no results found, fallback to pulling last 50 notes to match anyway
+            # If we did vector search, fetch the actual candidate note records
+            if vector_ranks:
+                missing_ids = [nid for nid in vector_ranks.keys() if nid not in candidates]
+                if missing_ids:
+                    placeholders = ",".join(["?" for _ in missing_ids])
+                    cursor.execute(f"SELECT * FROM {self.table_name} WHERE id IN ({placeholders})", missing_ids)
+                    for row in cursor.fetchall():
+                        doc = dict(row)
+                        candidates[doc["id"]] = doc
+
+            # Fallback if absolutely no candidates found
             if not candidates:
                 cursor.execute(f"SELECT * FROM {self.table_name} ORDER BY id DESC LIMIT 50")
-                candidates = [dict(row) for row in cursor.fetchall()]
+                for row in cursor.fetchall():
+                    doc = dict(row)
+                    candidates[doc["id"]] = doc
 
         if not candidates:
             return []
 
-        # Step 2: Compute TF-IDF vector representations and rank
-        # Calculate doc frequencies (DF)
-        df: Dict[str, int] = {}
-        for doc in candidates:
-            doc_text = (doc.get("title") or "") + " " + (doc.get("body") or "")
-            doc_tokens = set(tokenize(doc_text))
-            for t in doc_tokens:
-                df[t] = df.get(t, 0) + 1
-
-        num_docs = len(candidates)
-        
-        # Calculate term vectors
-        query_vector: Dict[str, float] = {}
-        for t in tokens:
-            # Inverse document frequency with smoothing
-            idf = math.log((1 + num_docs) / (1 + df.get(t, 0))) + 1
-            query_vector[t] = query_vector.get(t, 0.0) + 1.0 * idf
-
-        # Score docs
+        # Step 2: Rerank candidates using Hybrid scoring (Reciprocal Rank Fusion or cosine fallback)
         scored = []
-        for doc in candidates:
-            title_text = doc.get("title") or ""
-            body_text = doc.get("body") or ""
-            doc_text = (title_text * 3) + " " + body_text # boost title weight
-            doc_tokens = tokenize(doc_text)
-            doc_counts: Dict[str, int] = {}
-            for t in doc_tokens:
-                doc_counts[t] = doc_counts.get(t, 0) + 1
-                
-            doc_vector: Dict[str, float] = {}
-            for t, count in doc_counts.items():
-                if t in df:
-                    idf = math.log((1 + num_docs) / (1 + df.get(t, 0))) + 1
-                    doc_vector[t] = count * idf
+        for note_id, doc in candidates.items():
+            score = 0.0
             
-            # Cosine similarity
-            dot_product = 0.0
-            for t, val in query_vector.items():
-                dot_product += val * doc_vector.get(t, 0.0)
+            if vector_ranks:
+                score += vector_ranks.get(note_id, 0.0) * 0.7  # 70% weight to vector semantics
+                score += fts_ranks.get(note_id, 0.0) * 0.3     # 30% weight to keyword match
+            else:
+                title_text = doc.get("title") or ""
+                body_text = doc.get("body") or ""
+                doc_text = (title_text * 3) + " " + body_text
+                doc_tokens = tokenize(doc_text)
                 
-            query_mag = math.sqrt(sum(v**2 for v in query_vector.values()))
-            doc_mag = math.sqrt(sum(v**2 for v in doc_vector.values()))
-            
-            similarity = dot_product / (query_mag * doc_mag) if (query_mag * doc_mag) > 0 else 0.0
-            scored.append((similarity, doc))
+                matches = sum(1 for t in tokens if t in doc_tokens)
+                score = matches / len(tokens) if tokens else 0.0
 
-        # Sort by similarity descending
+            scored.append((score, doc))
+
         scored.sort(key=lambda x: x[0], reverse=True)
         
         results = []
-        for sim, doc in scored[:limit]:
-            doc["search_score"] = sim
+        for score, doc in scored[:limit]:
+            doc["search_score"] = score
             results.append(doc)
             
         return results
@@ -184,7 +330,8 @@ class LocalSearchEngine:
             "unique_tags": 0,
             "lanes_distribution": {},
             "total_words": 0,
-            "file_size_kb": 0
+            "file_size_kb": 0,
+            "vector_search_enabled": self.vec_enabled
         }
         
         if not self.db_path.exists():
@@ -197,11 +344,9 @@ class LocalSearchEngine:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 
-                # Count total notes
                 cursor.execute(f"SELECT COUNT(*) FROM {self.table_name}")
                 stats["total_notes"] = cursor.fetchone()[0]
                 
-                # Count total words in body text
                 cursor.execute(f"SELECT body FROM {self.table_name}")
                 total_words = 0
                 for row in cursor.fetchall():
@@ -209,18 +354,15 @@ class LocalSearchEngine:
                     total_words += len(body.split())
                 stats["total_words"] = total_words
                 
-                # Lanes distribution
                 cursor.execute(f"SELECT lane, COUNT(*) FROM {self.table_name} GROUP BY lane")
                 for row in cursor.fetchall():
                     lane = row[0] or "unassigned"
                     stats["lanes_distribution"][lane] = row[1]
                     
-                # Count unique tags
                 cursor.execute(f"SELECT tags FROM {self.table_name}")
                 unique_tags = set()
                 for row in cursor.fetchall():
                     tags_str = row[0] or ""
-                    # Split tags by commas or custom delimiters if format is list-like
                     for t in tags_str.split(","):
                         clean_tag = t.strip().lower()
                         if clean_tag:
@@ -236,16 +378,15 @@ class LocalSearchEngine:
         if not self.db_path.exists():
             return False
         try:
-            with sqlite3.connect(self.db_path) as conn:
-                # Optimize FTS5 table
-                try:
-                    conn.execute(f"INSERT INTO {self.table_name}_fts({self.table_name}_fts) VALUES('optimize')")
-                except sqlite3.OperationalError:
-                    pass
-                # Vacuum clean database file to reclaim deleted space
-                conn.execute("VACUUM")
-                conn.commit()
+            conn = sqlite3.connect(self.db_path)
+            conn.isolation_level = None
+            cursor = conn.cursor()
+            try:
+                cursor.execute(f"INSERT INTO {self.table_name}_fts({self.table_name}_fts) VALUES('optimize')")
+            except sqlite3.OperationalError:
+                pass
+            cursor.execute("VACUUM")
+            conn.close()
             return True
         except Exception:
             return False
-

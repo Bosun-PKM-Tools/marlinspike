@@ -20,7 +20,7 @@ def extract_article(html_content: str, mode: str = "article") -> dict:
     title = title_tag.get_text().strip() if title_tag else "Untitled Note"
 
     # Remove comments
-    for comment in soup.find_all(text=lambda text: isinstance(text, Comment)):
+    for comment in soup.find_all(string=lambda text: isinstance(text, Comment)):
         comment.extract()
 
     # Define boilerplate tags to remove

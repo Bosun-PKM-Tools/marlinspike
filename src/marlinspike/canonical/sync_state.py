@@ -1,6 +1,6 @@
 import sqlite3
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 class SyncRegistry:
@@ -62,7 +62,7 @@ class SyncRegistry:
         Update the sync/processing state of a file in the registry.
         """
         normalized_path = Path(file_path).as_posix()
-        now = datetime.utcnow().isoformat()
+        now = datetime.now(timezone.utc).isoformat()
         with sqlite3.connect(self.db_path) as conn:
             conn.execute("""
                 INSERT OR REPLACE INTO sync_registry (
