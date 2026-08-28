@@ -1,3 +1,10 @@
+# DEPRECATED
+
+> [!WARNING]
+> ### ⚠️ REPOSITORY CONSOLIDATED & DEPRECATED
+> This repository has been consolidated into the unified [**`bosun-pkm`**](https://github.com/Bosun-PKM-Tools/harbormaster) monorepo under `apps/marlinspike`.
+> All active development, issues, and PRs now occur in **`bosun-pkm`**. This standalone repository is archived and read-only.
+
 # Marlinspike
 
 > **Marlinspike Format** • Lifecycle: `Active & Improving` • Security: `Internal` • [Governance](.orchestration/agent-instructions.md)
