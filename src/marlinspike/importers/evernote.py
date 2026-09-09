@@ -130,12 +130,17 @@ def _parse_note_element(note_el) -> CanonicalNote:
     # Parse tags safely, stripping whitespaces and filtering empty
     tags = [t.text.strip() for t in note_el.findall("tag") if t.text and t.text.strip()]
 
-    # Check lane prefix in tags
+    # Check lane prefix in tags.
+    # Supports both the legacy fid-note-parser [SwS] / see-what-sticks naming
+    # and the current marlinspike lane identifiers.
     lane = None
     for tag in tags:
         tag_lower = tag.lower()
         if "[marlinspike]" in tag_lower or "marlinspike" in tag_lower:
             lane = "marlinspike"
+        elif "[sws]" in tag_lower or "see-what-sticks" in tag_lower:
+            # Legacy fid-note-parser lane alias — harvested from fid-note-parser
+            lane = "see-what-sticks"
         elif "[ap]" in tag_lower or "access-paralegal" in tag_lower:
             lane = "access-paralegal"
         elif "[pod]" in tag_lower or "print-on-demand" in tag_lower:

@@ -31,9 +31,16 @@ def extract_fallback_blurb(body: str) -> str:
     return cut + "..."
 
 def detect_lane_from_tags(tags: List[str]) -> str:
-    """Attempts to match a product lane based on common note tags."""
+    """Attempts to match a product lane based on common note tags.
+
+    Supports both current marlinspike lane identifiers and legacy
+    fid-note-parser [SwS] / see-what-sticks tags (harvested from
+    fid-note-parser for backwards compatibility with migrated notes).
+    """
     lane_map = {
         "marlinspike": ["[marlinspike] tag", "marlinspike", "pkm", "obsidian"],
+        # Legacy fid-note-parser lane alias — harvested from fid-note-parser
+        "see-what-sticks": ["sws", "[sws] tag", "see-what-sticks"],
         "access-paralegal": ["ap", "access-paralegal", "legal", "pdf", "merger"],
         "podcasting": ["pod", "podcast", "assayer", "telemetry", "v4v"],
         "branding": ["brand", "marketing", "copywriting", "seo"]
