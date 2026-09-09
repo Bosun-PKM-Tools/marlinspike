@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">
+<en-export export-date="20260517T201929Z" application="Evernote" version="10.0">
+  <note>
+    <title>SVG Graphics Note [SwS]</title>
+    <content>
+      <![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd">
+      <en-note>
+        <div>Here is a valid inline vector logo:</div>
+        <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+          <circle cx="50" cy="50" r="40" fill="green" />
+        </svg>
+        <div>Here is a malformed inline vector:</div>
+        <svg><circle cx="50" cy="50" fill="red"</svg>
+        <div>Some checklist items:</div>
+        <en-todo checked="true">Done task</en-todo>
+        <en-todo checked="false">Unfinished task</en-todo>
+      </en-note>]]>
+    </content>
+    <created>20260517T201929Z</created>
+    <updated>20260517T210755Z</updated>
+    <guid>guid-123456</guid>
+    <tag>see-what-sticks</tag>
+    <tag>[SwS] tag</tag>
+    <note-attributes>
+      <author>Alan Turing</author>
+      <source-url>https://github.com/woodyardae/fid</source-url>
+    </note-attributes>
+  </note>
+</en-export>

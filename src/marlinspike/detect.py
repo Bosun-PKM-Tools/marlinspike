@@ -9,7 +9,7 @@ import sqlite3
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Union
+from typing import Any, Optional, Union
 
 from marlinspike.utils.sniffer import sniff_file_format
 
