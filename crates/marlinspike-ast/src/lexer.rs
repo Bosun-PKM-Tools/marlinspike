@@ -1,0 +1,181 @@
+use crate::kind::SyntaxKind;
+
+/// Byte-span token over the original source. Every input byte belongs to exactly one token.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Token {
+    pub kind: SyntaxKind,
+    pub start: usize,
+    pub len: usize,
+}
+
+/// Lex `source` into a complete covering of tokens. No byte is skipped.
+///
+/// `$pkm` / `$realm` / `$lore` scopes are emitted as single [`SyntaxKind::Ident`]
+/// tokens so dual-scope frontmatter round-trips losslessly.
+pub fn tokenize(source: &str) -> Vec<Token> {
+    let mut lexer = Lexer {
+        src: source,
+        pos: 0,
+        after_newline: true,
+    };
+    let mut tokens = Vec::new();
+    while let Some(tok) = lexer.next_token() {
+        tokens.push(tok);
+    }
+    tokens
+}
+
+struct Lexer<'a> {
+    src: &'a str,
+    pos: usize,
+    after_newline: bool,
+}
+
+fn is_ident_start(c: char) -> bool {
+    c.is_ascii_alphabetic() || c == '_'
+}
+
+fn is_ident_continue(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_' || c == '-'
+}
+
+fn ident_len(s: &str) -> usize {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) if is_ident_start(c) => {
+            c.len_utf8()
+                + chars
+                    .take_while(|c| is_ident_continue(*c))
+                    .map(|c| c.len_utf8())
+                    .sum::<usize>()
+        }
+        _ => 0,
+    }
+}
+
+impl<'a> Lexer<'a> {
+    fn rest(&self) -> &'a str {
+        &self.src[self.pos..]
+    }
+
+    fn emit(&mut self, kind: SyntaxKind, len: usize) -> Token {
+        let start = self.pos;
+        self.pos += len;
+        match kind {
+            SyntaxKind::Newline => self.after_newline = true,
+            SyntaxKind::Whitespace => {}
+            _ => self.after_newline = false,
+        }
+        Token { kind, start, len }
+    }
+
+    fn next_token(&mut self) -> Option<Token> {
+        if self.pos >= self.src.len() {
+            return None;
+        }
+        let rest = self.rest();
+
+        if rest.starts_with("\r\n") {
+            return Some(self.emit(SyntaxKind::Newline, 2));
+        }
+        if rest.starts_with('\n') || rest.starts_with('\r') {
+            return Some(self.emit(SyntaxKind::Newline, 1));
+        }
+
+        if rest.starts_with(' ') || rest.starts_with('\t') {
+            let n: usize = rest
+                .chars()
+                .take_while(|c| *c == ' ' || *c == '\t')
+                .map(|c| c.len_utf8())
+                .sum();
+            return Some(self.emit(SyntaxKind::Whitespace, n));
+        }
+
+        if self.after_newline {
+            if let Some(after) = rest.strip_prefix("---") {
+                if after.is_empty()
+                    || after.starts_with('\n')
+                    || after.starts_with('\r')
+                    || after.starts_with("\r\n")
+                {
+                    return Some(self.emit(SyntaxKind::Fence, 3));
+                }
+            }
+            if rest.starts_with('#') {
+                let n = rest.chars().take_while(|c| *c == '#').count();
+                return Some(self.emit(SyntaxKind::HeadingMarks, n));
+            }
+            if rest.starts_with('>') {
+                return Some(self.emit(SyntaxKind::BlockquoteMark, 1));
+            }
+        }
+
+        if rest.starts_with(':') {
+            return Some(self.emit(SyntaxKind::Colon, 1));
+        }
+        if rest.starts_with('-') {
+            return Some(self.emit(SyntaxKind::Dash, 1));
+        }
+        if rest.starts_with('*') {
+            return Some(self.emit(SyntaxKind::Asterisk, 1));
+        }
+        if rest.starts_with('"') || rest.starts_with('\'') {
+            return Some(self.emit(SyntaxKind::Quote, 1));
+        }
+
+        // Dual-scope namespaces: `$pkm`, `$realm`, `$lore`, …
+        if rest.as_bytes().first() == Some(&b'$') {
+            if let Some(tail) = rest.get(1..) {
+                let n = ident_len(tail);
+                if n > 0 {
+                    return Some(self.emit(SyntaxKind::Ident, 1 + n));
+                }
+            }
+        }
+
+        let n = ident_len(rest);
+        if n > 0 {
+            return Some(self.emit(SyntaxKind::Ident, n));
+        }
+
+        if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+            let n = rest.chars().take_while(|c| c.is_ascii_digit()).count();
+            return Some(self.emit(SyntaxKind::Number, n));
+        }
+
+        let ch = rest.chars().next().expect("rest non-empty");
+        Some(self.emit(SyntaxKind::Text, ch.len_utf8()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tokens_cover_every_byte_including_dollar_scopes() {
+        let src = "---\n$pkm:\n  title: X\n$realm:\n  zone: dock\n---\n";
+        let tokens = tokenize(src);
+        let covered: usize = tokens.iter().map(|t| t.len).sum();
+        assert_eq!(covered, src.len());
+        let text = |t: &Token| &src[t.start..t.start + t.len];
+        let idents: Vec<&str> = tokens
+            .iter()
+            .filter(|t| t.kind == SyntaxKind::Ident)
+            .map(text)
+            .collect();
+        assert!(idents.contains(&"$pkm"));
+        assert!(idents.contains(&"$realm"));
+    }
+
+    #[test]
+    fn crlf_newlines_are_single_tokens() {
+        let src = "---\r\n$pkm:\r\n  title: X\r\n---\r\n";
+        let tokens = tokenize(src);
+        assert!(tokens
+            .iter()
+            .any(|t| t.kind == SyntaxKind::Newline && t.len == 2));
+        let covered: usize = tokens.iter().map(|t| t.len).sum();
+        assert_eq!(covered, src.len());
+    }
+}

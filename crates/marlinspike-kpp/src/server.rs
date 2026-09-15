@@ -1,0 +1,146 @@
+use std::fs;
+use std::io::{BufRead, Write};
+use std::path::PathBuf;
+
+use marlinspike_ast::{apply_frontmatter_patch, parse, syntax_to_json};
+use serde_json::{json, Value};
+
+use crate::error::Result;
+use crate::protocol::{
+    JsonRpcError, JsonRpcRequest, JsonRpcResponse, ADAPTER_VERSION, JSONRPC_VERSION,
+};
+
+/// Read newline-delimited JSON-RPC 2.0 frames and write one response per line.
+pub fn run_stdio_loop<R: BufRead, W: Write>(reader: R, mut writer: W) -> Result<()> {
+    for line in reader.lines() {
+        let line = line?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        if let Some(resp) = handle_frame(&line) {
+            serde_json::to_writer(&mut writer, &resp)?;
+            writer.write_all(b"\n")?;
+            writer.flush()?;
+        }
+    }
+    Ok(())
+}
+
+/// Handle a single JSON-RPC 2.0 frame. Notifications (no `id`) return `None`.
+pub fn handle_frame(line: &str) -> Option<JsonRpcResponse> {
+    let value: Value = match serde_json::from_str(line) {
+        Ok(v) => v,
+        Err(err) => {
+            return Some(JsonRpcResponse::error(
+                None,
+                JsonRpcError::parse(format!("Parse error: {err}")),
+            ));
+        }
+    };
+
+    if value.is_array() {
+        return Some(JsonRpcResponse::error(
+            None,
+            JsonRpcError::invalid_request("batch requests are not supported"),
+        ));
+    }
+
+    let req: JsonRpcRequest = match serde_json::from_value(value) {
+        Ok(r) => r,
+        Err(err) => {
+            return Some(JsonRpcResponse::error(
+                None,
+                JsonRpcError::invalid_request(format!("Invalid Request: {err}")),
+            ));
+        }
+    };
+
+    if req.jsonrpc != JSONRPC_VERSION {
+        return Some(JsonRpcResponse::error(
+            req.id.clone(),
+            JsonRpcError::invalid_request("jsonrpc must be \"2.0\""),
+        ));
+    }
+
+    // Notifications: no response.
+    if req.id.is_none() {
+        let _ = dispatch(&req.method, req.params.as_ref());
+        return None;
+    }
+
+    match dispatch(&req.method, req.params.as_ref()) {
+        Ok(result) => Some(JsonRpcResponse::ok(req.id, result)),
+        Err(error) => Some(JsonRpcResponse::error(req.id, error)),
+    }
+}
+
+fn dispatch(method: &str, params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    match method {
+        "marlinspike.ping" => ping(),
+        "marlinspike.parse_ast" => parse_ast(params),
+        "marlinspike.patch_frontmatter" => patch_frontmatter(params),
+        "marlinspike.parse_cst" => parse_cst(params),
+        other => Err(JsonRpcError::method_not_found(other)),
+    }
+}
+
+fn ping() -> std::result::Result<Value, JsonRpcError> {
+    Ok(json!({
+        "pong": true,
+        "adapter": "marlinspike-kpp",
+        "version": ADAPTER_VERSION,
+    }))
+}
+
+fn parse_ast(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    let path = require_path(params, "path")?;
+    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let parsed = parse(&source);
+    let mut tree = syntax_to_json(&parsed.syntax());
+    if let Some(obj) = tree.as_object_mut() {
+        obj.insert("path".into(), json!(path.display().to_string()));
+        obj.insert("errors".into(), json!(parsed.errors));
+    }
+    Ok(tree)
+}
+
+fn parse_cst(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    // Alias kept for Harbormaster `parse_cst` callers; same payload as parse_ast.
+    parse_ast(params)
+}
+
+fn patch_frontmatter(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    let path = require_path(params, "path")?;
+    let patch = params
+        .and_then(|p| p.get("patch"))
+        .ok_or_else(|| JsonRpcError::invalid_params("missing params.patch"))?;
+    if !patch.is_object() {
+        return Err(JsonRpcError::invalid_params("params.patch must be an object"));
+    }
+
+    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let patched = apply_frontmatter_patch(&source, patch).map_err(|err| {
+        JsonRpcError::application(err.to_string(), Some(json!({ "path": path.display().to_string() })))
+    })?;
+    fs::write(&path, &patched).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+
+    Ok(json!({
+        "ok": true,
+        "patched": true,
+        "path": path.display().to_string(),
+    }))
+}
+
+fn require_path(params: Option<&Value>, key: &str) -> std::result::Result<PathBuf, JsonRpcError> {
+    let obj = params
+        .ok_or_else(|| JsonRpcError::invalid_params("params must be an object"))?
+        .as_object()
+        .ok_or_else(|| JsonRpcError::invalid_params("params must be an object"))?;
+    let raw = obj
+        .get(key)
+        .ok_or_else(|| JsonRpcError::invalid_params(format!("missing params.{key}")))?;
+    let s = raw
+        .as_str()
+        .ok_or_else(|| JsonRpcError::invalid_params(format!("params.{key} must be a string")))?;
+    Ok(PathBuf::from(s))
+}
