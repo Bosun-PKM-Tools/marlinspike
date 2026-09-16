@@ -3,7 +3,7 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 
 use marlinspike_ast::{apply_frontmatter_patch, parse, syntax_to_json};
-use marlinspike_syntax::scale_recipe_yield;
+use marlinspike_syntax::{convert_recipe_units, scale_recipe_yield, UnitSystem};
 use serde_json::{json, Value};
 
 use crate::error::Result;
@@ -81,6 +81,7 @@ fn dispatch(method: &str, params: Option<&Value>) -> std::result::Result<Value, 
         "marlinspike.parse_ast" => parse_ast(params),
         "marlinspike.patch_frontmatter" => patch_frontmatter(params),
         "marlinspike.scale_recipe" => scale_recipe(params),
+        "marlinspike.convert_units" => convert_units(params),
         "marlinspike.parse_cst" => parse_cst(params),
         other => Err(JsonRpcError::method_not_found(other)),
     }
@@ -153,6 +154,35 @@ fn scale_recipe(params: Option<&Value>) -> std::result::Result<Value, JsonRpcErr
         "ok": true,
         "scaled": true,
         "factor": factor,
+        "path": path.display().to_string(),
+    }))
+}
+
+fn convert_units(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    let path = require_path(params, "path")?;
+    let target_raw = params
+        .and_then(|p| p.get("target_system"))
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| {
+            JsonRpcError::invalid_params("params.target_system must be \"metric\" or \"imperial\"")
+        })?;
+    let target_system = UnitSystem::parse(target_raw).ok_or_else(|| {
+        JsonRpcError::invalid_params("params.target_system must be \"metric\" or \"imperial\"")
+    })?;
+
+    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let converted = convert_recipe_units(&source, target_system).map_err(|err| {
+        JsonRpcError::application(
+            err.to_string(),
+            Some(json!({ "path": path.display().to_string() })),
+        )
+    })?;
+    fs::write(&path, &converted).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+
+    Ok(json!({
+        "ok": true,
+        "converted": true,
+        "target_system": target_raw,
         "path": path.display().to_string(),
     }))
 }
