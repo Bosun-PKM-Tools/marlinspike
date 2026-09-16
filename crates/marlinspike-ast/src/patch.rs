@@ -3,7 +3,7 @@ use serde_json::Value;
 use thiserror::Error;
 
 use crate::kind::{SyntaxKind, SyntaxNode};
-use crate::parser::parse;
+use crate::parser::{parse, MAX_NESTING_DEPTH};
 
 /// Errors raised by trivia-preserving frontmatter surgery.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
@@ -16,6 +16,8 @@ pub enum PatchError {
     UnsupportedValue(String),
     #[error("invalid $recipe schema path: {0}")]
     InvalidRecipeSchema(String),
+    #[error("patch nesting exceeds maximum depth of {0}")]
+    NestingTooDeep(usize),
 }
 
 /// Apply a JSON object patch to YAML frontmatter via Rowan green-token splices.
@@ -44,7 +46,7 @@ pub fn apply_frontmatter_patch(source: &str, patch: &Value) -> Result<String, Pa
         .ok_or(PatchError::InvalidPatchShape)?;
     let mut current = source.to_string();
     let mut paths: Vec<(String, String)> = Vec::new();
-    collect_leaf_patches(obj, String::new(), &mut paths)?;
+    collect_leaf_patches(obj, String::new(), 0, &mut paths)?;
     for (path, _) in &paths {
         validate_recipe_path(path)?;
     }
@@ -94,8 +96,12 @@ fn is_index(s: &str) -> bool {
 fn collect_leaf_patches(
     obj: &serde_json::Map<String, Value>,
     prefix: String,
+    depth: usize,
     out: &mut Vec<(String, String)>,
 ) -> Result<(), PatchError> {
+    if depth > MAX_NESTING_DEPTH {
+        return Err(PatchError::NestingTooDeep(MAX_NESTING_DEPTH));
+    }
     for (key, value) in obj {
         let path = if prefix.is_empty() {
             key.clone()
@@ -103,7 +109,7 @@ fn collect_leaf_patches(
             format!("{prefix}.{key}")
         };
         match value {
-            Value::Object(nested) => collect_leaf_patches(nested, path, out)?,
+            Value::Object(nested) => collect_leaf_patches(nested, path, depth + 1, out)?,
             Value::String(s) => out.push((path, s.clone())),
             Value::Bool(b) => out.push((path, b.to_string())),
             Value::Number(n) => out.push((path, n.to_string())),

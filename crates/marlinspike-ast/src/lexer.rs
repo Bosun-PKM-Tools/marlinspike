@@ -17,6 +17,7 @@ pub fn tokenize(source: &str) -> Vec<Token> {
         src: source,
         pos: 0,
         after_newline: true,
+        in_leading_blockquote: false,
     };
     let mut tokens = Vec::new();
     while let Some(tok) = lexer.next_token() {
@@ -29,6 +30,8 @@ struct Lexer<'a> {
     src: &'a str,
     pos: usize,
     after_newline: bool,
+    /// True while consuming leading `>` / spaces of a Markdown blockquote line.
+    in_leading_blockquote: bool,
 }
 
 fn is_ident_start(c: char) -> bool {
@@ -62,9 +65,19 @@ impl<'a> Lexer<'a> {
         let start = self.pos;
         self.pos += len;
         match kind {
-            SyntaxKind::Newline => self.after_newline = true,
+            SyntaxKind::Newline => {
+                self.after_newline = true;
+                self.in_leading_blockquote = false;
+            }
             SyntaxKind::Whitespace => {}
-            _ => self.after_newline = false,
+            SyntaxKind::BlockquoteMark => {
+                self.after_newline = false;
+                self.in_leading_blockquote = true;
+            }
+            _ => {
+                self.after_newline = false;
+                self.in_leading_blockquote = false;
+            }
         }
         Token { kind, start, len }
     }
@@ -105,9 +118,10 @@ impl<'a> Lexer<'a> {
                 let n = rest.chars().take_while(|c| *c == '#').count();
                 return Some(self.emit(SyntaxKind::HeadingMarks, n));
             }
-            if rest.starts_with('>') {
-                return Some(self.emit(SyntaxKind::BlockquoteMark, 1));
-            }
+        }
+
+        if (self.after_newline || self.in_leading_blockquote) && rest.starts_with('>') {
+            return Some(self.emit(SyntaxKind::BlockquoteMark, 1));
         }
 
         if rest.starts_with(':') {

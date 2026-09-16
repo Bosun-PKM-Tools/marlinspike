@@ -38,6 +38,8 @@ pub enum ConvertError {
     UnparseableQuantity(String),
     #[error("unparseable temperature value: {0}")]
     UnparseableTemperature(String),
+    #[error("arithmetic overflow while converting units")]
+    ArithmeticOverflow,
     #[error(transparent)]
     Patch(#[from] PatchError),
 }
@@ -82,9 +84,13 @@ pub fn convert_recipe_units(
         }
 
         let qty_inner = strip_yaml_quotes(qty_raw);
-        let value = parse_amount(qty_inner)
-            .map_err(|_| ConvertError::UnparseableQuantity(qty_raw.to_string()))?;
-        let (new_value, new_unit) = convert_measure(value, canonical, target_system);
+        let value = parse_amount(qty_inner).map_err(|e| match e {
+            ConvertError::UnparseableQuantity(_) => {
+                ConvertError::UnparseableQuantity(qty_raw.to_string())
+            }
+            other => other,
+        })?;
+        let (new_value, new_unit) = convert_measure(value, canonical, target_system)?;
         let formatted = format_converted_amount(new_value, qty_inner);
 
         let mut fields = Map::new();
@@ -183,15 +189,35 @@ const TBSP_TO_ML: f64 = 14.786_764_781_25;
 const TSP_TO_ML: f64 = 4.928_921_593_75;
 const FLOZ_TO_ML: f64 = 29.573_529_562_5;
 
-fn to_metric_base(value: f64, unit: CanonicalUnit) -> (f64, bool) {
+fn finite_or_overflow(value: f64) -> Result<f64, ConvertError> {
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(ConvertError::ArithmeticOverflow)
+    }
+}
+
+fn checked_mul(a: f64, b: f64) -> Result<f64, ConvertError> {
+    finite_or_overflow(a * b)
+}
+
+fn checked_div(a: f64, b: f64) -> Result<f64, ConvertError> {
+    if b == 0.0 {
+        return Err(ConvertError::ArithmeticOverflow);
+    }
+    finite_or_overflow(a / b)
+}
+
+fn to_metric_base(value: f64, unit: CanonicalUnit) -> Result<(f64, bool), ConvertError> {
+    let value = finite_or_overflow(value)?;
     match unit {
-        CanonicalUnit::Gram => (value, true),
-        CanonicalUnit::Ounce => (value * OZ_TO_G, true),
-        CanonicalUnit::Milliliter => (value, false),
-        CanonicalUnit::FluidOunce => (value * FLOZ_TO_ML, false),
-        CanonicalUnit::Tablespoon => (value * TBSP_TO_ML, false),
-        CanonicalUnit::Teaspoon => (value * TSP_TO_ML, false),
-        CanonicalUnit::Cup => (value * CUP_TO_ML, false),
+        CanonicalUnit::Gram => Ok((value, true)),
+        CanonicalUnit::Ounce => Ok((checked_mul(value, OZ_TO_G)?, true)),
+        CanonicalUnit::Milliliter => Ok((value, false)),
+        CanonicalUnit::FluidOunce => Ok((checked_mul(value, FLOZ_TO_ML)?, false)),
+        CanonicalUnit::Tablespoon => Ok((checked_mul(value, TBSP_TO_ML)?, false)),
+        CanonicalUnit::Teaspoon => Ok((checked_mul(value, TSP_TO_ML)?, false)),
+        CanonicalUnit::Cup => Ok((checked_mul(value, CUP_TO_ML)?, false)),
     }
 }
 
@@ -199,23 +225,26 @@ fn convert_measure(
     value: f64,
     from: CanonicalUnit,
     target: UnitSystem,
-) -> (f64, CanonicalUnit) {
+) -> Result<(f64, CanonicalUnit), ConvertError> {
     if from.system() == target {
-        return (value, from);
+        return Ok((finite_or_overflow(value)?, from));
     }
 
-    let (base, is_mass) = to_metric_base(value, from);
+    let (base, is_mass) = to_metric_base(value, from)?;
     match target {
         UnitSystem::Metric => {
             if is_mass {
-                (round_clean(base), CanonicalUnit::Gram)
+                Ok((round_clean(base)?, CanonicalUnit::Gram))
             } else {
-                (round_clean(base), CanonicalUnit::Milliliter)
+                Ok((round_clean(base)?, CanonicalUnit::Milliliter))
             }
         }
         UnitSystem::Imperial => {
             if is_mass || from.is_mass() {
-                (round_clean(base / OZ_TO_G), CanonicalUnit::Ounce)
+                Ok((
+                    round_clean(checked_div(base, OZ_TO_G)?)?,
+                    CanonicalUnit::Ounce,
+                ))
             } else {
                 pick_imperial_volume(base)
             }
@@ -223,25 +252,25 @@ fn convert_measure(
     }
 }
 
-fn pick_imperial_volume(ml: f64) -> (f64, CanonicalUnit) {
+fn pick_imperial_volume(ml: f64) -> Result<(f64, CanonicalUnit), ConvertError> {
     // Prefer cups for larger volumes, then fl oz, tbsp, tsp.
-    let cups = ml / CUP_TO_ML;
+    let cups = checked_div(ml, CUP_TO_ML)?;
     if cups >= 0.25 && is_near_nice(cups) {
-        return (round_clean(cups), CanonicalUnit::Cup);
+        return Ok((round_clean(cups)?, CanonicalUnit::Cup));
     }
-    let floz = ml / FLOZ_TO_ML;
+    let floz = checked_div(ml, FLOZ_TO_ML)?;
     if (floz >= 1.0 || cups < 0.2)
         && floz >= 0.5
         && (floz < 2.0 || !is_near_nice(cups))
     {
-        return (round_clean(floz), CanonicalUnit::FluidOunce);
+        return Ok((round_clean(floz)?, CanonicalUnit::FluidOunce));
     }
-    let tbsp = ml / TBSP_TO_ML;
+    let tbsp = checked_div(ml, TBSP_TO_ML)?;
     if (0.5..8.0).contains(&tbsp) {
-        return (round_clean(tbsp), CanonicalUnit::Tablespoon);
+        return Ok((round_clean(tbsp)?, CanonicalUnit::Tablespoon));
     }
-    let tsp = ml / TSP_TO_ML;
-    (round_clean(tsp), CanonicalUnit::Teaspoon)
+    let tsp = checked_div(ml, TSP_TO_ML)?;
+    Ok((round_clean(tsp)?, CanonicalUnit::Teaspoon))
 }
 
 fn is_near_nice(v: f64) -> bool {
@@ -252,17 +281,18 @@ fn is_near_nice(v: f64) -> bool {
     NICE.iter().any(|n| (v - n).abs() < 0.04)
 }
 
-fn round_clean(v: f64) -> f64 {
+fn round_clean(v: f64) -> Result<f64, ConvertError> {
+    let v = finite_or_overflow(v)?;
     // Prefer whole numbers, then one decimal, else two.
     let as_int = v.round();
     if (v - as_int).abs() < 0.05 {
-        return as_int;
+        return finite_or_overflow(as_int);
     }
-    let one = (v * 10.0).round() / 10.0;
+    let one = finite_or_overflow((v * 10.0).round() / 10.0)?;
     if (v - one).abs() < 0.02 {
-        return one;
+        return Ok(one);
     }
-    (v * 100.0).round() / 100.0
+    finite_or_overflow((v * 100.0).round() / 100.0)
 }
 
 // --- temperatures ----------------------------------------------------------
@@ -275,6 +305,7 @@ fn convert_temperature_token(
     let Some((value, unit, style)) = parse_temperature(inner) else {
         return Err(ConvertError::UnparseableTemperature(raw.to_string()));
     };
+    let value = finite_or_overflow(value)?;
     let current = match unit {
         TempUnit::F => UnitSystem::Imperial,
         TempUnit::C => UnitSystem::Metric,
@@ -283,10 +314,10 @@ fn convert_temperature_token(
         return Ok(inner.to_string());
     }
     let converted = match target {
-        UnitSystem::Metric => (value - 32.0) * 5.0 / 9.0,
-        UnitSystem::Imperial => value * 9.0 / 5.0 + 32.0,
+        UnitSystem::Metric => finite_or_overflow((value - 32.0) * 5.0 / 9.0)?,
+        UnitSystem::Imperial => finite_or_overflow(value * 9.0 / 5.0 + 32.0)?,
     };
-    let rounded = converted.round();
+    let rounded = finite_or_overflow(converted.round())?;
     Ok(format_temperature(rounded, target, style))
 }
 
@@ -471,32 +502,41 @@ fn strip_yaml_quotes(s: &str) -> &str {
     s
 }
 
-fn parse_amount(raw: &str) -> Result<f64, ()> {
+fn parse_amount(raw: &str) -> Result<f64, ConvertError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err(());
+        return Err(ConvertError::UnparseableQuantity(raw.to_string()));
     }
 
     // Mixed: `1 1/2` or `1-1/2`
     if let Some((whole, rest)) = split_mixed(trimmed) {
-        let (n, d, after) = parse_fraction_prefix(rest)?;
+        let (n, d, after) = parse_fraction_prefix(rest)
+            .map_err(|_| ConvertError::UnparseableQuantity(raw.to_string()))?;
         if !after.trim().is_empty() {
-            return Err(());
+            return Err(ConvertError::UnparseableQuantity(raw.to_string()));
         }
-        return Ok(whole as f64 + n as f64 / d as f64);
+        let sum = whole
+            .checked_mul(d)
+            .and_then(|v| v.checked_add(n))
+            .ok_or(ConvertError::ArithmeticOverflow)?;
+        return finite_or_overflow(sum as f64 / d as f64);
     }
 
     if let Ok((n, d, after)) = parse_fraction_prefix(trimmed) {
         if after.trim().is_empty() {
-            return Ok(n as f64 / d as f64);
+            return finite_or_overflow(n as f64 / d as f64);
         }
     }
 
-    let (end, _) = scan_decimal(trimmed)?;
+    let (end, _) = scan_decimal(trimmed)
+        .map_err(|_| ConvertError::UnparseableQuantity(raw.to_string()))?;
     if !trimmed[end..].trim().is_empty() {
-        return Err(());
+        return Err(ConvertError::UnparseableQuantity(raw.to_string()));
     }
-    trimmed[..end].parse().map_err(|_| ())
+    let value: f64 = trimmed[..end]
+        .parse()
+        .map_err(|_| ConvertError::UnparseableQuantity(raw.to_string()))?;
+    finite_or_overflow(value)
 }
 
 fn split_mixed(s: &str) -> Option<(i64, &str)> {

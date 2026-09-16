@@ -5,7 +5,7 @@
 
 pub use marlinspike_ast::{
     apply_frontmatter_patch, apply_surgical_patch, parse, syntax_to_json, Parse, PatchError,
-    SyntaxKind, SyntaxNode,
+    SyntaxKind, SyntaxNode, MAX_NESTING_DEPTH,
 };
 pub use marlinspike_syntax::{
     convert_recipe_units, insert_recipe_step, macro_summary_blocks_from_root,

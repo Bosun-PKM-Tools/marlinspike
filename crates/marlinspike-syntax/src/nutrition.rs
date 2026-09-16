@@ -9,17 +9,19 @@ use marlinspike_ast::{apply_frontmatter_patch, parse, PatchError, SyntaxKind, Sy
 use serde_json::{json, Map, Value};
 use thiserror::Error;
 
-use crate::scale::scale_amount_preserving_suffix;
+use crate::scale::{scale_amount_preserving_suffix, AmountError, MAX_SCALE_FACTOR};
 
 /// Errors raised while scaling a nutrition document.
 #[derive(Debug, Error, Clone, PartialEq)]
 pub enum NutritionError {
-    #[error("scale factor must be a finite positive number")]
+    #[error("scale factor must be a finite positive number within allowed range")]
     InvalidFactor,
     #[error("document has no $nutrition frontmatter block")]
     NoNutrition,
     #[error("unparseable nutrition value for {0}: {1}")]
     UnparseableValue(String, String),
+    #[error("arithmetic overflow while scaling nutrition values")]
+    ArithmeticOverflow,
     #[error(transparent)]
     Patch(#[from] PatchError),
 }
@@ -189,7 +191,7 @@ pub fn macro_summary_blocks_from_root(root: &SyntaxNode) -> Vec<MacroSummaryBloc
 /// preserved when sensible. Comments, `$pkm` / `$recipe`, body markdown, and
 /// CRLF outside the rewritten value leaves stay byte-exact.
 pub fn scale_nutrition(source: &str, factor: f64) -> Result<String, NutritionError> {
-    if !factor.is_finite() || factor <= 0.0 {
+    if !factor.is_finite() || factor <= 0.0 || factor > MAX_SCALE_FACTOR {
         return Err(NutritionError::InvalidFactor);
     }
 
@@ -199,8 +201,11 @@ pub fn scale_nutrition(source: &str, factor: f64) -> Result<String, NutritionErr
 
     let mut nutrition = Map::new();
     for field in &schema.fields {
-        let scaled = scale_amount_preserving_suffix(&field.value, factor).map_err(|_| {
-            NutritionError::UnparseableValue(field.key.clone(), field.value.clone())
+        let scaled = scale_amount_preserving_suffix(&field.value, factor).map_err(|e| match e {
+            AmountError::Overflow => NutritionError::ArithmeticOverflow,
+            AmountError::Unparseable => {
+                NutritionError::UnparseableValue(field.key.clone(), field.value.clone())
+            }
         })?;
         nutrition.insert(field.key.clone(), json!(scaled));
     }
