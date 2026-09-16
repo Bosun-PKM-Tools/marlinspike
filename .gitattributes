@@ -2,3 +2,4 @@
 # exercise Windows line endings regardless of core.autocrlf.
 fixtures/notes/dual_scope_crlf.md text eol=crlf
 fixtures/notes/recipe_crlf.md text eol=crlf
+fixtures/notes/recipe_scale_crlf.md text eol=crlf

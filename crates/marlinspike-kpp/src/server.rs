@@ -3,6 +3,7 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 
 use marlinspike_ast::{apply_frontmatter_patch, parse, syntax_to_json};
+use marlinspike_syntax::scale_recipe_yield;
 use serde_json::{json, Value};
 
 use crate::error::Result;
@@ -79,6 +80,7 @@ fn dispatch(method: &str, params: Option<&Value>) -> std::result::Result<Value, 
         "marlinspike.ping" => ping(),
         "marlinspike.parse_ast" => parse_ast(params),
         "marlinspike.patch_frontmatter" => patch_frontmatter(params),
+        "marlinspike.scale_recipe" => scale_recipe(params),
         "marlinspike.parse_cst" => parse_cst(params),
         other => Err(JsonRpcError::method_not_found(other)),
     }
@@ -127,6 +129,30 @@ fn patch_frontmatter(params: Option<&Value>) -> std::result::Result<Value, JsonR
     Ok(json!({
         "ok": true,
         "patched": true,
+        "path": path.display().to_string(),
+    }))
+}
+
+fn scale_recipe(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    let path = require_path(params, "path")?;
+    let factor = params
+        .and_then(|p| p.get("factor"))
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| JsonRpcError::invalid_params("params.factor must be a number"))?;
+
+    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let scaled = scale_recipe_yield(&source, factor).map_err(|err| {
+        JsonRpcError::application(
+            err.to_string(),
+            Some(json!({ "path": path.display().to_string() })),
+        )
+    })?;
+    fs::write(&path, &scaled).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+
+    Ok(json!({
+        "ok": true,
+        "scaled": true,
+        "factor": factor,
         "path": path.display().to_string(),
     }))
 }
