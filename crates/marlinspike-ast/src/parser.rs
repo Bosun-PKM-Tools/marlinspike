@@ -554,8 +554,14 @@ impl<'a> Parser<'a> {
 
     fn looks_like_bullet(&self) -> bool {
         let i = self.skip_leading_ws_offset();
-        self.peek_kind(i) == Some(SyntaxKind::Dash)
-            && self.peek_kind(i + 1) == Some(SyntaxKind::Whitespace)
+        match self.peek_kind(i) {
+            Some(SyntaxKind::Dash) => self.peek_kind(i + 1) == Some(SyntaxKind::Whitespace),
+            Some(SyntaxKind::Asterisk) => {
+                self.peek_kind(i + 1) == Some(SyntaxKind::Whitespace)
+                    && self.peek_kind(i + 2).is_some_and(SyntaxKind::is_task)
+            }
+            _ => false,
+        }
     }
 
     fn looks_like_recipe_section(&self) -> bool {
@@ -780,6 +786,35 @@ mod tests {
         assert!(kinds.contains(&SyntaxKind::SceneHeading));
         assert!(kinds.contains(&SyntaxKind::CharacterCue));
         assert!(kinds.contains(&SyntaxKind::Dialogue));
+    }
+
+    #[test]
+    fn task_checkboxes_round_trip_inside_bullets() {
+        let src = "- [ ] pending @due(2026-09-16) [[Harbor]]\n\t- [/] tab-child\n    - [x] space-child\n* [X] star\n        - [-] dropped\n            - [!] blocked\n";
+        let parsed = parse(src);
+        assert_eq!(parsed.to_source(), src);
+        let tokens: Vec<_> = parsed
+            .syntax()
+            .descendants_with_tokens()
+            .filter_map(|el| el.into_token())
+            .filter(|t| t.kind().is_task())
+            .map(|t| (t.kind(), t.text().to_string()))
+            .collect();
+        assert_eq!(
+            tokens,
+            vec![
+                (SyntaxKind::TaskUnchecked, "[ ]".into()),
+                (SyntaxKind::TaskInProgress, "[/]".into()),
+                (SyntaxKind::TaskCompleted, "[x]".into()),
+                (SyntaxKind::TaskCompleted, "[X]".into()),
+                (SyntaxKind::TaskCancelled, "[-]".into()),
+                (SyntaxKind::TaskBlocked, "[!]".into()),
+            ]
+        );
+        assert!(parsed
+            .syntax()
+            .descendants()
+            .any(|n| n.kind() == SyntaxKind::BulletItem));
     }
 
     #[test]

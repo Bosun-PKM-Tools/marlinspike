@@ -44,6 +44,7 @@ dependencies = [
  "marlinspike-syntax",
  "serde",
  "serde_json",
+ "thiserror",
 ]
 
 [[package]]

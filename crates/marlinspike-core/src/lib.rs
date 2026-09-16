@@ -3,6 +3,8 @@
 //! Re-exports the Rowan patcher and recipe dialect typed views used by KPP and
 //! acid tests.
 
+pub mod tasks;
+
 pub use marlinspike_ast::{
     apply_frontmatter_patch, apply_surgical_patch, parse, syntax_to_json, Parse, PatchError,
     SyntaxKind, SyntaxNode, MAX_NESTING_DEPTH,
@@ -14,3 +16,4 @@ pub use marlinspike_syntax::{
     NutritionError, NutritionMacro, NutritionSchema, RecipeAttribute, RecipeSchema, ScaleError,
     Step, StepError, UnitSystem,
 };
+pub use tasks::{toggle_task_state, SyntaxError, TaskState};

@@ -18,6 +18,7 @@ pub fn tokenize(source: &str) -> Vec<Token> {
         pos: 0,
         after_newline: true,
         in_leading_blockquote: false,
+        after_list_marker: false,
     };
     let mut tokens = Vec::new();
     while let Some(tok) = lexer.next_token() {
@@ -32,6 +33,9 @@ struct Lexer<'a> {
     after_newline: bool,
     /// True while consuming leading `>` / spaces of a Markdown blockquote line.
     in_leading_blockquote: bool,
+    /// True after a line-leading `-` / `*` (and its following trivia) so `[ ]`
+    /// / `[x]` checklist markers lex as dedicated task tokens.
+    after_list_marker: bool,
 }
 
 fn is_ident_start(c: char) -> bool {
@@ -40,6 +44,23 @@ fn is_ident_start(c: char) -> bool {
 
 fn is_ident_continue(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_' || c == '-'
+}
+
+/// Match a 3-byte Trice task marker (`[ ]`, `[/]`, `[x]`/`[X]`, `[-]`, `[!]`).
+fn match_task_marker(s: &str) -> Option<(SyntaxKind, usize)> {
+    let bytes = s.as_bytes();
+    if bytes.len() < 3 || bytes[0] != b'[' || bytes[2] != b']' {
+        return None;
+    }
+    let kind = match bytes[1] {
+        b' ' => SyntaxKind::TaskUnchecked,
+        b'/' => SyntaxKind::TaskInProgress,
+        b'x' | b'X' => SyntaxKind::TaskCompleted,
+        b'-' => SyntaxKind::TaskCancelled,
+        b'!' => SyntaxKind::TaskBlocked,
+        _ => return None,
+    };
+    Some((kind, 3))
 }
 
 fn ident_len(s: &str) -> usize {
@@ -68,15 +89,25 @@ impl<'a> Lexer<'a> {
             SyntaxKind::Newline => {
                 self.after_newline = true;
                 self.in_leading_blockquote = false;
+                self.after_list_marker = false;
             }
             SyntaxKind::Whitespace => {}
             SyntaxKind::BlockquoteMark => {
                 self.after_newline = false;
                 self.in_leading_blockquote = true;
+                self.after_list_marker = false;
+            }
+            SyntaxKind::Dash | SyntaxKind::Asterisk
+                if self.after_newline || self.in_leading_blockquote =>
+            {
+                self.after_newline = false;
+                self.in_leading_blockquote = false;
+                self.after_list_marker = true;
             }
             _ => {
                 self.after_newline = false;
                 self.in_leading_blockquote = false;
+                self.after_list_marker = false;
             }
         }
         Token { kind, start, len }
@@ -102,6 +133,12 @@ impl<'a> Lexer<'a> {
                 .map(|c| c.len_utf8())
                 .sum();
             return Some(self.emit(SyntaxKind::Whitespace, n));
+        }
+
+        if self.after_list_marker {
+            if let Some((kind, len)) = match_task_marker(rest) {
+                return Some(self.emit(kind, len));
+            }
         }
 
         if self.after_newline {
@@ -191,5 +228,51 @@ mod tests {
             .any(|t| t.kind == SyntaxKind::Newline && t.len == 2));
         let covered: usize = tokens.iter().map(|t| t.len).sum();
         assert_eq!(covered, src.len());
+    }
+
+    #[test]
+    fn checklist_prefixes_emit_distinct_task_tokens() {
+        let src = "- [ ] pending\n* [x] done\n\t- [/] active\n    - [-] dropped\n        - [!] blocked\n* [X] also-done\n";
+        let tokens = tokenize(src);
+        let covered: usize = tokens.iter().map(|t| t.len).sum();
+        assert_eq!(covered, src.len());
+
+        let text = |t: &Token| &src[t.start..t.start + t.len];
+        let tasks: Vec<(SyntaxKind, &str)> = tokens
+            .iter()
+            .filter(|t| t.kind.is_task())
+            .map(|t| (t.kind, text(t)))
+            .collect();
+        assert_eq!(
+            tasks,
+            vec![
+                (SyntaxKind::TaskUnchecked, "[ ]"),
+                (SyntaxKind::TaskCompleted, "[x]"),
+                (SyntaxKind::TaskInProgress, "[/]"),
+                (SyntaxKind::TaskCancelled, "[-]"),
+                (SyntaxKind::TaskBlocked, "[!]"),
+                (SyntaxKind::TaskCompleted, "[X]"),
+            ]
+        );
+
+        // Surrounding trivia (indent, list markers, spaces) stay independent tokens.
+        assert!(tokens.iter().any(|t| t.kind == SyntaxKind::Dash));
+        assert!(tokens.iter().any(|t| t.kind == SyntaxKind::Asterisk));
+        assert!(tokens
+            .iter()
+            .any(|t| t.kind == SyntaxKind::Whitespace && text(t).contains('\t')));
+    }
+
+    #[test]
+    fn wikilinks_and_tags_are_not_task_tokens() {
+        let src = "- [ ] see [[Harbor Log]] @due(2026-09-16) @priority(high)\n";
+        let tokens = tokenize(src);
+        let covered: usize = tokens.iter().map(|t| t.len).sum();
+        assert_eq!(covered, src.len());
+        let task_count = tokens.iter().filter(|t| t.kind.is_task()).count();
+        assert_eq!(task_count, 1);
+        let text = |t: &Token| &src[t.start..t.start + t.len];
+        assert!(tokens.iter().any(|t| text(t) == "["));
+        assert!(tokens.iter().any(|t| text(t) == "]"));
     }
 }
