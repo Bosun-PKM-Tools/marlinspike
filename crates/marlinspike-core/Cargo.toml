@@ -11,3 +11,5 @@ marlinspike-ast.workspace = true
 marlinspike-syntax.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true
+

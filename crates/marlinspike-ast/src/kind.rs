@@ -6,6 +6,8 @@ use std::fmt;
 /// `$recipe` / `$nutrition`) is represented as ordinary YAML lines; `$`-prefixed
 /// idents are first-class tokens. Recipe list entries use dedicated
 /// ingredient/step nodes; nutrition macros use dedicated field wrappers.
+/// Trice checklist prefixes lex as five dedicated task tokens (`[ ]`, `[/]`,
+/// `[x]`/`[X]`, `[-]`, `[!]`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u16)]
 pub enum SyntaxKind {
@@ -22,6 +24,16 @@ pub enum SyntaxKind {
     Number,
     Quote,
     BlockquoteMark,
+    /// Trice pending checkbox: `[ ]`.
+    TaskUnchecked,
+    /// Trice in-flight checkbox: `[/]`.
+    TaskInProgress,
+    /// Trice done checkbox: `[x]` or `[X]`.
+    TaskCompleted,
+    /// Trice dropped checkbox: `[-]`.
+    TaskCancelled,
+    /// Trice impeded checkbox: `[!]`.
+    TaskBlocked,
     // Nodes
     Root,
     Frontmatter,
@@ -77,6 +89,18 @@ impl SyntaxKind {
     /// True for composite nodes (`Root` and later discriminants), not tokens.
     pub fn is_node(self) -> bool {
         (self as u16) >= Self::Root as u16
+    }
+
+    /// True for the five Trice checklist bracket tokens.
+    pub fn is_task(self) -> bool {
+        matches!(
+            self,
+            Self::TaskUnchecked
+                | Self::TaskInProgress
+                | Self::TaskCompleted
+                | Self::TaskCancelled
+                | Self::TaskBlocked
+        )
     }
 }
 
