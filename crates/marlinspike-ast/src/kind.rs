@@ -3,8 +3,9 @@ use std::fmt;
 /// Concrete syntax kinds for Marlinspike notes (frontmatter + multi-dialect body).
 ///
 /// Dual-scope frontmatter (`$pkm` + realm blocks such as `$realm` / `$lore` /
-/// `$recipe`) is represented as ordinary YAML lines; `$`-prefixed idents are
-/// first-class tokens. Recipe list entries use dedicated ingredient/step nodes.
+/// `$recipe` / `$nutrition`) is represented as ordinary YAML lines; `$`-prefixed
+/// idents are first-class tokens. Recipe list entries use dedicated
+/// ingredient/step nodes; nutrition macros use dedicated field wrappers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u16)]
 pub enum SyntaxKind {
@@ -55,6 +56,15 @@ pub enum SyntaxKind {
     RecipePrepTime,
     RecipeCookTime,
     RecipeTemperature,
+    // Nutrition dialect (frontmatter + body macro summary)
+    NutritionSection,
+    NutritionBlock,
+    NutritionProtein,
+    NutritionCarbs,
+    NutritionFat,
+    NutritionCalories,
+    NutritionFiber,
+    NutritionServings,
     Error,
 }
 
