@@ -21,21 +21,29 @@ pub mod parser;
 pub mod patch;
 
 pub use kind::{MarlinspikeLanguage, SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
-pub use parser::{parse, Parse};
+pub use parser::{parse, Parse, MAX_NESTING_DEPTH};
 pub use patch::{apply_frontmatter_patch, apply_surgical_patch, PatchError};
 
 use serde_json::{json, Value};
 
 /// Serialize a CST root into a JSON-friendly AST summary for KPP clients.
 pub fn syntax_to_json(root: &SyntaxNode) -> Value {
-    node_to_json(root)
+    node_to_json(root, 0)
 }
 
-fn node_to_json(node: &SyntaxNode) -> Value {
+fn node_to_json(node: &SyntaxNode, depth: usize) -> Value {
+    if depth > MAX_NESTING_DEPTH {
+        return json!({
+            "type": "error",
+            "kind": "NestingTooDeep",
+            "value": format!("AST nesting exceeds maximum depth of {MAX_NESTING_DEPTH}"),
+        });
+    }
+
     let kind = format!("{:?}", node.kind());
     let mut children: Vec<Value> = node
         .children()
-        .map(|child| node_to_json(&child))
+        .map(|child| node_to_json(&child, depth + 1))
         .collect();
 
     // Leaf-ish body lines expose their text for Harbormaster-style consumers.
@@ -51,7 +59,7 @@ fn node_to_json(node: &SyntaxNode) -> Value {
     // Promote Root → document for adapter contracts.
     let ty = kind_to_type(node.kind());
     if node.kind() == SyntaxKind::Heading {
-        let depth = node
+        let depth_marks = node
             .children_with_tokens()
             .filter_map(|el| el.into_token())
             .find(|t| t.kind() == SyntaxKind::HeadingMarks)
@@ -60,7 +68,7 @@ fn node_to_json(node: &SyntaxNode) -> Value {
         return json!({
             "type": ty,
             "kind": kind,
-            "depth": depth,
+            "depth": depth_marks,
             "children": children,
         });
     }

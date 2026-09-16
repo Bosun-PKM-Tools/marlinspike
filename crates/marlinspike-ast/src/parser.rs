@@ -3,6 +3,12 @@ use rowan::GreenNodeBuilder;
 use crate::kind::{SyntaxKind, SyntaxNode};
 use crate::lexer::{tokenize, Token};
 
+/// Ceiling for YAML mapping/list nesting and Markdown list/blockquote nesting.
+///
+/// Real notes stay far below this; the bound exists to prevent stack/memory
+/// exhaustion from malicious deeply nested frontmatter or body markup.
+pub const MAX_NESTING_DEPTH: usize = 64;
+
 /// Completed parse: green tree plus non-fatal error messages.
 #[derive(Debug, Clone)]
 pub struct Parse {
@@ -34,6 +40,8 @@ struct Parser<'a> {
     yaml_key_stack: Vec<(usize, String)>,
     /// Next list index under the current parent path.
     yaml_list_index: usize,
+    /// Indent stack for Markdown body list nesting (bullet depth).
+    body_indent_stack: Vec<usize>,
 }
 
 impl<'a> Parser<'a> {
@@ -113,6 +121,41 @@ impl<'a> Parser<'a> {
         {
             self.yaml_key_stack.pop();
         }
+    }
+
+    fn push_yaml_key(&mut self, indent: usize, key: String) {
+        if self.yaml_key_stack.len() >= MAX_NESTING_DEPTH {
+            self.errors.push(format!(
+                "YAML nesting exceeds maximum depth of {MAX_NESTING_DEPTH}"
+            ));
+            return;
+        }
+        self.yaml_key_stack.push((indent, key));
+    }
+
+    fn nesting_depth_error(&mut self, kind: &str) {
+        self.errors.push(format!(
+            "{kind} nesting exceeds maximum depth of {MAX_NESTING_DEPTH}"
+        ));
+    }
+
+    fn track_body_list_indent(&mut self, indent: usize) {
+        while self
+            .body_indent_stack
+            .last()
+            .is_some_and(|&parent| parent >= indent)
+        {
+            self.body_indent_stack.pop();
+        }
+        if self.body_indent_stack.len() >= MAX_NESTING_DEPTH {
+            self.nesting_depth_error("list");
+            return;
+        }
+        self.body_indent_stack.push(indent);
+    }
+
+    fn clear_body_list_nesting(&mut self) {
+        self.body_indent_stack.clear();
     }
 
     fn in_recipe_scope(&self) -> bool {
@@ -277,7 +320,7 @@ impl<'a> Parser<'a> {
                 .yaml_key_stack
                 .last()
                 .is_some_and(|(_, k)| !k.is_empty() && k.chars().all(|c| c.is_ascii_digit()));
-            self.yaml_key_stack.push((indent, key));
+            self.push_yaml_key(indent, key);
             if !under_index {
                 self.yaml_list_index = 0;
             }
@@ -351,7 +394,7 @@ impl<'a> Parser<'a> {
             }
             // Mapping list entries introduce an index segment so nested fields
             // (`unit`, `name`) resolve under `$recipe.ingredients.N.*`.
-            self.yaml_key_stack.push((indent, index.to_string()));
+            self.push_yaml_key(indent, index.to_string());
             // Keep `yaml_list_index` for sibling items under the same parent.
         } else {
             self.parse_yaml_value();
@@ -401,34 +444,55 @@ impl<'a> Parser<'a> {
                 self.bump();
                 continue;
             }
+            if self.looks_like_blockquote() {
+                self.in_dialogue = false;
+                self.clear_body_list_nesting();
+                let depth = self.blockquote_mark_depth();
+                if depth > MAX_NESTING_DEPTH {
+                    self.nesting_depth_error("blockquote");
+                }
+                self.parse_simple_line(SyntaxKind::Paragraph);
+                continue;
+            }
             if self.looks_like_nutrition_section() {
                 self.in_dialogue = false;
+                self.clear_body_list_nesting();
                 self.parse_simple_line(SyntaxKind::NutritionSection);
                 continue;
             }
             if self.looks_like_recipe_section() {
                 self.in_dialogue = false;
+                self.clear_body_list_nesting();
                 self.parse_simple_line(SyntaxKind::RecipeSection);
                 continue;
             }
             if self.looks_like_heading() {
                 self.in_dialogue = false;
+                self.clear_body_list_nesting();
                 self.parse_simple_line(SyntaxKind::Heading);
                 continue;
             }
             if self.looks_like_bullet() {
                 self.in_dialogue = false;
+                let indent = if self.at(SyntaxKind::Whitespace) {
+                    self.token_text(self.idx).chars().count()
+                } else {
+                    0
+                };
+                self.track_body_list_indent(indent);
                 self.parse_simple_line(SyntaxKind::BulletItem);
                 continue;
             }
             if self.looks_like_fountain_scene_heading() {
                 self.in_dialogue = false;
+                self.clear_body_list_nesting();
                 self.seen_fountain_scene = true;
                 self.parse_simple_line(SyntaxKind::SceneHeading);
                 continue;
             }
             if self.looks_like_fountain_transition() {
                 self.in_dialogue = false;
+                self.clear_body_list_nesting();
                 self.parse_simple_line(SyntaxKind::Transition);
                 continue;
             }
@@ -438,6 +502,7 @@ impl<'a> Parser<'a> {
             }
             if self.looks_like_fountain_character_cue() {
                 self.in_dialogue = true;
+                self.clear_body_list_nesting();
                 self.parse_simple_line(SyntaxKind::CharacterCue);
                 continue;
             }
@@ -446,9 +511,11 @@ impl<'a> Parser<'a> {
                 continue;
             }
             if self.seen_fountain_scene {
+                self.clear_body_list_nesting();
                 self.parse_simple_line(SyntaxKind::Action);
                 continue;
             }
+            self.clear_body_list_nesting();
             self.parse_simple_line(SyntaxKind::Paragraph);
         }
         self.builder.finish_node();
@@ -465,6 +532,24 @@ impl<'a> Parser<'a> {
     fn looks_like_heading(&self) -> bool {
         let i = self.skip_leading_ws_offset();
         self.peek_kind(i) == Some(SyntaxKind::HeadingMarks)
+    }
+
+    fn looks_like_blockquote(&self) -> bool {
+        let i = self.skip_leading_ws_offset();
+        self.peek_kind(i) == Some(SyntaxKind::BlockquoteMark)
+    }
+
+    fn blockquote_mark_depth(&self) -> usize {
+        let mut i = self.skip_leading_ws_offset();
+        let mut depth = 0usize;
+        while self.peek_kind(i) == Some(SyntaxKind::BlockquoteMark) {
+            depth = depth.saturating_add(1);
+            i += 1;
+            if self.peek_kind(i) == Some(SyntaxKind::Whitespace) {
+                i += 1;
+            }
+        }
+        depth
     }
 
     fn looks_like_bullet(&self) -> bool {
@@ -665,6 +750,7 @@ pub fn parse(source: &str) -> Parse {
         seen_fountain_scene: false,
         yaml_key_stack: Vec::new(),
         yaml_list_index: 0,
+        body_indent_stack: Vec::new(),
     };
     parser.parse_root();
     Parse {
@@ -694,5 +780,24 @@ mod tests {
         assert!(kinds.contains(&SyntaxKind::SceneHeading));
         assert!(kinds.contains(&SyntaxKind::CharacterCue));
         assert!(kinds.contains(&SyntaxKind::Dialogue));
+    }
+
+    #[test]
+    fn deeply_nested_yaml_reports_depth_error() {
+        let mut src = String::from("---\n");
+        for i in 0..(MAX_NESTING_DEPTH + 8) {
+            src.push_str(&format!("{:width$}k{i}:\n", "", width = i * 2));
+        }
+        src.push_str("---\n");
+        let parsed = parse(&src);
+        assert_eq!(parsed.to_source(), src);
+        assert!(
+            parsed
+                .errors
+                .iter()
+                .any(|e| e.contains("maximum depth")),
+            "expected nesting depth error, got {:?}",
+            parsed.errors
+        );
     }
 }
