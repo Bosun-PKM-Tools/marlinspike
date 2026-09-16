@@ -30,6 +30,10 @@ struct Parser<'a> {
     errors: Vec<String>,
     in_dialogue: bool,
     seen_fountain_scene: bool,
+    /// Indent stack of frontmatter mapping keys (tracks `$recipe` / lists).
+    yaml_key_stack: Vec<(usize, String)>,
+    /// Next list index under the current parent path.
+    yaml_list_index: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -78,6 +82,8 @@ impl<'a> Parser<'a> {
         self.eat(SyntaxKind::Newline);
         self.builder
             .start_node(SyntaxKind::FrontmatterBody.into());
+        self.yaml_key_stack.clear();
+        self.yaml_list_index = 0;
         while !self.at_end() && !self.at(SyntaxKind::Fence) {
             if self.at(SyntaxKind::Newline) {
                 self.bump();
@@ -97,6 +103,51 @@ impl<'a> Parser<'a> {
         }
         self.eat(SyntaxKind::Newline);
         self.builder.finish_node();
+    }
+
+    fn pop_yaml_stack_to(&mut self, indent: usize) {
+        while self
+            .yaml_key_stack
+            .last()
+            .is_some_and(|(parent_indent, _)| *parent_indent >= indent)
+        {
+            self.yaml_key_stack.pop();
+        }
+    }
+
+    fn in_recipe_scope(&self) -> bool {
+        self.yaml_key_stack
+            .iter()
+            .any(|(_, key)| key == "$recipe")
+    }
+
+    fn under_recipe_key(&self, name: &str) -> bool {
+        self.in_recipe_scope()
+            && self
+                .yaml_key_stack
+                .last()
+                .is_some_and(|(_, key)| key == name)
+    }
+
+    fn recipe_attr_kind(key: &str) -> Option<SyntaxKind> {
+        match key {
+            "yield" => Some(SyntaxKind::RecipeYield),
+            "prep_time" => Some(SyntaxKind::RecipePrepTime),
+            "cook_time" => Some(SyntaxKind::RecipeCookTime),
+            "temperature" => Some(SyntaxKind::RecipeTemperature),
+            "ingredients" => Some(SyntaxKind::IngredientList),
+            "steps" => Some(SyntaxKind::StepList),
+            _ => None,
+        }
+    }
+
+    fn ingredient_field_kind(key: &str) -> Option<SyntaxKind> {
+        match key {
+            "quantity" => Some(SyntaxKind::IngredientQuantity),
+            "unit" => Some(SyntaxKind::IngredientUnit),
+            "name" => Some(SyntaxKind::IngredientName),
+            _ => None,
+        }
     }
 
     fn looks_like_yaml_comment(&self) -> bool {
@@ -130,10 +181,51 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_yaml_line(&mut self) {
+        let indent = if self.at(SyntaxKind::Whitespace) {
+            self.token_text(self.idx).chars().count()
+        } else {
+            0
+        };
+        self.pop_yaml_stack_to(indent);
+
+        let key_preview = {
+            let mut i = 0;
+            if self.at(SyntaxKind::Whitespace) {
+                i = 1;
+            }
+            if self.peek_kind(i) == Some(SyntaxKind::Ident) {
+                self.token_text(self.idx + i).to_string()
+            } else {
+                String::new()
+            }
+        };
+
+        let wrapper = if key_preview == "$recipe" {
+            Some(SyntaxKind::RecipeBlock)
+        } else if self.in_recipe_scope() {
+            // Nested fields under a list index (`0`, `1`, …) are ingredient attrs.
+            let under_index = self
+                .yaml_key_stack
+                .last()
+                .is_some_and(|(_, k)| !k.is_empty() && k.chars().all(|c| c.is_ascii_digit()));
+            if under_index {
+                Self::ingredient_field_kind(&key_preview)
+            } else {
+                Self::recipe_attr_kind(&key_preview)
+            }
+        } else {
+            None
+        };
+
+        if let Some(kind) = wrapper {
+            self.builder.start_node(kind.into());
+        }
         self.builder.start_node(SyntaxKind::YamlLine.into());
         self.eat(SyntaxKind::Whitespace);
         self.builder.start_node(SyntaxKind::YamlKey.into());
+        let mut key = String::new();
         if self.at(SyntaxKind::Ident) {
+            key = self.token_text(self.idx).to_string();
             self.bump();
         } else {
             self.errors.push("expected YAML key".into());
@@ -154,16 +246,95 @@ impl<'a> Parser<'a> {
         }
         self.eat(SyntaxKind::Newline);
         self.builder.finish_node();
+        if wrapper.is_some() {
+            self.builder.finish_node();
+        }
+
+        if !key.is_empty() {
+            let under_index = self
+                .yaml_key_stack
+                .last()
+                .is_some_and(|(_, k)| !k.is_empty() && k.chars().all(|c| c.is_ascii_digit()));
+            self.yaml_key_stack.push((indent, key));
+            if !under_index {
+                self.yaml_list_index = 0;
+            }
+        }
     }
 
     fn parse_yaml_list_item(&mut self) {
-        self.builder.start_node(SyntaxKind::YamlListItem.into());
+        let indent = if self.at(SyntaxKind::Whitespace) {
+            self.token_text(self.idx).chars().count()
+        } else {
+            0
+        };
+        self.pop_yaml_stack_to(indent);
+
+        let mapping_entry = {
+            let mut i = 0;
+            if self.at(SyntaxKind::Whitespace) {
+                i = 1;
+            }
+            // `-` then optional whitespace then Ident Colon
+            if self.peek_kind(i) == Some(SyntaxKind::Dash) {
+                i += 1;
+                if self.peek_kind(i) == Some(SyntaxKind::Whitespace) {
+                    i += 1;
+                }
+                self.peek_kind(i) == Some(SyntaxKind::Ident)
+                    && self.peek_kind(i + 1) == Some(SyntaxKind::Colon)
+            } else {
+                false
+            }
+        };
+
+        let item_kind = if self.under_recipe_key("ingredients") {
+            SyntaxKind::IngredientItem
+        } else if self.under_recipe_key("steps") {
+            SyntaxKind::StepItem
+        } else {
+            SyntaxKind::YamlListItem
+        };
+
+        let index = self.yaml_list_index;
+        self.yaml_list_index += 1;
+
+        self.builder.start_node(item_kind.into());
         self.eat(SyntaxKind::Whitespace);
         self.eat(SyntaxKind::Dash);
         if self.at(SyntaxKind::Whitespace) && self.peek_kind(1) != Some(SyntaxKind::Newline) {
             self.bump();
         }
-        self.parse_yaml_value();
+
+        if mapping_entry {
+            let field_key = self.token_text(self.idx).to_string();
+            let field_wrapper = if item_kind == SyntaxKind::IngredientItem {
+                Self::ingredient_field_kind(&field_key)
+            } else {
+                None
+            };
+            if let Some(kind) = field_wrapper {
+                self.builder.start_node(kind.into());
+            }
+            self.builder.start_node(SyntaxKind::YamlKey.into());
+            self.bump();
+            self.builder.finish_node();
+            self.eat(SyntaxKind::Colon);
+            if self.at(SyntaxKind::Whitespace) && self.peek_kind(1) != Some(SyntaxKind::Newline) {
+                self.bump();
+            }
+            self.parse_yaml_value();
+            if field_wrapper.is_some() {
+                self.builder.finish_node();
+            }
+            // Mapping list entries introduce an index segment so nested fields
+            // (`unit`, `name`) resolve under `$recipe.ingredients.N.*`.
+            self.yaml_key_stack.push((indent, index.to_string()));
+            // Keep `yaml_list_index` for sibling items under the same parent.
+        } else {
+            self.parse_yaml_value();
+        }
+
         while !self.at_end() && !self.at(SyntaxKind::Newline) {
             self.bump();
         }
@@ -449,6 +620,8 @@ pub fn parse(source: &str) -> Parse {
         errors: Vec::new(),
         in_dialogue: false,
         seen_fountain_scene: false,
+        yaml_key_stack: Vec::new(),
+        yaml_list_index: 0,
     };
     parser.parse_root();
     Parse {

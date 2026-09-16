@@ -1,0 +1,10 @@
+//! Typed syntax views over the Marlinspike Rowan CST.
+//!
+//! The green tree and surgical patchers live in [`marlinspike_ast`]. This crate
+//! exposes dialect-specific AST wrappers without rewriting trivia.
+
+pub mod recipe;
+
+pub use recipe::{
+    Ingredient, RecipeAttribute, RecipeSchema, Step, recipe_schema_from_root,
+};

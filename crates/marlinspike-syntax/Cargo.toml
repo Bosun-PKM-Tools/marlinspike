@@ -1,0 +1,12 @@
+[package]
+name = "marlinspike-syntax"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Typed AST views over Marlinspike Rowan CST nodes (recipe dialect)"
+
+[dependencies]
+marlinspike-ast.workspace = true
+serde.workspace = true
+serde_json.workspace = true

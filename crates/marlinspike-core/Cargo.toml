@@ -1,0 +1,13 @@
+[package]
+name = "marlinspike-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Core integration surface for Marlinspike CST surgery and dialects"
+
+[dependencies]
+marlinspike-ast.workspace = true
+marlinspike-syntax.workspace = true
+serde.workspace = true
+serde_json.workspace = true

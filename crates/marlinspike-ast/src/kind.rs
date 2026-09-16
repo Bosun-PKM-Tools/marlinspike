@@ -2,8 +2,9 @@ use std::fmt;
 
 /// Concrete syntax kinds for Marlinspike notes (frontmatter + multi-dialect body).
 ///
-/// Dual-scope frontmatter (`$pkm` + realm blocks such as `$realm` / `$lore`) is
-/// represented as ordinary YAML lines; `$`-prefixed idents are first-class tokens.
+/// Dual-scope frontmatter (`$pkm` + realm blocks such as `$realm` / `$lore` /
+/// `$recipe`) is represented as ordinary YAML lines; `$`-prefixed idents are
+/// first-class tokens. Recipe list entries use dedicated ingredient/step nodes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u16)]
 pub enum SyntaxKind {
@@ -40,8 +41,20 @@ pub enum SyntaxKind {
     Parenthetical,
     Transition,
     Action,
-    // Recipe / outline helpers
+    // Recipe dialect (frontmatter + body)
     RecipeSection,
+    RecipeBlock,
+    IngredientList,
+    IngredientItem,
+    IngredientQuantity,
+    IngredientUnit,
+    IngredientName,
+    StepList,
+    StepItem,
+    RecipeYield,
+    RecipePrepTime,
+    RecipeCookTime,
+    RecipeTemperature,
     Error,
 }
 
