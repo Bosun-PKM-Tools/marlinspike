@@ -8,6 +8,7 @@ pub use marlinspike_ast::{
     SyntaxKind, SyntaxNode,
 };
 pub use marlinspike_syntax::{
-    convert_recipe_units, recipe_schema_from_root, scale_recipe_yield, ConvertError,
-    Ingredient, RecipeAttribute, RecipeSchema, ScaleError, Step, UnitSystem,
+    convert_recipe_units, insert_recipe_step, recipe_schema_from_root, reorder_recipe_steps,
+    scale_recipe_yield, ConvertError, Ingredient, RecipeAttribute, RecipeSchema, ScaleError, Step,
+    StepError, UnitSystem,
 };

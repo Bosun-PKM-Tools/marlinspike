@@ -6,9 +6,11 @@
 pub mod convert;
 pub mod recipe;
 pub mod scale;
+pub mod steps;
 
 pub use convert::{convert_recipe_units, ConvertError, UnitSystem};
 pub use recipe::{
     Ingredient, RecipeAttribute, RecipeSchema, Step, recipe_schema_from_root,
 };
 pub use scale::{scale_recipe_yield, ScaleError};
+pub use steps::{insert_recipe_step, reorder_recipe_steps, StepError};

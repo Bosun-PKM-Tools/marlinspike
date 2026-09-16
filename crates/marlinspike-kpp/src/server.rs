@@ -3,7 +3,9 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 
 use marlinspike_ast::{apply_frontmatter_patch, parse, syntax_to_json};
-use marlinspike_syntax::{convert_recipe_units, scale_recipe_yield, UnitSystem};
+use marlinspike_syntax::{
+    convert_recipe_units, insert_recipe_step, reorder_recipe_steps, scale_recipe_yield, UnitSystem,
+};
 use serde_json::{json, Value};
 
 use crate::error::Result;
@@ -82,6 +84,8 @@ fn dispatch(method: &str, params: Option<&Value>) -> std::result::Result<Value, 
         "marlinspike.patch_frontmatter" => patch_frontmatter(params),
         "marlinspike.scale_recipe" => scale_recipe(params),
         "marlinspike.convert_units" => convert_units(params),
+        "marlinspike.reorder_steps" => reorder_steps(params),
+        "marlinspike.insert_step" => insert_step(params),
         "marlinspike.parse_cst" => parse_cst(params),
         other => Err(JsonRpcError::method_not_found(other)),
     }
@@ -185,6 +189,70 @@ fn convert_units(params: Option<&Value>) -> std::result::Result<Value, JsonRpcEr
         "target_system": target_raw,
         "path": path.display().to_string(),
     }))
+}
+
+fn reorder_steps(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    let path = require_path(params, "path")?;
+    let order = require_usize_array(params, "order")?;
+
+    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let reordered = reorder_recipe_steps(&source, &order).map_err(|err| {
+        JsonRpcError::application(
+            err.to_string(),
+            Some(json!({ "path": path.display().to_string() })),
+        )
+    })?;
+    fs::write(&path, &reordered).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+
+    Ok(json!({
+        "ok": true,
+        "reordered": true,
+        "order": order,
+        "path": path.display().to_string(),
+    }))
+}
+
+fn insert_step(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    let path = require_path(params, "path")?;
+    let index = params
+        .and_then(|p| p.get("index"))
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| JsonRpcError::invalid_params("params.index must be a non-negative integer"))?
+        as usize;
+    let content = params
+        .and_then(|p| p.get("content"))
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| JsonRpcError::invalid_params("params.content must be a string"))?;
+
+    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let inserted = insert_recipe_step(&source, index, content).map_err(|err| {
+        JsonRpcError::application(
+            err.to_string(),
+            Some(json!({ "path": path.display().to_string() })),
+        )
+    })?;
+    fs::write(&path, &inserted).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+
+    Ok(json!({
+        "ok": true,
+        "inserted": true,
+        "index": index,
+        "path": path.display().to_string(),
+    }))
+}
+
+fn require_usize_array(params: Option<&Value>, key: &str) -> std::result::Result<Vec<usize>, JsonRpcError> {
+    let arr = params
+        .and_then(|p| p.get(key))
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| JsonRpcError::invalid_params(format!("params.{key} must be an array of integers")))?;
+    arr.iter()
+        .map(|v| {
+            v.as_u64()
+                .map(|n| n as usize)
+                .ok_or_else(|| JsonRpcError::invalid_params(format!("params.{key} must be an array of integers")))
+        })
+        .collect()
 }
 
 fn require_path(params: Option<&Value>, key: &str) -> std::result::Result<PathBuf, JsonRpcError> {
