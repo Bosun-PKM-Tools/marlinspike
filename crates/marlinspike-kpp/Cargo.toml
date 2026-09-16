@@ -1,0 +1,17 @@
+[package]
+name = "marlinspike-kpp"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Stdio JSON-RPC 2.0 adapter for Marlinspike; no sockets"
+
+[[bin]]
+name = "marlinspike-kpp"
+path = "src/main.rs"
+
+[dependencies]
+marlinspike-ast.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

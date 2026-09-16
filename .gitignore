@@ -34,3 +34,7 @@ env/
 /logs/
 /web/node_modules/
 /web/dist/
+
+# Rust
+/target/
+**/target/

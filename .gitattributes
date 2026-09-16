@@ -1,0 +1,3 @@
+# Keep the lossless CST acid fixture on disk with CRLF so round-trip tests
+# exercise Windows line endings regardless of core.autocrlf.
+fixtures/notes/dual_scope_crlf.md text eol=crlf

@@ -1,0 +1,13 @@
+[package]
+name = "marlinspike-ast"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Rowan CST for Marlinspike notes with trivia-preserving frontmatter patches"
+
+[dependencies]
+rowan.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

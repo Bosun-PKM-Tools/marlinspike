@@ -1,0 +1,91 @@
+use std::fmt;
+
+/// Concrete syntax kinds for Marlinspike notes (frontmatter + multi-dialect body).
+///
+/// Dual-scope frontmatter (`$pkm` + realm blocks such as `$realm` / `$lore`) is
+/// represented as ordinary YAML lines; `$`-prefixed idents are first-class tokens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(u16)]
+pub enum SyntaxKind {
+    // Tokens
+    Whitespace = 0,
+    Newline,
+    Text,
+    Fence,
+    HeadingMarks,
+    Colon,
+    Dash,
+    Asterisk,
+    Ident,
+    Number,
+    Quote,
+    BlockquoteMark,
+    // Nodes
+    Root,
+    Frontmatter,
+    FrontmatterBody,
+    YamlLine,
+    YamlListItem,
+    YamlComment,
+    YamlKey,
+    YamlValue,
+    Body,
+    Heading,
+    BulletItem,
+    Paragraph,
+    // Fountain
+    SceneHeading,
+    CharacterCue,
+    Dialogue,
+    Parenthetical,
+    Transition,
+    Action,
+    // Recipe / outline helpers
+    RecipeSection,
+    Error,
+}
+
+impl SyntaxKind {
+    /// True for whitespace and newlines retained in the CST (never dropped).
+    pub fn is_trivia(self) -> bool {
+        matches!(self, Self::Whitespace | Self::Newline)
+    }
+
+    /// True for composite nodes (`Root` and later discriminants), not tokens.
+    pub fn is_node(self) -> bool {
+        (self as u16) >= Self::Root as u16
+    }
+}
+
+impl From<SyntaxKind> for rowan::SyntaxKind {
+    fn from(kind: SyntaxKind) -> Self {
+        Self(kind as u16)
+    }
+}
+
+impl fmt::Display for SyntaxKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{self:?}")
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum MarlinspikeLanguage {}
+
+impl rowan::Language for MarlinspikeLanguage {
+    type Kind = SyntaxKind;
+
+    fn kind_from_raw(raw: rowan::SyntaxKind) -> Self::Kind {
+        assert!(raw.0 <= SyntaxKind::Error as u16);
+        // Discriminants are contiguous from 0.
+        unsafe { std::mem::transmute::<u16, SyntaxKind>(raw.0) }
+    }
+
+    fn kind_to_raw(kind: Self::Kind) -> rowan::SyntaxKind {
+        kind.into()
+    }
+}
+
+pub type SyntaxNode = rowan::SyntaxNode<MarlinspikeLanguage>;
+pub type SyntaxToken = rowan::SyntaxToken<MarlinspikeLanguage>;
+pub type SyntaxElement = rowan::SyntaxElement<MarlinspikeLanguage>;
