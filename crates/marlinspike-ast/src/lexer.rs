@@ -10,8 +10,8 @@ pub struct Token {
 
 /// Lex `source` into a complete covering of tokens. No byte is skipped.
 ///
-/// `$pkm` / `$realm` / `$lore` scopes are emitted as single [`SyntaxKind::Ident`]
-/// tokens so dual-scope frontmatter round-trips losslessly.
+/// `$pkm` / `$realm` / `$lore` / `$recipe` scopes are emitted as single
+/// [`SyntaxKind::Ident`] tokens so dual-scope frontmatter round-trips losslessly.
 pub fn tokenize(source: &str) -> Vec<Token> {
     let mut lexer = Lexer {
         src: source,
@@ -123,7 +123,7 @@ impl<'a> Lexer<'a> {
             return Some(self.emit(SyntaxKind::Quote, 1));
         }
 
-        // Dual-scope namespaces: `$pkm`, `$realm`, `$lore`, …
+        // Dual-scope namespaces: `$pkm`, `$realm`, `$lore`, `$recipe`, …
         if rest.as_bytes().first() == Some(&b'$') {
             if let Some(tail) = rest.get(1..) {
                 let n = ident_len(tail);

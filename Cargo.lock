@@ -37,6 +37,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "marlinspike-core"
+version = "0.1.0"
+dependencies = [
+ "marlinspike-ast",
+ "marlinspike-syntax",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "marlinspike-kpp"
 version = "0.1.0"
 dependencies = [
@@ -44,6 +54,15 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "marlinspike-syntax"
+version = "0.1.0"
+dependencies = [
+ "marlinspike-ast",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -2,6 +2,8 @@
 resolver = "2"
 members = [
     "crates/marlinspike-ast",
+    "crates/marlinspike-syntax",
+    "crates/marlinspike-core",
     "crates/marlinspike-kpp",
 ]
 
@@ -13,6 +15,8 @@ license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 marlinspike-ast = { path = "crates/marlinspike-ast" }
+marlinspike-syntax = { path = "crates/marlinspike-syntax" }
+marlinspike-core = { path = "crates/marlinspike-core" }
 marlinspike-kpp = { path = "crates/marlinspike-kpp" }
 rowan = "0.15"
 serde = { version = "1.0", features = ["derive"] }
