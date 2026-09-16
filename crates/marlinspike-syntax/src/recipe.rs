@@ -61,6 +61,8 @@ pub fn recipe_schema_from_root(root: &SyntaxNode) -> Option<RecipeSchema> {
     let mut recipe_indent = 0usize;
     let mut section: Section = Section::None;
     let mut current_ingredient: Option<Ingredient> = None;
+    // Indent of top-level `$recipe.steps` items; nested sub-lists are ignored.
+    let mut step_item_indent: Option<usize> = None;
 
     for child in body.children() {
         let line = unwrap_entry(&child);
@@ -110,8 +112,20 @@ pub fn recipe_schema_from_root(root: &SyntaxNode) -> Option<RecipeSchema> {
                     }
                 }
                 Section::Steps => {
-                    if let Some(text) = value {
-                        schema.steps.push(Step { text });
+                    match step_item_indent {
+                        None => {
+                            step_item_indent = Some(indent);
+                            if let Some(text) = value {
+                                schema.steps.push(Step { text });
+                            }
+                        }
+                        Some(top) if indent == top => {
+                            if let Some(text) = value {
+                                schema.steps.push(Step { text });
+                            }
+                        }
+                        // Nested sub-list under a step — not a top-level instruction.
+                        _ => {}
                     }
                 }
                 Section::None => {}
@@ -123,30 +137,36 @@ pub fn recipe_schema_from_root(root: &SyntaxNode) -> Option<RecipeSchema> {
             Some("yield") => {
                 flush_ingredient(&mut schema, &mut current_ingredient);
                 section = Section::None;
+                step_item_indent = None;
                 schema.yield_amount = value;
             }
             Some("prep_time") => {
                 flush_ingredient(&mut schema, &mut current_ingredient);
                 section = Section::None;
+                step_item_indent = None;
                 schema.prep_time = value;
             }
             Some("cook_time") => {
                 flush_ingredient(&mut schema, &mut current_ingredient);
                 section = Section::None;
+                step_item_indent = None;
                 schema.cook_time = value;
             }
             Some("temperature") => {
                 flush_ingredient(&mut schema, &mut current_ingredient);
                 section = Section::None;
+                step_item_indent = None;
                 schema.temperature = value;
             }
             Some("ingredients") => {
                 flush_ingredient(&mut schema, &mut current_ingredient);
                 section = Section::Ingredients;
+                step_item_indent = None;
             }
             Some("steps") => {
                 flush_ingredient(&mut schema, &mut current_ingredient);
                 section = Section::Steps;
+                step_item_indent = None;
             }
             Some(field) if section == Section::Ingredients => {
                 if let Some(ing) = current_ingredient.as_mut() {
