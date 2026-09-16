@@ -20,8 +20,8 @@ pub enum PatchError {
 
 /// Apply a JSON object patch to YAML frontmatter via Rowan green-token splices.
 ///
-/// Dual-scope keys such as `$pkm`, `$realm` / `$lore`, and `$recipe` are addressed
-/// as nested objects. List entries use numeric path segments
+/// Dual-scope keys such as `$pkm`, `$realm` / `$lore`, `$recipe`, and `$nutrition`
+/// are addressed as nested objects. List entries use numeric path segments
 /// (`$recipe.ingredients.0.quantity`). Body bytes (including trailing whitespace
 /// and CRLF) are never rewritten. Adjacent scopes are left byte-identical.
 ///
@@ -56,22 +56,34 @@ pub fn apply_frontmatter_patch(source: &str, patch: &Value) -> Result<String, Pa
 
 fn validate_recipe_path(path: &str) -> Result<(), PatchError> {
     let segments: Vec<&str> = path.split('.').filter(|s| !s.is_empty()).collect();
-    if segments.first() != Some(&"$recipe") {
-        return Ok(());
-    }
-    if segments.len() < 2 {
-        return Err(PatchError::InvalidRecipeSchema(path.to_string()));
-    }
-    match segments.as_slice() {
-        ["$recipe", "yield" | "prep_time" | "cook_time" | "temperature"] => Ok(()),
-        ["$recipe", "ingredients", idx, field]
-            if is_index(idx) && matches!(*field, "quantity" | "unit" | "name") =>
-        {
-            Ok(())
+    match segments.first().copied() {
+        Some("$recipe") => {
+            if segments.len() < 2 {
+                return Err(PatchError::InvalidRecipeSchema(path.to_string()));
+            }
+            match segments.as_slice() {
+                ["$recipe", "yield" | "prep_time" | "cook_time" | "temperature"] => Ok(()),
+                ["$recipe", "ingredients", idx, field]
+                    if is_index(idx) && matches!(*field, "quantity" | "unit" | "name") =>
+                {
+                    Ok(())
+                }
+                ["$recipe", "steps", idx] if is_index(idx) => Ok(()),
+                ["$recipe", "steps", idx, "text"] if is_index(idx) => Ok(()),
+                _ => Err(PatchError::InvalidRecipeSchema(path.to_string())),
+            }
         }
-        ["$recipe", "steps", idx] if is_index(idx) => Ok(()),
-        ["$recipe", "steps", idx, "text"] if is_index(idx) => Ok(()),
-        _ => Err(PatchError::InvalidRecipeSchema(path.to_string())),
+        Some("$nutrition") => {
+            if segments.len() < 2 {
+                return Err(PatchError::InvalidRecipeSchema(path.to_string()));
+            }
+            match segments.as_slice() {
+                ["$nutrition", "protein" | "carbs" | "carbohydrates" | "fat" | "calories"
+                | "kcal" | "fiber" | "sugar" | "sodium" | "servings"] => Ok(()),
+                _ => Err(PatchError::InvalidRecipeSchema(path.to_string())),
+            }
+        }
+        _ => Ok(()),
     }
 }
 
@@ -190,6 +202,13 @@ fn is_yaml_entry(kind: SyntaxKind) -> bool {
             | SyntaxKind::IngredientUnit
             | SyntaxKind::IngredientName
             | SyntaxKind::StepList
+            | SyntaxKind::NutritionBlock
+            | SyntaxKind::NutritionProtein
+            | SyntaxKind::NutritionCarbs
+            | SyntaxKind::NutritionFat
+            | SyntaxKind::NutritionCalories
+            | SyntaxKind::NutritionFiber
+            | SyntaxKind::NutritionServings
     )
 }
 

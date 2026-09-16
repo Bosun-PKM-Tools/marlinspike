@@ -81,6 +81,12 @@ fn strip_yaml_quotes(s: &str) -> &str {
     s
 }
 
+/// Scale a labeled amount string (`"1/2"`, `4 servings`, `12g`) by `factor`,
+/// preserving fraction / mixed / decimal style and any unit suffix.
+pub(crate) fn scale_amount_preserving_suffix(raw: &str, factor: f64) -> Result<String, ()> {
+    scale_labeled_amount(raw, factor)
+}
+
 fn scale_labeled_amount(raw: &str, factor: f64) -> Result<String, ()> {
     let inner = strip_yaml_quotes(raw);
     let (num, suffix) = split_leading_amount(inner)?;

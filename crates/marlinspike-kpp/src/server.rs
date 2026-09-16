@@ -4,7 +4,8 @@ use std::path::PathBuf;
 
 use marlinspike_ast::{apply_frontmatter_patch, parse, syntax_to_json};
 use marlinspike_syntax::{
-    convert_recipe_units, insert_recipe_step, reorder_recipe_steps, scale_recipe_yield, UnitSystem,
+    convert_recipe_units, insert_recipe_step, reorder_recipe_steps, scale_nutrition,
+    scale_recipe_yield, UnitSystem,
 };
 use serde_json::{json, Value};
 
@@ -83,6 +84,7 @@ fn dispatch(method: &str, params: Option<&Value>) -> std::result::Result<Value, 
         "marlinspike.parse_ast" => parse_ast(params),
         "marlinspike.patch_frontmatter" => patch_frontmatter(params),
         "marlinspike.scale_recipe" => scale_recipe(params),
+        "marlinspike.scale_nutrition" => scale_nutrition_rpc(params),
         "marlinspike.convert_units" => convert_units(params),
         "marlinspike.reorder_steps" => reorder_steps(params),
         "marlinspike.insert_step" => insert_step(params),
@@ -147,6 +149,30 @@ fn scale_recipe(params: Option<&Value>) -> std::result::Result<Value, JsonRpcErr
 
     let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let scaled = scale_recipe_yield(&source, factor).map_err(|err| {
+        JsonRpcError::application(
+            err.to_string(),
+            Some(json!({ "path": path.display().to_string() })),
+        )
+    })?;
+    fs::write(&path, &scaled).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+
+    Ok(json!({
+        "ok": true,
+        "scaled": true,
+        "factor": factor,
+        "path": path.display().to_string(),
+    }))
+}
+
+fn scale_nutrition_rpc(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    let path = require_path(params, "path")?;
+    let factor = params
+        .and_then(|p| p.get("factor"))
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| JsonRpcError::invalid_params("params.factor must be a number"))?;
+
+    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let scaled = scale_nutrition(&source, factor).map_err(|err| {
         JsonRpcError::application(
             err.to_string(),
             Some(json!({ "path": path.display().to_string() })),

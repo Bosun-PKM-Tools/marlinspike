@@ -121,6 +121,12 @@ impl<'a> Parser<'a> {
             .any(|(_, key)| key == "$recipe")
     }
 
+    fn in_nutrition_scope(&self) -> bool {
+        self.yaml_key_stack
+            .iter()
+            .any(|(_, key)| key == "$nutrition")
+    }
+
     fn under_recipe_key(&self, name: &str) -> bool {
         self.in_recipe_scope()
             && self
@@ -137,6 +143,18 @@ impl<'a> Parser<'a> {
             "temperature" => Some(SyntaxKind::RecipeTemperature),
             "ingredients" => Some(SyntaxKind::IngredientList),
             "steps" => Some(SyntaxKind::StepList),
+            _ => None,
+        }
+    }
+
+    fn nutrition_attr_kind(key: &str) -> Option<SyntaxKind> {
+        match key {
+            "protein" => Some(SyntaxKind::NutritionProtein),
+            "carbs" | "carbohydrates" => Some(SyntaxKind::NutritionCarbs),
+            "fat" => Some(SyntaxKind::NutritionFat),
+            "calories" | "kcal" => Some(SyntaxKind::NutritionCalories),
+            "fiber" => Some(SyntaxKind::NutritionFiber),
+            "servings" => Some(SyntaxKind::NutritionServings),
             _ => None,
         }
     }
@@ -202,6 +220,8 @@ impl<'a> Parser<'a> {
 
         let wrapper = if key_preview == "$recipe" {
             Some(SyntaxKind::RecipeBlock)
+        } else if key_preview == "$nutrition" {
+            Some(SyntaxKind::NutritionBlock)
         } else if self.in_recipe_scope() {
             // Nested fields under a list index (`0`, `1`, …) are ingredient attrs.
             let under_index = self
@@ -213,6 +233,8 @@ impl<'a> Parser<'a> {
             } else {
                 Self::recipe_attr_kind(&key_preview)
             }
+        } else if self.in_nutrition_scope() {
+            Self::nutrition_attr_kind(&key_preview)
         } else {
             None
         };
@@ -379,6 +401,11 @@ impl<'a> Parser<'a> {
                 self.bump();
                 continue;
             }
+            if self.looks_like_nutrition_section() {
+                self.in_dialogue = false;
+                self.parse_simple_line(SyntaxKind::NutritionSection);
+                continue;
+            }
             if self.looks_like_recipe_section() {
                 self.in_dialogue = false;
                 self.parse_simple_line(SyntaxKind::RecipeSection);
@@ -459,6 +486,22 @@ impl<'a> Parser<'a> {
         matches!(
             label.as_str(),
             "ingredients" | "instructions" | "directions" | "notes" | "yield" | "servings"
+        )
+    }
+
+    fn looks_like_nutrition_section(&self) -> bool {
+        let i = self.skip_leading_ws_offset();
+        if self.peek_kind(i) != Some(SyntaxKind::HeadingMarks) {
+            return false;
+        }
+        let mut j = i + 1;
+        if self.peek_kind(j) == Some(SyntaxKind::Whitespace) {
+            j += 1;
+        }
+        let label = self.token_text(self.idx + j).to_ascii_lowercase();
+        matches!(
+            label.as_str(),
+            "nutrition" | "macros" | "macronutrients" | "nutritionfacts"
         )
     }
 

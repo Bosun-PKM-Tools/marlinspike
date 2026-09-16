@@ -2,7 +2,7 @@
 //!
 //! Every input byte is retained as a token so [`Parse::to_source`] round-trips,
 //! including Markdown hard-break trailing spaces and CRLF newlines. Dual-scope
-//! frontmatter (`$pkm` + realm / `$recipe` blocks) is first-class in the lexer and CST.
+//! frontmatter (`$pkm` + realm / `$recipe` / `$nutrition` blocks) is first-class in the lexer and CST.
 //!
 //! ```
 //! use marlinspike_ast::{apply_frontmatter_patch, parse};
@@ -108,6 +108,14 @@ fn kind_to_type(kind: SyntaxKind) -> &'static str {
         SyntaxKind::RecipePrepTime => "recipe_prep_time",
         SyntaxKind::RecipeCookTime => "recipe_cook_time",
         SyntaxKind::RecipeTemperature => "recipe_temperature",
+        SyntaxKind::NutritionSection => "nutrition_section",
+        SyntaxKind::NutritionBlock => "nutrition_block",
+        SyntaxKind::NutritionProtein => "nutrition_protein",
+        SyntaxKind::NutritionCarbs => "nutrition_carbs",
+        SyntaxKind::NutritionFat => "nutrition_fat",
+        SyntaxKind::NutritionCalories => "nutrition_calories",
+        SyntaxKind::NutritionFiber => "nutrition_fiber",
+        SyntaxKind::NutritionServings => "nutrition_servings",
         _ => "node",
     }
 }
