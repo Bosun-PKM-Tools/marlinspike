@@ -5,6 +5,7 @@
 
 pub mod fs;
 pub mod tasks;
+pub mod transclusion;
 pub mod vault;
 
 pub use fs::{
@@ -22,4 +23,7 @@ pub use marlinspike_syntax::{
     Step, StepError, UnitSystem,
 };
 pub use tasks::{toggle_task_state, SyntaxError, TaskState};
+pub use transclusion::{
+    find_transclusions, replace_transclusion, Transclusion, TransclusionError,
+};
 pub use vault::{toggle_task_in_vault, ChangeRecord, VaultError};
