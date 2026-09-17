@@ -3,11 +3,15 @@
 //! Re-exports the Rowan patcher and recipe dialect typed views used by KPP and
 //! acid tests.
 
+pub mod cst;
 pub mod fs;
 pub mod tasks;
 pub mod transclusion;
 pub mod vault;
 
+pub use cst::{
+    apply_batch_mutations, apply_batch_mutations_to_path, BatchError, Operation,
+};
 pub use fs::{
     scan_vault_changes, write_atomic, ChangeSet, FileRecord, FsError, VaultManifest,
 };
