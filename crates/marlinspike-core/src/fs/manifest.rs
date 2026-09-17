@@ -175,20 +175,20 @@ fn collect_files(
                 continue;
             }
             let rel = path.strip_prefix(root).unwrap_or(&path);
-            out.insert(rel_key(rel), path);
+            out.insert(relative_key(rel), path);
         }
     }
     Ok(())
 }
 
-fn rel_key(rel: &Path) -> String {
+pub(crate) fn relative_key(rel: &Path) -> String {
     rel.components()
         .map(|c| c.as_os_str().to_string_lossy())
         .collect::<Vec<_>>()
         .join("/")
 }
 
-fn mtime_ns(meta: &fs::Metadata) -> std::io::Result<u64> {
+pub(crate) fn mtime_ns(meta: &fs::Metadata) -> std::io::Result<u64> {
     let modified = meta.modified()?;
     Ok(modified
         .duration_since(UNIX_EPOCH)
@@ -198,6 +198,14 @@ fn mtime_ns(meta: &fs::Metadata) -> std::io::Result<u64> {
                 .saturating_add(u64::from(d.subsec_nanos()))
         })
         .unwrap_or(0))
+}
+
+pub(crate) fn sha256_bytes(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    for chunk in bytes.chunks(STREAM_BUF) {
+        hasher.update(chunk);
+    }
+    format!("{:x}", hasher.finalize())
 }
 
 fn sha256_file(path: &Path) -> Result<String, FsError> {
