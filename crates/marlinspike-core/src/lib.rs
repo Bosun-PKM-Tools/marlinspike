@@ -28,5 +28,7 @@ pub use transclusion::{
     TransclusionError,
 };
 pub use vault::{
-    find_vault_root, record_file_in_manifest, toggle_task_in_vault, ChangeRecord, VaultError,
+    decrypt_vault_note, decrypt_vault_payload, encrypt_vault_note, encrypt_vault_payload,
+    find_vault_root, record_file_in_manifest, split_frontmatter_and_body, toggle_task_in_vault,
+    ChangeRecord, CryptoError, VaultError,
 };
