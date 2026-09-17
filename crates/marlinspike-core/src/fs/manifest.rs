@@ -2,6 +2,10 @@
 //!
 //! Unchanged files are classified from `mtime_ns` + `size` only — their bodies
 //! are not re-read. Missing files stay in the manifest with `is_tombstone = true`.
+//!
+//! Live-file metadata and hashing run concurrently via Rayon; aggregation into
+//! `ChangeSet` / `VaultManifest` is done on the calling thread after workers
+//! finish (no shared mutable state across threads).
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -9,6 +13,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -57,11 +62,26 @@ impl VaultManifest {
     }
 }
 
+#[derive(Debug)]
+enum LiveKind {
+    Added,
+    Modified,
+    Unchanged,
+}
+
+#[derive(Debug)]
+struct LiveOutcome {
+    key: String,
+    kind: LiveKind,
+    record: FileRecord,
+}
+
 /// Diff `vault_root` against `previous_manifest`.
 ///
-/// Live files whose stored `mtime_ns` and `size` still match are listed as
-/// `unchanged` without hashing. Paths present in the previous manifest but
-/// missing on disk are recorded with `is_tombstone = true`.
+/// Directory entries are collected first, then metadata comparison and hashing
+/// run in a Rayon worker pool. Live files whose stored `mtime_ns` and `size`
+/// still match are listed as `unchanged` without hashing. Paths present in the
+/// previous manifest but missing on disk are recorded with `is_tombstone = true`.
 pub fn scan_vault_changes(
     vault_root: &Path,
     previous_manifest: Option<&VaultManifest>,
@@ -70,53 +90,30 @@ pub fn scan_vault_changes(
     collect_files(vault_root, vault_root, &mut on_disk)?;
 
     let prev_files = previous_manifest.map(|m| &m.files);
+
+    // Parallel metadata / hash phase — each worker owns its outcome; no shared
+    // mutable aggregation across threads.
+    let mut outcomes: Vec<LiveOutcome> = on_disk
+        .par_iter()
+        .map(|(key, path)| process_live_file(key, path, prev_files))
+        .collect::<Result<Vec<_>, FsError>>()?;
+
+    // Restore BTreeMap key order so ChangeSet vectors match the serial scanner.
+    outcomes.sort_by(|a, b| a.key.cmp(&b.key));
+
     let mut added = Vec::new();
     let mut modified = Vec::new();
     let mut unchanged = Vec::new();
     let mut tombstoned = Vec::new();
     let mut files: BTreeMap<String, FileRecord> = BTreeMap::new();
 
-    for (key, path) in &on_disk {
-        let meta = fs::metadata(path)?;
-        let mtime = mtime_ns(&meta)?;
-        let size = meta.len();
-        let prev_rec = prev_files.and_then(|p| p.get(key));
-
-        let record = if let Some(prev_rec) = prev_rec {
-            if !prev_rec.is_tombstone && prev_rec.mtime_ns == mtime && prev_rec.size == size {
-                unchanged.push(key.clone());
-                FileRecord {
-                    mtime_ns: mtime,
-                    size,
-                    sha256: prev_rec.sha256.clone(),
-                    is_tombstone: false,
-                }
-            } else {
-                let sha256 = sha256_file(path)?;
-                if prev_rec.is_tombstone {
-                    added.push(key.clone());
-                } else if sha256 != prev_rec.sha256 {
-                    modified.push(key.clone());
-                } else {
-                    unchanged.push(key.clone());
-                }
-                FileRecord {
-                    mtime_ns: mtime,
-                    size,
-                    sha256,
-                    is_tombstone: false,
-                }
-            }
-        } else {
-            added.push(key.clone());
-            FileRecord {
-                mtime_ns: mtime,
-                size,
-                sha256: sha256_file(path)?,
-                is_tombstone: false,
-            }
-        };
-        files.insert(key.clone(), record);
+    for outcome in outcomes {
+        match outcome.kind {
+            LiveKind::Added => added.push(outcome.key.clone()),
+            LiveKind::Modified => modified.push(outcome.key.clone()),
+            LiveKind::Unchanged => unchanged.push(outcome.key.clone()),
+        }
+        files.insert(outcome.key, outcome.record);
     }
 
     if let Some(prev_files) = prev_files {
@@ -148,6 +145,66 @@ pub fn scan_vault_changes(
         unchanged,
         tombstoned,
         manifest: VaultManifest { files },
+    })
+}
+
+fn process_live_file(
+    key: &str,
+    path: &Path,
+    prev_files: Option<&BTreeMap<String, FileRecord>>,
+) -> Result<LiveOutcome, FsError> {
+    let meta = fs::metadata(path)?;
+    let mtime = mtime_ns(&meta)?;
+    let size = meta.len();
+    let prev_rec = prev_files.and_then(|p| p.get(key));
+
+    let (kind, record) = if let Some(prev_rec) = prev_rec {
+        if !prev_rec.is_tombstone && prev_rec.mtime_ns == mtime && prev_rec.size == size {
+            // Fast path: fingerprint match — reuse prior hash, skip body read.
+            (
+                LiveKind::Unchanged,
+                FileRecord {
+                    mtime_ns: mtime,
+                    size,
+                    sha256: prev_rec.sha256.clone(),
+                    is_tombstone: false,
+                },
+            )
+        } else {
+            let sha256 = sha256_file(path)?;
+            let kind = if prev_rec.is_tombstone {
+                LiveKind::Added
+            } else if sha256 != prev_rec.sha256 {
+                LiveKind::Modified
+            } else {
+                LiveKind::Unchanged
+            };
+            (
+                kind,
+                FileRecord {
+                    mtime_ns: mtime,
+                    size,
+                    sha256,
+                    is_tombstone: false,
+                },
+            )
+        }
+    } else {
+        (
+            LiveKind::Added,
+            FileRecord {
+                mtime_ns: mtime,
+                size,
+                sha256: sha256_file(path)?,
+                is_tombstone: false,
+            },
+        )
+    };
+
+    Ok(LiveOutcome {
+        key: key.to_string(),
+        kind,
+        record,
     })
 }
 
