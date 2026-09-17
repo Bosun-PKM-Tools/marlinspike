@@ -14,8 +14,10 @@ pub use cst::{
     text_range, BatchError, CstCache, Operation, RangeEditError, DEFAULT_CST_CACHE_CAPACITY,
 };
 pub use fs::{
-    build_graph_index, extract_note_edges, scan_vault_changes, write_atomic, ChangeSet, EdgeKind,
-    FileRecord, FsError, GraphIndex, NoteEdges, OutboundEdge, RelationTarget, StringId,
+    build_graph_index, extract_note_edges, find_link_candidates, find_urn_candidates,
+    find_urn_candidates_scalar, find_wikilink_candidates, find_wikilink_candidates_scalar,
+    scan_vault_changes, write_atomic, ChangeSet, EdgeKind, FileRecord, FsError, GraphIndex,
+    LinkCandidate, LinkCandidateKind, NoteEdges, OutboundEdge, RelationTarget, StringId,
     TransclusionTarget, VaultManifest,
 };
 pub use marlinspike_ast::{
