@@ -4,6 +4,15 @@
 //! persists it with [`crate::write_atomic`], then patches only that path's
 //! `.bosun/state.json` fingerprint. Sibling entries are left untouched and the
 //! vault is not re-walked.
+//!
+//! Age envelope helpers for sovereign note bodies live in [`crypto`].
+
+pub mod crypto;
+
+pub use crypto::{
+    decrypt_vault_note, decrypt_vault_payload, encrypt_vault_note, encrypt_vault_payload,
+    split_frontmatter_and_body, CryptoError,
+};
 
 use std::fs;
 use std::io;
