@@ -1,4 +1,4 @@
-//! Integration façade for Marlinspike CST surgery.
+//! Integration facade for Marlinspike CST surgery.
 //!
 //! Re-exports the Rowan patcher and recipe dialect typed views used by KPP and
 //! acid tests.
@@ -13,7 +13,9 @@ pub use cst::{
     apply_batch_mutations, apply_batch_mutations_to_path, BatchError, Operation,
 };
 pub use fs::{
-    scan_vault_changes, write_atomic, ChangeSet, FileRecord, FsError, VaultManifest,
+    build_graph_index, extract_note_edges, scan_vault_changes, write_atomic, ChangeSet, EdgeKind,
+    FileRecord, FsError, GraphIndex, NoteEdges, OutboundEdge, RelationTarget, StringId,
+    TransclusionTarget, VaultManifest,
 };
 pub use marlinspike_ast::{
     apply_frontmatter_patch, apply_surgical_patch, parse, syntax_to_json, Parse, PatchError,
