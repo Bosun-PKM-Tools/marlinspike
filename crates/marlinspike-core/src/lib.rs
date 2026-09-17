@@ -24,6 +24,9 @@ pub use marlinspike_syntax::{
 };
 pub use tasks::{toggle_task_state, SyntaxError, TaskState};
 pub use transclusion::{
-    find_transclusions, replace_transclusion, Transclusion, TransclusionError,
+    find_transclusions, replace_transclusion, replace_transclusion_at_offset, Transclusion,
+    TransclusionError,
 };
-pub use vault::{toggle_task_in_vault, ChangeRecord, VaultError};
+pub use vault::{
+    find_vault_root, record_file_in_manifest, toggle_task_in_vault, ChangeRecord, VaultError,
+};

@@ -33,6 +33,10 @@ impl Transclusion {
 pub enum TransclusionError {
     #[error("transclusion index {index} out of range for {count} blocks")]
     IndexOutOfRange { index: usize, count: usize },
+    #[error("byte offset {offset} is outside source of length {len}")]
+    OffsetOutOfRange { offset: usize, len: usize },
+    #[error("no transclusion block at byte offset {offset}")]
+    NotATransclusion { offset: usize },
 }
 
 /// Collect transclusion blocks in source order.
@@ -59,11 +63,37 @@ pub fn replace_transclusion(
         index,
         count: found.len(),
     })?;
-    let mut out = String::with_capacity(source.len() - target.byte_range.len() + new_block.len());
-    out.push_str(&source[..target.byte_range.start]);
+    Ok(splice(source, target.byte_range.clone(), new_block))
+}
+
+/// Replace the transclusion whose core range covers `byte_offset`.
+pub fn replace_transclusion_at_offset(
+    source: &str,
+    byte_offset: usize,
+    new_block: &str,
+) -> Result<String, TransclusionError> {
+    if byte_offset > source.len() {
+        return Err(TransclusionError::OffsetOutOfRange {
+            offset: byte_offset,
+            len: source.len(),
+        });
+    }
+    let found = find_transclusions(source);
+    let target = found
+        .iter()
+        .find(|t| byte_offset >= t.byte_range.start && byte_offset < t.byte_range.end)
+        .ok_or(TransclusionError::NotATransclusion {
+            offset: byte_offset,
+        })?;
+    Ok(splice(source, target.byte_range.clone(), new_block))
+}
+
+fn splice(source: &str, range: Range<usize>, new_block: &str) -> String {
+    let mut out = String::with_capacity(source.len() - range.len() + new_block.len());
+    out.push_str(&source[..range.start]);
     out.push_str(new_block);
-    out.push_str(&source[target.byte_range.end..]);
-    Ok(out)
+    out.push_str(&source[range.end..]);
+    out
 }
 
 fn transclusion_from_node(node: &SyntaxNode) -> Option<Transclusion> {
