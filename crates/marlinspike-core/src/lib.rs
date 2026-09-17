@@ -10,7 +10,8 @@ pub mod transclusion;
 pub mod vault;
 
 pub use cst::{
-    apply_batch_mutations, apply_batch_mutations_to_path, BatchError, Operation,
+    apply_batch_mutations, apply_batch_mutations_to_path, BatchError, CstCache, Operation,
+    DEFAULT_CST_CACHE_CAPACITY,
 };
 pub use fs::{
     build_graph_index, extract_note_edges, scan_vault_changes, write_atomic, ChangeSet, EdgeKind,
