@@ -55,17 +55,42 @@ pub fn toggle_task_in_vault(
     byte_offset: usize,
     target_state: TaskState,
 ) -> Result<ChangeRecord, VaultError> {
-    let (abs_path, key) = resolve_in_vault(vault_root, rel_path)?;
+    let (abs_path, _) = resolve_in_vault(vault_root, rel_path)?;
     let source = read_note(&abs_path)?;
     let updated = toggle_task_state(&source, byte_offset, target_state)?;
 
     write_atomic(&abs_path, updated.as_bytes())?;
+    record_file_in_manifest(vault_root, rel_path, updated.as_bytes())
+}
 
+/// Walk parents of `start` looking for a `.bosun` directory.
+pub fn find_vault_root(start: &Path) -> Option<PathBuf> {
+    let mut dir = if start.is_dir() {
+        Some(start)
+    } else {
+        start.parent()
+    };
+    while let Some(current) = dir {
+        if current.join(".bosun").is_dir() {
+            return Some(current.to_path_buf());
+        }
+        dir = current.parent();
+    }
+    None
+}
+
+/// Patch one relative path's fingerprint in `.bosun/state.json` without a vault walk.
+pub fn record_file_in_manifest(
+    vault_root: &Path,
+    rel_path: &Path,
+    content: &[u8],
+) -> Result<ChangeRecord, VaultError> {
+    let (abs_path, key) = resolve_in_vault(vault_root, rel_path)?;
     let meta = fs::metadata(&abs_path)?;
     let record = FileRecord {
         mtime_ns: mtime_ns(&meta)?,
         size: meta.len(),
-        sha256: sha256_bytes(updated.as_bytes()),
+        sha256: sha256_bytes(content),
         is_tombstone: false,
     };
 

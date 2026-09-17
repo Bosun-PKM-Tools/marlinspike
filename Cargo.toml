@@ -5,6 +5,7 @@ members = [
     "crates/marlinspike-syntax",
     "crates/marlinspike-core",
     "crates/marlinspike-kpp",
+    "crates/marlinspike-cli",
 ]
 
 [workspace.package]
@@ -18,9 +19,11 @@ marlinspike-ast = { path = "crates/marlinspike-ast" }
 marlinspike-syntax = { path = "crates/marlinspike-syntax" }
 marlinspike-core = { path = "crates/marlinspike-core" }
 marlinspike-kpp = { path = "crates/marlinspike-kpp" }
+marlinspike-cli = { path = "crates/marlinspike-cli" }
 rowan = "0.15"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "1.0"
 sha2 = "0.10"
+clap = { version = "4.5", features = ["derive"] }
 

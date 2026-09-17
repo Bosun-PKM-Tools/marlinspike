@@ -1,0 +1,18 @@
+[package]
+name = "marlinspike-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "High-speed CLI subprocess bridge for Rowan CST vault mutations"
+
+[[bin]]
+name = "marlinspike"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+marlinspike-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
