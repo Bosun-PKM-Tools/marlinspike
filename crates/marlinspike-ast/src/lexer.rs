@@ -161,6 +161,9 @@ impl<'a> Lexer<'a> {
             return Some(self.emit(SyntaxKind::BlockquoteMark, 1));
         }
 
+        if rest.starts_with(":::") {
+            return Some(self.emit(SyntaxKind::TransclusionFence, 3));
+        }
         if rest.starts_with(':') {
             return Some(self.emit(SyntaxKind::Colon, 1));
         }
@@ -172,6 +175,12 @@ impl<'a> Lexer<'a> {
         }
         if rest.starts_with('"') || rest.starts_with('\'') {
             return Some(self.emit(SyntaxKind::Quote, 1));
+        }
+        if rest.starts_with('[') {
+            return Some(self.emit(SyntaxKind::LBracket, 1));
+        }
+        if rest.starts_with(']') {
+            return Some(self.emit(SyntaxKind::RBracket, 1));
         }
 
         // Dual-scope namespaces: `$pkm`, `$realm`, `$lore`, `$recipe`, …
@@ -274,5 +283,21 @@ mod tests {
         let text = |t: &Token| &src[t.start..t.start + t.len];
         assert!(tokens.iter().any(|t| text(t) == "["));
         assert!(tokens.iter().any(|t| text(t) == "]"));
+    }
+
+    #[test]
+    fn transclusion_fences_are_three_colon_tokens() {
+        let src = ":::logbook:agenda[2026-09-16]:::\n";
+        let tokens = tokenize(src);
+        let covered: usize = tokens.iter().map(|t| t.len).sum();
+        assert_eq!(covered, src.len());
+        let fences: Vec<&Token> = tokens
+            .iter()
+            .filter(|t| t.kind == SyntaxKind::TransclusionFence)
+            .collect();
+        assert_eq!(fences.len(), 2);
+        assert_eq!(fences[0].len, 3);
+        assert!(tokens.iter().any(|t| t.kind == SyntaxKind::LBracket));
+        assert!(tokens.iter().any(|t| t.kind == SyntaxKind::RBracket));
     }
 }

@@ -7,7 +7,8 @@ use std::fmt;
 /// idents are first-class tokens. Recipe list entries use dedicated
 /// ingredient/step nodes; nutrition macros use dedicated field wrappers.
 /// Trice checklist prefixes lex as five dedicated task tokens (`[ ]`, `[/]`,
-/// `[x]`/`[X]`, `[-]`, `[!]`).
+/// `[x]`/`[X]`, `[-]`, `[!]`). Transclusion blocks use `:::realm:selector[opts]:::`
+/// with a dedicated fence token and `TransclusionBlock` node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u16)]
 pub enum SyntaxKind {
@@ -34,6 +35,10 @@ pub enum SyntaxKind {
     TaskCancelled,
     /// Trice impeded checkbox: `[!]`.
     TaskBlocked,
+    /// Transclusion fence: `:::`.
+    TransclusionFence,
+    LBracket,
+    RBracket,
     // Nodes
     Root,
     Frontmatter,
@@ -77,6 +82,10 @@ pub enum SyntaxKind {
     NutritionCalories,
     NutritionFiber,
     NutritionServings,
+    TransclusionBlock,
+    TransclusionRealm,
+    TransclusionSelector,
+    TransclusionOptions,
     Error,
 }
 
