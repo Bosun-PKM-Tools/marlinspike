@@ -3,8 +3,12 @@
 //! Re-exports the Rowan patcher and recipe dialect typed views used by KPP and
 //! acid tests.
 
+pub mod fs;
 pub mod tasks;
 
+pub use fs::{
+    scan_vault_changes, write_atomic, ChangeSet, FileRecord, FsError, VaultManifest,
+};
 pub use marlinspike_ast::{
     apply_frontmatter_patch, apply_surgical_patch, parse, syntax_to_json, Parse, PatchError,
     SyntaxKind, SyntaxNode, MAX_NESTING_DEPTH,
