@@ -5,6 +5,7 @@
 
 pub mod fs;
 pub mod tasks;
+pub mod vault;
 
 pub use fs::{
     scan_vault_changes, write_atomic, ChangeSet, FileRecord, FsError, VaultManifest,
@@ -21,3 +22,4 @@ pub use marlinspike_syntax::{
     Step, StepError, UnitSystem,
 };
 pub use tasks::{toggle_task_state, SyntaxError, TaskState};
+pub use vault::{toggle_task_in_vault, ChangeRecord, VaultError};
