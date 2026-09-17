@@ -17,4 +17,5 @@ sha2.workspace = true
 lru.workspace = true
 rayon.workspace = true
 age.workspace = true
+memchr.workspace = true
 
