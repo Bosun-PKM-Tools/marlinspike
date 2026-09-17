@@ -28,6 +28,12 @@ pub enum Operation {
         byte_offset: usize,
         new_block: String,
     },
+    /// Replace bytes `[start, end)` with `content` (raw span surgery).
+    ReplaceText {
+        start: usize,
+        end: usize,
+        content: String,
+    },
 }
 
 /// Errors from resolving, applying, verifying, or persisting a batch.
@@ -37,6 +43,12 @@ pub enum BatchError {
     Task(#[from] SyntaxError),
     #[error(transparent)]
     Transclusion(#[from] TransclusionError),
+    #[error("invalid replace range {start}..{end} for source of length {len}")]
+    InvalidRange {
+        start: usize,
+        end: usize,
+        len: usize,
+    },
     #[error("overlapping edits at {a:?} and {b:?}")]
     OverlappingEdits { a: Range<usize>, b: Range<usize> },
     #[error("batch result failed CST lossless round-trip")]
@@ -208,6 +220,23 @@ fn resolve_edit(
             Ok(Edit {
                 range,
                 replacement: new_block.clone(),
+            })
+        }
+        Operation::ReplaceText {
+            start,
+            end,
+            content,
+        } => {
+            if *end > source.len() || *start > *end {
+                return Err(BatchError::InvalidRange {
+                    start: *start,
+                    end: *end,
+                    len: source.len(),
+                });
+            }
+            Ok(Edit {
+                range: *start..*end,
+                replacement: content.clone(),
             })
         }
     }
