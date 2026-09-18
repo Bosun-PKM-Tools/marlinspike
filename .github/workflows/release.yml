@@ -1,10 +1,13 @@
-﻿name: Release Binaries
+name: Release Binaries
 
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-binaries:
@@ -62,6 +65,12 @@ jobs:
           cp "target/${{ matrix.target }}/release/marlinspike" "$staging/"
           cp "target/${{ matrix.target }}/release/marlinspike-kpp" "$staging/"
           tar -czf "$staging.tar.gz" -C "$staging" .
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: marlinspike-${{ matrix.target }}
+          path: marlinspike-${{ matrix.target }}${{ matrix.archive_ext }}
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v2
