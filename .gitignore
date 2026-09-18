@@ -38,3 +38,22 @@ env/
 # Rust
 /target/
 **/target/
+
+# Security & Release Hardening
+.env
+.env.*
+*.env
+*.pem
+*.key
+.coverage
+htmlcov/
+*.db
+*.sqlite
+*.sqlite3
+kikr.db
+state/registry.json
+queue/*.json
+scratch/
+artifacts/
+tmp/
+Thumbs.db
