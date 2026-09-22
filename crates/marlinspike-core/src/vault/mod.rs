@@ -62,11 +62,11 @@ pub fn toggle_task_in_vault(
     vault_root: &Path,
     rel_path: &Path,
     byte_offset: usize,
-    target_state: TaskState,
+    target: TaskState,
 ) -> Result<ChangeRecord, VaultError> {
     let (abs_path, _) = resolve_in_vault(vault_root, rel_path)?;
     let source = read_note(&abs_path)?;
-    let updated = toggle_task_state(&source, byte_offset, target_state)?;
+    let updated = toggle_task_state(&source, byte_offset, target)?;
 
     write_atomic(&abs_path, updated.as_bytes())?;
     record_file_in_manifest(vault_root, rel_path, updated.as_bytes())

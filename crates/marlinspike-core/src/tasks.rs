@@ -80,15 +80,15 @@ struct TaskHit {
 pub fn toggle_task_state(
     source: &str,
     byte_offset: usize,
-    target_state: TaskState,
+    target: TaskState,
 ) -> Result<String, SyntaxError> {
     let hit = find_task_at(source, byte_offset)?;
-    let replacement = if target_state == TaskState::Completed
+    let replacement = if target == TaskState::Completed
         && matches!(hit.marker.as_str(), "[x]" | "[X]")
     {
         hit.marker.clone()
     } else {
-        target_state.marker().to_string()
+        target.marker().to_string()
     };
 
     if replacement == hit.marker {
