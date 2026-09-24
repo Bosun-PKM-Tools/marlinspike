@@ -1,6 +1,6 @@
 //! Byte-exact 5-state Trice task checkbox CST coverage.
 
-use marlinspike_core::{parse, toggle_task_state, SyntaxError, SyntaxKind, TaskState};
+use marlinspike_core::{parse, toggle_task_state, MutationError, SyntaxKind, TaskState};
 
 const NESTED_TASKS: &str = "\
 - [ ] pending @due(2026-09-16) see [[Harbor Log]]\n\
@@ -159,7 +159,7 @@ fn offset_past_eof_is_an_error() {
     let err = toggle_task_state(src, src.len() + 1, TaskState::Completed).unwrap_err();
     assert_eq!(
         err,
-        SyntaxError::OffsetOutOfRange {
+        MutationError::OffsetOutOfRange {
             offset: src.len() + 1,
             len: src.len()
         }
@@ -173,11 +173,11 @@ fn wikilink_and_tag_offsets_are_not_tasks() {
     let tag = src.find("@due").expect("tag");
     assert!(matches!(
         toggle_task_state(src, wiki, TaskState::Completed),
-        Err(SyntaxError::NotATask { offset }) if offset == wiki
+        Err(MutationError::NotATask { offset }) if offset == wiki
     ));
     assert!(matches!(
         toggle_task_state(src, tag, TaskState::Completed),
-        Err(SyntaxError::NotATask { offset }) if offset == tag
+        Err(MutationError::NotATask { offset }) if offset == tag
     ));
 }
 

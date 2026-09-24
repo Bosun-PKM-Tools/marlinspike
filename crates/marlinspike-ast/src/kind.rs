@@ -25,15 +25,15 @@ pub enum SyntaxKind {
     Number,
     Quote,
     BlockquoteMark,
-    /// Trice pending checkbox: `[ ]`.
+    /// Trice pending checkbox: `[ ]` (Realm mandate `TODO_BOX`).
     TaskUnchecked,
-    /// Trice in-flight checkbox: `[/]`.
+    /// Trice in-flight checkbox: `[/]` (Realm mandate `IN_PROGRESS_BOX`).
     TaskInProgress,
-    /// Trice done checkbox: `[x]` or `[X]`.
+    /// Trice done checkbox: `[x]` or `[X]` (Realm mandate `DONE_BOX`).
     TaskCompleted,
-    /// Trice dropped checkbox: `[-]`.
+    /// Trice dropped checkbox: `[-]` (Realm mandate `BLOCKED_BOX`).
     TaskCancelled,
-    /// Trice impeded checkbox: `[!]`.
+    /// Trice impeded checkbox: `[!]` (Realm mandate `CRITICAL_BOX`).
     TaskBlocked,
     /// Transclusion fence: `:::`.
     TransclusionFence,
@@ -111,6 +111,18 @@ impl SyntaxKind {
                 | Self::TaskBlocked
         )
     }
+
+    // Realm 03 mandate aliases (glyph → existing Rowan token).
+    /// `[ ]` — alias for [`Self::TaskUnchecked`].
+    pub const TODO_BOX: Self = Self::TaskUnchecked;
+    /// `[x]` / `[X]` — alias for [`Self::TaskCompleted`].
+    pub const DONE_BOX: Self = Self::TaskCompleted;
+    /// `[/]` — alias for [`Self::TaskInProgress`].
+    pub const IN_PROGRESS_BOX: Self = Self::TaskInProgress;
+    /// `[-]` — alias for [`Self::TaskCancelled`].
+    pub const BLOCKED_BOX: Self = Self::TaskCancelled;
+    /// `[!]` — alias for [`Self::TaskBlocked`].
+    pub const CRITICAL_BOX: Self = Self::TaskBlocked;
 }
 
 impl From<SyntaxKind> for rowan::SyntaxKind {

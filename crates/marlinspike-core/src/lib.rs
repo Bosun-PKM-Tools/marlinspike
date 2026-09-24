@@ -31,7 +31,7 @@ pub use marlinspike_syntax::{
     NutritionError, NutritionMacro, NutritionSchema, RecipeAttribute, RecipeSchema, ScaleError,
     Step, StepError, UnitSystem,
 };
-pub use tasks::{toggle_task_state, SyntaxError, TaskState};
+pub use tasks::{toggle_task_state, MutationError, SyntaxError, TaskState};
 pub use transclusion::{
     find_transclusions, replace_transclusion, replace_transclusion_at_offset, Transclusion,
     TransclusionError,
