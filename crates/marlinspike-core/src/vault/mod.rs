@@ -21,7 +21,7 @@ use std::path::{Component, Path, PathBuf};
 use thiserror::Error;
 
 use crate::fs::{mtime_ns, relative_key, sha256_bytes, write_atomic, FileRecord, FsError, VaultManifest};
-use crate::tasks::{toggle_task_state, SyntaxError, TaskState};
+use crate::tasks::{toggle_task_state, MutationError, TaskState};
 
 const STATE_JSON: &str = ".bosun/state.json";
 
@@ -39,7 +39,7 @@ pub enum VaultError {
     #[error(transparent)]
     Fs(#[from] FsError),
     #[error(transparent)]
-    Syntax(#[from] SyntaxError),
+    Syntax(#[from] MutationError),
     #[error("path is outside the vault root: {0}")]
     PathEscape(String),
     #[error("note is not valid UTF-8: {0}")]

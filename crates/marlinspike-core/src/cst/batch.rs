@@ -12,7 +12,7 @@ use marlinspike_ast::{parse, SyntaxKind, SyntaxNode};
 use thiserror::Error;
 
 use crate::fs::{write_atomic, FsError};
-use crate::tasks::{SyntaxError, TaskState};
+use crate::tasks::{MutationError, TaskState};
 use crate::transclusion::TransclusionError;
 
 /// One mutation in a batch, addressed by byte offset into the original source.
@@ -40,7 +40,7 @@ pub enum Operation {
 #[derive(Debug, Error)]
 pub enum BatchError {
     #[error(transparent)]
-    Task(#[from] SyntaxError),
+    Task(#[from] MutationError),
     #[error(transparent)]
     Transclusion(#[from] TransclusionError),
     #[error("invalid replace range {start}..{end} for source of length {len}")]
@@ -173,7 +173,7 @@ fn resolve_edit(
             target,
         } => {
             if *byte_offset > source.len() {
-                return Err(SyntaxError::OffsetOutOfRange {
+                return Err(MutationError::OffsetOutOfRange {
                     offset: *byte_offset,
                     len: source.len(),
                 }
@@ -182,7 +182,7 @@ fn resolve_edit(
             let hit = tasks
                 .iter()
                 .find(|t| *byte_offset >= t.start && *byte_offset < t.end)
-                .ok_or(SyntaxError::NotATask {
+                .ok_or(MutationError::NotATask {
                     offset: *byte_offset,
                 })?;
 
