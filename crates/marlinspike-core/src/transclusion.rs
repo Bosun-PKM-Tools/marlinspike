@@ -45,7 +45,7 @@ pub fn find_transclusions(source: &str) -> Vec<Transclusion> {
     parsed
         .syntax()
         .descendants()
-        .filter(|node| node.kind() == SyntaxKind::TransclusionBlock)
+        .filter(|node| node.kind() == SyntaxKind::MacroBlock)
         .filter_map(|node| transclusion_from_node(&node))
         .collect()
 }
@@ -97,9 +97,9 @@ fn splice(source: &str, range: Range<usize>, new_block: &str) -> String {
 }
 
 fn transclusion_from_node(node: &SyntaxNode) -> Option<Transclusion> {
-    let realm = child_text(node, SyntaxKind::TransclusionRealm)?;
-    let selector = child_text(node, SyntaxKind::TransclusionSelector)?;
-    let options = child_text(node, SyntaxKind::TransclusionOptions).unwrap_or_default();
+    let realm = child_text(node, SyntaxKind::MacroRealmIdent)?;
+    let selector = child_text(node, SyntaxKind::MacroSelector)?;
+    let options = child_text(node, SyntaxKind::MacroArgument).unwrap_or_default();
     let byte_range = core_range(node)?;
     Some(Transclusion {
         realm,
@@ -122,7 +122,7 @@ fn core_range(node: &SyntaxNode) -> Option<Range<usize>> {
         let Some(token) = element.into_token() else {
             continue;
         };
-        if token.kind() != SyntaxKind::TransclusionFence {
+        if token.kind() != SyntaxKind::MacroFence {
             continue;
         }
         let start = u32::from(token.text_range().start()) as usize;

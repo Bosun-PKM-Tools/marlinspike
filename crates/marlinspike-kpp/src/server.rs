@@ -3,6 +3,7 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 
 use marlinspike_ast::{apply_frontmatter_patch, parse, syntax_to_json};
+use marlinspike_core::{toggle_task_state, write_atomic, TaskState};
 use marlinspike_syntax::{
     convert_recipe_units, insert_recipe_step, reorder_recipe_steps, scale_nutrition,
     scale_recipe_yield, UnitSystem,
@@ -89,6 +90,7 @@ fn dispatch(method: &str, params: Option<&Value>) -> std::result::Result<Value, 
         "marlinspike.reorder_steps" => reorder_steps(params),
         "marlinspike.insert_step" => insert_step(params),
         "marlinspike.parse_cst" => parse_cst(params),
+        "marlinspike.toggle_task" => toggle_task(params),
         other => Err(JsonRpcError::method_not_found(other)),
     }
 }
@@ -265,6 +267,55 @@ fn insert_step(params: Option<&Value>) -> std::result::Result<Value, JsonRpcErro
         "index": index,
         "path": path.display().to_string(),
     }))
+}
+
+fn toggle_task(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
+    let path = require_path(params, "path")?;
+    // `offset` is a byte offset into the UTF-8 note buffer (matches
+    // `toggle_task_state`); it must land inside the 3-byte checkbox token.
+    let offset = params
+        .and_then(|p| p.get("offset"))
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| JsonRpcError::invalid_params("params.offset must be a non-negative integer"))?
+        as usize;
+    let state_raw = params
+        .and_then(|p| p.get("state"))
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| JsonRpcError::invalid_params("params.state must be a string"))?;
+    let (target, canonical) = parse_task_state(state_raw)?;
+
+    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let updated = toggle_task_state(&source, offset, target).map_err(|err| {
+        JsonRpcError::application(
+            err.to_string(),
+            Some(json!({ "path": path.display().to_string(), "offset": offset })),
+        )
+    })?;
+    write_atomic(&path, updated.as_bytes()).map_err(|err| {
+        JsonRpcError::application(err.to_string(), Some(json!({ "path": path.display().to_string() })))
+    })?;
+
+    Ok(json!({
+        "ok": true,
+        "path": path.display().to_string(),
+        "state": canonical,
+    }))
+}
+
+/// Map wire state names (and aliases) onto [`TaskState`], returning the
+/// canonical wire string applied by the mutation.
+fn parse_task_state(raw: &str) -> std::result::Result<(TaskState, &'static str), JsonRpcError> {
+    match raw {
+        "todo" | "pending" => Ok((TaskState::Unchecked, "todo")),
+        "doing" | "active" => Ok((TaskState::InProgress, "doing")),
+        "done" | "completed" => Ok((TaskState::Completed, "done")),
+        "cancelled" | "canceled" => Ok((TaskState::Cancelled, "cancelled")),
+        "blocked" => Ok((TaskState::Blocked, "blocked")),
+        other => Err(JsonRpcError::invalid_params(format!(
+            "params.state must be one of todo|doing|done|cancelled|blocked \
+             (aliases: pending|active|completed); got {other:?}"
+        ))),
+    }
 }
 
 fn require_usize_array(params: Option<&Value>, key: &str) -> std::result::Result<Vec<usize>, JsonRpcError> {

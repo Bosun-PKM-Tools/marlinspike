@@ -22,7 +22,7 @@ fn parse_round_trips_and_finds_agenda_transclusion() {
     assert!(parsed
         .syntax()
         .descendants()
-        .any(|n| n.kind() == SyntaxKind::TransclusionBlock));
+        .any(|n| n.kind() == SyntaxKind::MacroBlock));
 
     let found = find_transclusions(DOC);
     assert_eq!(found.len(), 2);

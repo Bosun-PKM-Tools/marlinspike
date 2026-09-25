@@ -572,7 +572,7 @@ impl<'a> Parser<'a> {
 
     fn looks_like_transclusion(&self) -> bool {
         let mut i = self.skip_leading_ws_offset();
-        if self.peek_kind(i) != Some(SyntaxKind::TransclusionFence) {
+        if self.peek_kind(i) != Some(SyntaxKind::MacroFence) {
             return false;
         }
         i += 1;
@@ -597,7 +597,7 @@ impl<'a> Parser<'a> {
                 return false;
             }
             if kind == SyntaxKind::RBracket
-                && self.peek_kind(i + 1) == Some(SyntaxKind::TransclusionFence)
+                && self.peek_kind(i + 1) == Some(SyntaxKind::MacroFence)
             {
                 return true;
             }
@@ -608,11 +608,11 @@ impl<'a> Parser<'a> {
 
     fn parse_transclusion_line(&mut self) {
         self.builder
-            .start_node(SyntaxKind::TransclusionBlock.into());
+            .start_node(SyntaxKind::MacroBlock.into());
         self.eat(SyntaxKind::Whitespace);
-        self.eat(SyntaxKind::TransclusionFence);
+        self.eat(SyntaxKind::MacroFence);
         self.builder
-            .start_node(SyntaxKind::TransclusionRealm.into());
+            .start_node(SyntaxKind::MacroRealmIdent.into());
         if self.at(SyntaxKind::Ident) {
             self.bump();
         } else {
@@ -621,7 +621,7 @@ impl<'a> Parser<'a> {
         self.builder.finish_node();
         self.eat(SyntaxKind::Colon);
         self.builder
-            .start_node(SyntaxKind::TransclusionSelector.into());
+            .start_node(SyntaxKind::MacroSelector.into());
         if self.at(SyntaxKind::Ident) {
             self.bump();
         } else {
@@ -630,7 +630,7 @@ impl<'a> Parser<'a> {
         self.builder.finish_node();
         self.eat(SyntaxKind::LBracket);
         self.builder
-            .start_node(SyntaxKind::TransclusionOptions.into());
+            .start_node(SyntaxKind::MacroArgument.into());
         while !self.at_end()
             && !self.at(SyntaxKind::RBracket)
             && !self.at(SyntaxKind::Newline)
@@ -639,7 +639,7 @@ impl<'a> Parser<'a> {
         }
         self.builder.finish_node();
         self.eat(SyntaxKind::RBracket);
-        self.eat(SyntaxKind::TransclusionFence);
+        self.eat(SyntaxKind::MacroFence);
         while !self.at_end() && !self.at(SyntaxKind::Newline) {
             self.bump();
         }
@@ -908,27 +908,51 @@ mod tests {
         let blocks: Vec<_> = parsed
             .syntax()
             .descendants()
-            .filter(|n| n.kind() == SyntaxKind::TransclusionBlock)
+            .filter(|n| n.kind() == SyntaxKind::MacroBlock)
             .collect();
         assert_eq!(blocks.len(), 1);
         let realm = parsed
             .syntax()
             .descendants()
-            .find(|n| n.kind() == SyntaxKind::TransclusionRealm)
+            .find(|n| n.kind() == SyntaxKind::MacroRealmIdent)
             .map(|n| n.text().to_string());
         let selector = parsed
             .syntax()
             .descendants()
-            .find(|n| n.kind() == SyntaxKind::TransclusionSelector)
+            .find(|n| n.kind() == SyntaxKind::MacroSelector)
             .map(|n| n.text().to_string());
         let options = parsed
             .syntax()
             .descendants()
-            .find(|n| n.kind() == SyntaxKind::TransclusionOptions)
+            .find(|n| n.kind() == SyntaxKind::MacroArgument)
             .map(|n| n.text().to_string());
         assert_eq!(realm.as_deref(), Some("logbook"));
         assert_eq!(selector.as_deref(), Some("agenda"));
         assert_eq!(options.as_deref(), Some("2026-09-16"));
+    }
+
+    #[test]
+    fn macro_cst_children_are_structural_not_opaque() {
+        let src = ":::lore:excerpt[ch-3]:::\n";
+        let parsed = parse(src);
+        assert_eq!(parsed.to_source(), src);
+        let block = parsed
+            .syntax()
+            .descendants()
+            .find(|n| n.kind() == SyntaxKind::MacroBlock)
+            .expect("MacroBlock");
+        let child_kinds: Vec<_> = block.children_with_tokens().map(|el| el.kind()).collect();
+        assert!(child_kinds.contains(&SyntaxKind::MacroFence));
+        assert!(child_kinds.contains(&SyntaxKind::MacroRealmIdent));
+        assert!(child_kinds.contains(&SyntaxKind::MacroSelector));
+        assert!(child_kinds.contains(&SyntaxKind::MacroArgument));
+        assert_eq!(
+            child_kinds
+                .iter()
+                .filter(|k| **k == SyntaxKind::MacroFence)
+                .count(),
+            2
+        );
     }
 
     #[test]

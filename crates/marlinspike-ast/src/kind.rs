@@ -7,8 +7,8 @@ use std::fmt;
 /// idents are first-class tokens. Recipe list entries use dedicated
 /// ingredient/step nodes; nutrition macros use dedicated field wrappers.
 /// Trice checklist prefixes lex as five dedicated task tokens (`[ ]`, `[/]`,
-/// `[x]`/`[X]`, `[-]`, `[!]`). Transclusion blocks use `:::realm:selector[opts]:::`
-/// with a dedicated fence token and `TransclusionBlock` node.
+/// `[x]`/`[X]`, `[-]`, `[!]`). Dynamic transclusion macros use
+/// `:::realm:selector[arg]:::` with `MacroFence` and a `MacroBlock` node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u16)]
 pub enum SyntaxKind {
@@ -35,8 +35,8 @@ pub enum SyntaxKind {
     TaskCancelled,
     /// Trice impeded checkbox: `[!]` (Realm mandate `CRITICAL_BOX`).
     TaskBlocked,
-    /// Transclusion fence: `:::`.
-    TransclusionFence,
+    /// Transclusion macro fence: `:::`.
+    MacroFence,
     LBracket,
     RBracket,
     // Nodes
@@ -82,10 +82,14 @@ pub enum SyntaxKind {
     NutritionCalories,
     NutritionFiber,
     NutritionServings,
-    TransclusionBlock,
-    TransclusionRealm,
-    TransclusionSelector,
-    TransclusionOptions,
+    /// `:::realm:selector[arg]:::` block (leading indent/newline stay trivia).
+    MacroBlock,
+    /// Realm ident inside a macro block.
+    MacroRealmIdent,
+    /// Selector ident inside a macro block.
+    MacroSelector,
+    /// Bracketed argument text inside a macro block.
+    MacroArgument,
     Error,
 }
 

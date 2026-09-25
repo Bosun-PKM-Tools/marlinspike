@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 marlinspike-ast.workspace = true
+marlinspike-core.workspace = true
 marlinspike-syntax.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,6 +1,9 @@
 use serde_json::{json, Value};
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use marlinspike_kpp::{run_stdio_loop, JsonRpcResponse};
 
@@ -76,5 +79,64 @@ fn patch_frontmatter_writes_non_destructive_update() {
     assert!(after.contains("# preserve full-line YAML comments losslessly"));
     assert!(after.contains(body_marker));
     assert!(after.contains("\r\n"));
+    let _ = fs::remove_file(&tmp);
+}
+
+#[test]
+fn toggle_task_stdio_mutates_checkbox_and_exits_zero() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let tmp = std::env::temp_dir().join(format!(
+        "marlinspike_kpp_toggle_task_{}_{}.md",
+        std::process::id(),
+        nanos
+    ));
+    let note = "- [ ] pending @due(2026-09-16) see [[Harbor]]\n";
+    fs::write(&tmp, note).expect("seed note");
+    let offset = note.find("[ ]").expect("checkbox offset");
+
+    let frame = json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "marlinspike.toggle_task",
+        "params": {
+            "path": tmp.to_string_lossy(),
+            "offset": offset,
+            "state": "done"
+        }
+    });
+    let input = format!("{}\n", serde_json::to_string(&frame).unwrap());
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_marlinspike-kpp"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn marlinspike-kpp");
+    {
+        let mut stdin = child.stdin.take().expect("stdin");
+        stdin.write_all(input.as_bytes()).expect("write frame");
+    }
+    let output = child.wait_with_output().expect("wait kpp");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let line = String::from_utf8_lossy(&output.stdout);
+    let resp: JsonRpcResponse = serde_json::from_str(line.trim()).expect("json-rpc response");
+    assert!(resp.error.is_none(), "{resp:?}");
+    let result = resp.result.expect("result");
+    assert_eq!(result["ok"], true);
+    assert_eq!(result["state"], "done");
+    assert_eq!(result["path"], tmp.to_string_lossy().as_ref());
+
+    let after = fs::read_to_string(&tmp).expect("read after toggle");
+    assert!(after.contains("- [x] pending"), "after={after:?}");
+    assert!(!after.contains("- [ ] pending"));
     let _ = fs::remove_file(&tmp);
 }
