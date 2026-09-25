@@ -162,7 +162,7 @@ impl<'a> Lexer<'a> {
         }
 
         if rest.starts_with(":::") {
-            return Some(self.emit(SyntaxKind::TransclusionFence, 3));
+            return Some(self.emit(SyntaxKind::MacroFence, 3));
         }
         if rest.starts_with(':') {
             return Some(self.emit(SyntaxKind::Colon, 1));
@@ -293,11 +293,15 @@ mod tests {
         assert_eq!(covered, src.len());
         let fences: Vec<&Token> = tokens
             .iter()
-            .filter(|t| t.kind == SyntaxKind::TransclusionFence)
+            .filter(|t| t.kind == SyntaxKind::MacroFence)
             .collect();
         assert_eq!(fences.len(), 2);
         assert_eq!(fences[0].len, 3);
         assert!(tokens.iter().any(|t| t.kind == SyntaxKind::LBracket));
         assert!(tokens.iter().any(|t| t.kind == SyntaxKind::RBracket));
+        // Surrounding newline stays trivia — not part of the fence token.
+        assert!(tokens
+            .iter()
+            .any(|t| t.kind == SyntaxKind::Newline && t.start + t.len == src.len()));
     }
 }

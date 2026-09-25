@@ -136,7 +136,7 @@ fn collect_tasks(root: &SyntaxNode) -> Vec<TaskHit> {
 
 fn collect_transclusion_ranges(root: &SyntaxNode) -> Vec<Range<usize>> {
     root.descendants()
-        .filter(|node| node.kind() == SyntaxKind::TransclusionBlock)
+        .filter(|node| node.kind() == SyntaxKind::MacroBlock)
         .filter_map(|node| core_range(&node))
         .collect()
 }
@@ -148,7 +148,7 @@ fn core_range(node: &SyntaxNode) -> Option<Range<usize>> {
         let Some(token) = element.into_token() else {
             continue;
         };
-        if token.kind() != SyntaxKind::TransclusionFence {
+        if token.kind() != SyntaxKind::MacroFence {
             continue;
         }
         let start = u32::from(token.text_range().start()) as usize;

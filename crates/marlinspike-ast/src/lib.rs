@@ -124,10 +124,10 @@ fn kind_to_type(kind: SyntaxKind) -> &'static str {
         SyntaxKind::NutritionCalories => "nutrition_calories",
         SyntaxKind::NutritionFiber => "nutrition_fiber",
         SyntaxKind::NutritionServings => "nutrition_servings",
-        SyntaxKind::TransclusionBlock => "transclusion_block",
-        SyntaxKind::TransclusionRealm => "transclusion_realm",
-        SyntaxKind::TransclusionSelector => "transclusion_selector",
-        SyntaxKind::TransclusionOptions => "transclusion_options",
+        SyntaxKind::MacroBlock => "macro_block",
+        SyntaxKind::MacroRealmIdent => "macro_realm_ident",
+        SyntaxKind::MacroSelector => "macro_selector",
+        SyntaxKind::MacroArgument => "macro_argument",
         _ => "node",
     }
 }

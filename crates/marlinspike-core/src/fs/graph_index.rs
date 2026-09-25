@@ -401,7 +401,7 @@ fn extract_transclusion_targets(source: &str) -> Vec<TransclusionTarget<'_>> {
     parsed
         .syntax()
         .descendants()
-        .filter(|node| node.kind() == SyntaxKind::TransclusionBlock)
+        .filter(|node| node.kind() == SyntaxKind::MacroBlock)
         .filter_map(|node| transclusion_target_from_node(source, &node))
         .collect()
 }
@@ -410,9 +410,9 @@ fn transclusion_target_from_node<'a>(
     source: &'a str,
     node: &SyntaxNode,
 ) -> Option<TransclusionTarget<'a>> {
-    let realm = child_span(source, node, SyntaxKind::TransclusionRealm)?;
-    let selector = child_span(source, node, SyntaxKind::TransclusionSelector)?;
-    let options = child_span(source, node, SyntaxKind::TransclusionOptions).unwrap_or("");
+    let realm = child_span(source, node, SyntaxKind::MacroRealmIdent)?;
+    let selector = child_span(source, node, SyntaxKind::MacroSelector)?;
+    let options = child_span(source, node, SyntaxKind::MacroArgument).unwrap_or("");
     Some(TransclusionTarget {
         realm: trim_str(realm),
         selector: trim_str(selector),

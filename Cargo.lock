@@ -827,6 +827,7 @@ name = "marlinspike-kpp"
 version = "0.1.0"
 dependencies = [
  "marlinspike-ast",
+ "marlinspike-core",
  "marlinspike-syntax",
  "serde",
  "serde_json",
