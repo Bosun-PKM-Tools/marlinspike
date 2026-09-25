@@ -19,3 +19,6 @@ rayon.workspace = true
 age.workspace = true
 memchr.workspace = true
 
+[dev-dependencies]
+proptest = "1"
+
