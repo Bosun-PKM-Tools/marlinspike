@@ -1,101 +1,70 @@
-# marlinspike
+# Marlinspike
 
-CST surgery engine for Bosun vault notes. Rowan green/red trees keep whitespace, indentation, and comments. Mutations are lossless: `Parse::to_source()` reconstructs the original buffer when the lexer covered it.
+[![Namespace](https://img.shields.io/badge/namespace-Bosun--PKM--Tools-1B4F72)](https://alanwoodyard.com)
+[![Stack](https://img.shields.io/badge/stack-Rust_Rowan_CST_%2B_Python-1A5276)](https://alanwoodyard.com)
+[![IP](https://img.shields.io/badge/IP-open__core_%7C_MIT_OR_Apache--2.0-196F3D)](https://alanwoodyard.com)
 
-Cargo workspace (`Cargo.toml`): `marlinspike-ast`, `marlinspike-syntax`, `marlinspike-core`, `marlinspike-kpp`, `marlinspike-cli`. License field: `MIT OR Apache-2.0`. Authors: The Bosun PKM Project.
+[Alan Woodyard](https://alanwoodyard.com)
 
-A legacy Python importer package (`src/marlinspike`, `pyproject.toml`, console script `marlinspike`) still exists for ENEX/Joplin/etc. The **current** CST + KPP surface is the Rust crates below.
+## System Role
 
-## What this is
+Marlinspike is the lossless Markdown concrete-syntax engine for the Bosun substrate. It solves the operational problem of mutating vault notes without destroying whitespace, comments, or byte offsets: checkboxes, transclusions, and frontmatter are patched in place, and the vault state manifest stays consistent with the bytes on disk.
 
-| Crate | Binary | Role |
-|-------|--------|------|
-| `marlinspike-ast` | — | Rowan CST, trivia-preserving frontmatter patches |
-| `marlinspike-syntax` | — | Recipe dialect views (scale, nutrition, steps, units) |
-| `marlinspike-core` | — | Vault scan, task toggle, transclusion, batch CST ops, SIMD wikilink/URN scan |
-| `marlinspike-cli` | `marlinspike` | Subprocess CLI; JSON on stdout, JSON errors on stderr |
-| `marlinspike-kpp` | `marlinspike-kpp` | Stdio JSON-RPC 2.0 adapter; **no sockets** |
+Registered tagline: lossless Markdown CST parser and byte-range editor. Harvest maturity: working core (19,178 implementation LOC, 10,123 test LOC).
 
-Harbormaster spawns `marlinspike-kpp` (env `MARLINSPIKE_KPP_COMMAND`). Specs: [bosun-spec](https://github.com/Bosun-PKM-Tools/bosun-spec). Router: [harbormaster](https://github.com/Bosun-PKM-Tools/harbormaster).
+## Audited Architecture & Runtime
 
-## Prerequisites
+The 2026-09-28 codebase audit records a Cargo workspace plus a Python packaging surface.
 
-- Rust stable (`cargo`)
-- Optional legacy Python path: Python 3.10+ (`pip install -e .` from this repo)
+Workspace crates:
 
-## Build
+| Crate | Role |
+| --- | --- |
+| `marlinspike-syntax` | Rowan syntax kinds and lossless token stream |
+| `marlinspike-ast` | Typed AST projected from the CST (`rowan`) |
+| `marlinspike-core` | Vault scan, task toggle, transclusion replace, atomic batch mutation |
+| `marlinspike-kpp` | Knowledge Processing Protocol adapter (`marlinspike-kpp` binary) |
+| `marlinspike-cli` | `marlinspike` binary; JSON on stdout, JSON errors on stderr |
 
-```bash
-cargo build --release -p marlinspike-cli -p marlinspike-kpp
+The Rowan CST parser keeps full whitespace and comment fidelity. Edits are offset-addressed surgery on the green tree, not a lossy remark/stringify round trip. `marlinspike-core` rewrites `.bosun/state.json` atomically after a successful patch.
+
+Python package `marlinspike` 0.3.0 (`marlinspike = marlinspike.cli:main`) carries importers and parsers: Evernote ENEX, Joplin JEX, Roam, Logseq, Apple Notes, Day One, Simplenote, Bear, Keep, ChatGPT, Claude, Cursor, Airtable, plus attachment and office-document readers (`markdownify`, `python-dateutil`, Pillow, PyMuPDF, `python-docx`, `openpyxl`, `pytesseract`, `cryptography`). A React/Vite surface lives under `web/` and is not the mutation core.
+
+Marlinspike enforces Harbor Spec document and realm contracts in process (`enforces_spec` → `harbor-spec`).
+
+## CLI / API Surface
+
+Rust CLI (`clap`, color disabled). Every mutation command takes explicit paths and byte offsets.
+
+```text
+marlinspike task toggle --vault <PATH> --file <PATH> --offset <N> --state <todo|done|in-progress|canceled|blocked>
+marlinspike transclusion replace --file <PATH> --offset <N> --content <TEXT>
+marlinspike vault scan --vault <PATH>
+marlinspike cst batch --vault <PATH> --file <PATH> [--edits <JSON>]
 ```
 
-Binaries:
+`cst batch` applies a JSON array of task-toggle and transclusion-replace operations in one parse pass. If `--edits` is omitted, the array is read from stdin. `vault scan` rewrites `.bosun/state.json`. Task toggle and transclusion replace patch that manifest after the CST edit. `canceled` accepts the alias `cancelled`.
 
-- `target/release/marlinspike` (`.exe` on Windows)
-- `target/release/marlinspike-kpp`
+Python console script `marlinspike` subcommands harvested from the importer CLI: `import`, `canonical-export`, `canonical-validate`, `reports-adapters`, `migrate`, `triage`, `push-to-idea-system`, `crawl`, `pdf-merge`, `pdf-split`, `pdf-extract`, `pdf-compress`, `ocr`, `sniff`, `parse`, `search`, `stats`, `clean`.
 
-### Pre-built binaries
+Python JSON-RPC methods bound as `marlinspike.*` (stdio/KPP, as harvested):
 
-`.github/workflows/release.yml` builds `marlinspike` and `marlinspike-kpp` for `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`, `x86_64-apple-darwin`, and `aarch64-apple-darwin` on `v*` tags (and `workflow_dispatch`). There is no `cargo install` publish on crates.io in this tree. Until a tag is cut **after** that workflow landed, build from source as above.
+- `marlinspike.ping`
+- `marlinspike.parse_ast`
+- `marlinspike.parse_cst`
+- `marlinspike.toggle_task`
+- `marlinspike.patch_frontmatter`
+- `marlinspike.extract_tokens` (present on the Harbormaster router surface that speaks this crate)
+- `marlinspike.scale_recipe`
+- `marlinspike.scale_nutrition`
+- `marlinspike.convert_units`
+- `marlinspike.reorder_steps`
+- `marlinspike.insert_step`
+- `marlinspike.attachments`
+- Importer methods under `marlinspike.importers.*` and `marlinspike.parsers.*` (Evernote, Joplin, Roam, Logseq, Apple Notes, Day One, Simplenote, Bear, Keep, Claude, ChatGPT, Cursor, Airtable)
 
-## CLI (`marlinspike`)
+## Operational Boundaries
 
-JSON on stdout. Failures are JSON objects on stderr (`{"error":{"code":"...","message":"..."}}`).
+Local-first POSIX authority: the CLI reads and writes the vault on the operator's filesystem. There is no network client in the Rust workspace. JSON-RPC is a stdio binding for Harbormaster, not a public HTTP API.
 
-```bash
-marlinspike task toggle --vault <vault> --file <relpath> --offset <byte> --state done
-marlinspike transclusion replace --file <path> --offset <byte> --content "<block>"
-marlinspike vault scan --vault <vault>
-marlinspike cst batch --vault <vault> --file <relpath> --edits '[{"op":"toggle_task","offset":0,"state":"done"}]'
-```
-
-`--state` values: `todo`, `done`, `in-progress`, `canceled`, `blocked`. `cst batch` also reads the JSON array from stdin if `--edits` is omitted. Vault scan rewrites `.bosun/state.json`.
-
-## `marlinspike-kpp` (stdio JSON-RPC)
-
-One JSON-RPC 2.0 object per line on stdin; one response per line on stdout. Notifications (no `id`) produce no response. Batches are rejected.
-
-```bash
-marlinspike-kpp
-```
-
-Methods (`crates/marlinspike-kpp/src/server.rs`):
-
-| Method | Params | Effect |
-|--------|--------|--------|
-| `marlinspike.ping` | — | `{pong, adapter, version}` (`adapter` = `marlinspike-kpp`, version `0.1.0`) |
-| `marlinspike.parse_ast` | `path` | Parse file; JSON syntax tree + errors |
-| `marlinspike.parse_cst` | `path` | Alias of `parse_ast` |
-| `marlinspike.patch_frontmatter` | `path`, `patch` | Write trivia-preserving frontmatter patch |
-| `marlinspike.scale_recipe` | `path`, `factor` | Scale recipe yield in place |
-| `marlinspike.scale_nutrition` | `path`, `factor` | Scale nutrition macros in place |
-| `marlinspike.convert_units` | `path`, `target_system` | `"metric"` or `"imperial"` |
-| `marlinspike.reorder_steps` | `path`, `order` | Reorder step indices |
-| `marlinspike.insert_step` | `path`, `index`, `content` | Insert a step |
-
-Example frame:
-
-```json
-{"jsonrpc":"2.0","id":1,"method":"marlinspike.ping"}
-```
-
-## Tests
-
-```bash
-cargo test --workspace
-```
-
-Legacy Python tests (`.github/workflows/test.yml`):
-
-```bash
-python -m pip install pytest beautifulsoup4 markdownify Pillow pymupdf pytesseract python-dateutil chonkie
-python -m pytest -s
-```
-
-(`PYTHONPATH=src` as in the workflow.)
-
-## License
-
-Dual-licensed **MIT OR Apache-2.0**. See [LICENSE](LICENSE), [LICENSE-MIT](LICENSE-MIT), and [LICENSE-APACHE](LICENSE-APACHE).
-
-How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
+Open-core boundary: visibility `public`, IP status `open_core`, license posture MIT OR Apache-2.0. The CST, CLI, and KPP adapter are the published engine. Downstream private products (Bosun Studio, Galley) link `marlinspike-core` in process rather than reimplementing the parser.
