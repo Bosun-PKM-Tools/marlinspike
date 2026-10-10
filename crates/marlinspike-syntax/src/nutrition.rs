@@ -196,8 +196,7 @@ pub fn scale_nutrition(source: &str, factor: f64) -> Result<String, NutritionErr
     }
 
     let parsed = parse(source);
-    let schema =
-        nutrition_schema_from_root(&parsed.syntax()).ok_or(NutritionError::NoNutrition)?;
+    let schema = nutrition_schema_from_root(&parsed.syntax()).ok_or(NutritionError::NoNutrition)?;
 
     let mut nutrition = Map::new();
     for field in &schema.fields {

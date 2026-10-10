@@ -7,9 +7,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use marlinspike_core::{
-    build_graph_index, extract_note_edges, write_atomic, EdgeKind, GraphIndex,
-};
+use marlinspike_core::{build_graph_index, extract_note_edges, write_atomic, EdgeKind, GraphIndex};
 
 const NOTE_COUNT: usize = 500;
 /// Soft bound for a 500-note indexed vault (generous to avoid flaky CI).
@@ -140,8 +138,11 @@ fn parallel_index_is_deterministic_across_runs_and_threads() {
         let body = format!(
             "---\n$pkm:\n  title: N{i}\n  relations:\n    - related: Target-{i}\n---\n[[Shared]] urn:note:n{i}\n:::lore:excerpt[ch-{i}]:::\n"
         );
-        write_atomic(&vault.path(&format!("notes/batch/n-{i:03}.md")), body.as_bytes())
-            .expect("seed");
+        write_atomic(
+            &vault.path(&format!("notes/batch/n-{i:03}.md")),
+            body.as_bytes(),
+        )
+        .expect("seed");
     }
 
     let root = Arc::new(vault.root.clone());

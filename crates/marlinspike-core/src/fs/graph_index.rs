@@ -64,10 +64,7 @@ impl GraphIndex {
 
     /// Look up a pooled string, if present.
     pub fn lookup(&self, s: &str) -> Option<StringId> {
-        self.pool
-            .iter()
-            .position(|p| p == s)
-            .map(|i| i as StringId)
+        self.pool.iter().position(|p| p == s).map(|i| i as StringId)
     }
 
     /// Total outbound edges across all sources.

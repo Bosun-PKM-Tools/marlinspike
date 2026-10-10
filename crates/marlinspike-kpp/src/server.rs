@@ -105,7 +105,8 @@ fn ping() -> std::result::Result<Value, JsonRpcError> {
 
 fn parse_ast(params: Option<&Value>) -> std::result::Result<Value, JsonRpcError> {
     let path = require_path(params, "path")?;
-    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let source = fs::read_to_string(&path)
+        .map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let parsed = parse(&source);
     let mut tree = syntax_to_json(&parsed.syntax());
     if let Some(obj) = tree.as_object_mut() {
@@ -126,12 +127,18 @@ fn patch_frontmatter(params: Option<&Value>) -> std::result::Result<Value, JsonR
         .and_then(|p| p.get("patch"))
         .ok_or_else(|| JsonRpcError::invalid_params("missing params.patch"))?;
     if !patch.is_object() {
-        return Err(JsonRpcError::invalid_params("params.patch must be an object"));
+        return Err(JsonRpcError::invalid_params(
+            "params.patch must be an object",
+        ));
     }
 
-    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let source = fs::read_to_string(&path)
+        .map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let patched = apply_frontmatter_patch(&source, patch).map_err(|err| {
-        JsonRpcError::application(err.to_string(), Some(json!({ "path": path.display().to_string() })))
+        JsonRpcError::application(
+            err.to_string(),
+            Some(json!({ "path": path.display().to_string() })),
+        )
     })?;
     fs::write(&path, &patched).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
 
@@ -149,7 +156,8 @@ fn scale_recipe(params: Option<&Value>) -> std::result::Result<Value, JsonRpcErr
         .and_then(|v| v.as_f64())
         .ok_or_else(|| JsonRpcError::invalid_params("params.factor must be a number"))?;
 
-    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let source = fs::read_to_string(&path)
+        .map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let scaled = scale_recipe_yield(&source, factor).map_err(|err| {
         JsonRpcError::application(
             err.to_string(),
@@ -173,7 +181,8 @@ fn scale_nutrition_rpc(params: Option<&Value>) -> std::result::Result<Value, Jso
         .and_then(|v| v.as_f64())
         .ok_or_else(|| JsonRpcError::invalid_params("params.factor must be a number"))?;
 
-    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let source = fs::read_to_string(&path)
+        .map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let scaled = scale_nutrition(&source, factor).map_err(|err| {
         JsonRpcError::application(
             err.to_string(),
@@ -202,7 +211,8 @@ fn convert_units(params: Option<&Value>) -> std::result::Result<Value, JsonRpcEr
         JsonRpcError::invalid_params("params.target_system must be \"metric\" or \"imperial\"")
     })?;
 
-    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let source = fs::read_to_string(&path)
+        .map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let converted = convert_recipe_units(&source, target_system).map_err(|err| {
         JsonRpcError::application(
             err.to_string(),
@@ -223,7 +233,8 @@ fn reorder_steps(params: Option<&Value>) -> std::result::Result<Value, JsonRpcEr
     let path = require_path(params, "path")?;
     let order = require_usize_array(params, "order")?;
 
-    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let source = fs::read_to_string(&path)
+        .map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let reordered = reorder_recipe_steps(&source, &order).map_err(|err| {
         JsonRpcError::application(
             err.to_string(),
@@ -245,14 +256,16 @@ fn insert_step(params: Option<&Value>) -> std::result::Result<Value, JsonRpcErro
     let index = params
         .and_then(|p| p.get("index"))
         .and_then(|v| v.as_u64())
-        .ok_or_else(|| JsonRpcError::invalid_params("params.index must be a non-negative integer"))?
-        as usize;
+        .ok_or_else(|| {
+            JsonRpcError::invalid_params("params.index must be a non-negative integer")
+        })? as usize;
     let content = params
         .and_then(|p| p.get("content"))
         .and_then(|v| v.as_str())
         .ok_or_else(|| JsonRpcError::invalid_params("params.content must be a string"))?;
 
-    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let source = fs::read_to_string(&path)
+        .map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let inserted = insert_recipe_step(&source, index, content).map_err(|err| {
         JsonRpcError::application(
             err.to_string(),
@@ -276,15 +289,17 @@ fn toggle_task(params: Option<&Value>) -> std::result::Result<Value, JsonRpcErro
     let offset = params
         .and_then(|p| p.get("offset"))
         .and_then(|v| v.as_u64())
-        .ok_or_else(|| JsonRpcError::invalid_params("params.offset must be a non-negative integer"))?
-        as usize;
+        .ok_or_else(|| {
+            JsonRpcError::invalid_params("params.offset must be a non-negative integer")
+        })? as usize;
     let state_raw = params
         .and_then(|p| p.get("state"))
         .and_then(|v| v.as_str())
         .ok_or_else(|| JsonRpcError::invalid_params("params.state must be a string"))?;
     let (target, canonical) = parse_task_state(state_raw)?;
 
-    let source = fs::read_to_string(&path).map_err(|err| JsonRpcError::application(err.to_string(), None))?;
+    let source = fs::read_to_string(&path)
+        .map_err(|err| JsonRpcError::application(err.to_string(), None))?;
     let updated = toggle_task_state(&source, offset, target).map_err(|err| {
         JsonRpcError::application(
             err.to_string(),
@@ -292,7 +307,10 @@ fn toggle_task(params: Option<&Value>) -> std::result::Result<Value, JsonRpcErro
         )
     })?;
     write_atomic(&path, updated.as_bytes()).map_err(|err| {
-        JsonRpcError::application(err.to_string(), Some(json!({ "path": path.display().to_string() })))
+        JsonRpcError::application(
+            err.to_string(),
+            Some(json!({ "path": path.display().to_string() })),
+        )
     })?;
 
     Ok(json!({
@@ -318,16 +336,21 @@ fn parse_task_state(raw: &str) -> std::result::Result<(TaskState, &'static str),
     }
 }
 
-fn require_usize_array(params: Option<&Value>, key: &str) -> std::result::Result<Vec<usize>, JsonRpcError> {
+fn require_usize_array(
+    params: Option<&Value>,
+    key: &str,
+) -> std::result::Result<Vec<usize>, JsonRpcError> {
     let arr = params
         .and_then(|p| p.get(key))
         .and_then(|v| v.as_array())
-        .ok_or_else(|| JsonRpcError::invalid_params(format!("params.{key} must be an array of integers")))?;
+        .ok_or_else(|| {
+            JsonRpcError::invalid_params(format!("params.{key} must be an array of integers"))
+        })?;
     arr.iter()
         .map(|v| {
-            v.as_u64()
-                .map(|n| n as usize)
-                .ok_or_else(|| JsonRpcError::invalid_params(format!("params.{key} must be an array of integers")))
+            v.as_u64().map(|n| n as usize).ok_or_else(|| {
+                JsonRpcError::invalid_params(format!("params.{key} must be an array of integers"))
+            })
         })
         .collect()
 }

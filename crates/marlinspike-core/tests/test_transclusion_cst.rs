@@ -39,8 +39,7 @@ fn parse_round_trips_and_finds_agenda_transclusion() {
 #[test]
 fn replace_transclusion_preserves_indent_siblings_and_eof() {
     let found = find_transclusions(DOC);
-    let out = replace_transclusion(DOC, 0, ":::logbook:agenda[2026-09-17]:::")
-        .expect("replace");
+    let out = replace_transclusion(DOC, 0, ":::logbook:agenda[2026-09-17]:::").expect("replace");
 
     assert!(out.contains("\t:::logbook:agenda[2026-09-17]:::\n"));
     assert!(!out.contains(":::logbook:agenda[2026-09-16]:::"));
@@ -64,8 +63,7 @@ fn replace_transclusion_preserves_indent_siblings_and_eof() {
 
 #[test]
 fn replace_second_block_leaves_first_byte_exact() {
-    let out = replace_transclusion(DOC, 1, ":::lore:excerpt[ch-4]:::")
-        .expect("replace second");
+    let out = replace_transclusion(DOC, 1, ":::lore:excerpt[ch-4]:::").expect("replace second");
     assert!(out.contains("\t:::logbook:agenda[2026-09-16]:::\n"));
     assert!(out.contains(":::lore:excerpt[ch-4]:::"));
     assert!(!out.contains(":::lore:excerpt[ch-3]:::"));
@@ -86,9 +84,11 @@ fn crlf_transclusion_round_trips() {
     assert_eq!(parse(src).to_source(), src);
     let found = find_transclusions(src);
     assert_eq!(found.len(), 1);
-    let out = replace_transclusion(src, 0, ":::logbook:agenda[today]:::")
-        .expect("crlf replace");
+    let out = replace_transclusion(src, 0, ":::logbook:agenda[today]:::").expect("crlf replace");
     assert!(out.contains("\r\n"));
     assert!(out.ends_with("Done  \r\n"));
-    assert_eq!(&out[..found[0].byte_range.start], &src[..found[0].byte_range.start]);
+    assert_eq!(
+        &out[..found[0].byte_range.start],
+        &src[..found[0].byte_range.start]
+    );
 }

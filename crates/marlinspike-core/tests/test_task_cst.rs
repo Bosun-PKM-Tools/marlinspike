@@ -27,7 +27,11 @@ fn task_hits(source: &str) -> Vec<(SyntaxKind, usize, String)> {
 }
 
 fn assert_only_interior_changed(before: &str, after: &str, bracket_start: usize, expected: &str) {
-    assert_eq!(after.len(), before.len(), "toggle must not change document length");
+    assert_eq!(
+        after.len(),
+        before.len(),
+        "toggle must not change document length"
+    );
     assert_eq!(&after[bracket_start..bracket_start + 3], expected);
     assert_eq!(
         &before[..bracket_start],
@@ -81,25 +85,19 @@ fn all_five_state_transitions_are_byte_exact() {
         TaskState::Blocked,
     ];
     let hits = task_hits(NESTED_TASKS);
-        for (kind, start, marker) in &hits {
+    for (kind, start, marker) in &hits {
         assert!(kind.is_task());
         for target in states {
             let out = toggle_task_state(NESTED_TASKS, *start, target)
                 .unwrap_or_else(|e| panic!("toggle {marker} -> {target:?} failed: {e}"));
             let expected = expected_marker(marker, target);
             assert_only_interior_changed(NESTED_TASKS, &out, *start, &expected);
-            assert!(
-                out.contains("@due(2026-09-16)"),
-                "tags must survive toggle"
-            );
+            assert!(out.contains("@due(2026-09-16)"), "tags must survive toggle");
             assert!(
                 out.contains("[[Harbor Log]]"),
                 "wikilinks must survive toggle"
             );
-            assert!(
-                out.contains('\t'),
-                "tab indentation must survive toggle"
-            );
+            assert!(out.contains('\t'), "tab indentation must survive toggle");
             assert!(out.ends_with('\n'), "EOF newline must survive toggle");
         }
     }
@@ -144,7 +142,10 @@ fn deeply_nested_subtask_toggle_leaves_siblings_untouched() {
     for (i, ((_, orig_start, orig_marker), (_, new_start, new_marker))) in
         hits.iter().zip(after_hits.iter()).enumerate()
     {
-        assert_eq!(orig_start, new_start, "task {i} must stay at the same offset");
+        assert_eq!(
+            orig_start, new_start,
+            "task {i} must stay at the same offset"
+        );
         if i == 5 {
             assert_eq!(new_marker, "[/]");
         } else {

@@ -5,9 +5,9 @@
 //! file is removed if write, flush, or replace fails.
 
 use std::fs::{self, File};
-use std::io::Write;
 #[cfg(not(windows))]
 use std::io;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use super::FsError;
@@ -84,7 +84,10 @@ mod win {
 
     pub(super) fn atomic_replace(from: &Path, to: &Path) -> io::Result<()> {
         fn wide(path: &Path) -> Vec<u16> {
-            path.as_os_str().encode_wide().chain(std::iter::once(0)).collect()
+            path.as_os_str()
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect()
         }
 
         let from_w = wide(from);

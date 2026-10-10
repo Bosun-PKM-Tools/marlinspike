@@ -140,7 +140,11 @@ fn assert_trivia_blocks_intact(before: &str, after: &str) {
 fn fixture_lexes_all_five_canonical_checkbox_states() {
     assert_eq!(parse(SURGERY_FIXTURE).to_source(), SURGERY_FIXTURE);
     let hits = task_hits(SURGERY_FIXTURE);
-    assert!(hits.len() >= 10, "expected nested + quoted tasks, got {}", hits.len());
+    assert!(
+        hits.len() >= 10,
+        "expected nested + quoted tasks, got {}",
+        hits.len()
+    );
 
     let kinds: Vec<SyntaxKind> = hits.iter().map(|(k, _, _)| *k).collect();
     assert!(kinds.contains(&SyntaxKind::TaskUnchecked));
@@ -172,8 +176,14 @@ fn fixture_lexes_all_five_canonical_checkbox_states() {
         .filter_map(|e| e.into_token())
         .any(|t| t.kind() == SyntaxKind::Whitespace && t.text().contains('\t'));
     assert!(has_dash, "list dash markers must remain discrete tokens");
-    assert!(has_asterisk, "list asterisk markers must remain discrete tokens");
-    assert!(has_tab_ws, "tab indent trivia must remain discrete whitespace");
+    assert!(
+        has_asterisk,
+        "list asterisk markers must remain discrete tokens"
+    );
+    assert!(
+        has_tab_ws,
+        "tab indent trivia must remain discrete whitespace"
+    );
 }
 
 #[test]
@@ -182,9 +192,8 @@ fn transitions_across_all_five_states_are_bit_exact() {
     for (kind, start, marker) in &hits {
         assert!(kind.is_task());
         for target in ALL_STATES {
-            let out = toggle_task_state(SURGERY_FIXTURE, *start, target).unwrap_or_else(|e| {
-                panic!("toggle {marker} @ {start} -> {target:?} failed: {e}")
-            });
+            let out = toggle_task_state(SURGERY_FIXTURE, *start, target)
+                .unwrap_or_else(|e| panic!("toggle {marker} @ {start} -> {target:?} failed: {e}"));
             let expected = expected_marker(marker, target);
             assert_bit_exact_interior_splice(SURGERY_FIXTURE, &out, *start, &expected);
             assert_trivia_blocks_intact(SURGERY_FIXTURE, &out);

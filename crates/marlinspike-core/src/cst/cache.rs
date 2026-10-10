@@ -63,10 +63,7 @@ impl CstCache {
         let node = parse(content).syntax();
         let green: GreenNode = node.green().into();
 
-        let mut guard = self
-            .inner
-            .write()
-            .expect("cst cache lock poisoned");
+        let mut guard = self.inner.write().expect("cst cache lock poisoned");
         // Another thread may have filled this key while we parsed.
         if let Some(existing) = guard.get(&hash) {
             return SyntaxNode::new_root(existing.clone());
@@ -77,10 +74,7 @@ impl CstCache {
 
     /// Number of entries currently retained.
     pub fn len(&self) -> usize {
-        self.inner
-            .read()
-            .expect("cst cache lock poisoned")
-            .len()
+        self.inner.read().expect("cst cache lock poisoned").len()
     }
 
     /// Whether the cache is empty.
@@ -108,10 +102,7 @@ impl CstCache {
 
     fn get_cached(&self, hash: &[u8; 32]) -> Option<GreenNode> {
         // `LruCache::get` needs `&mut self` to promote the entry.
-        let mut guard = self
-            .inner
-            .write()
-            .expect("cst cache lock poisoned");
+        let mut guard = self.inner.write().expect("cst cache lock poisoned");
         guard.get(hash).cloned()
     }
 }

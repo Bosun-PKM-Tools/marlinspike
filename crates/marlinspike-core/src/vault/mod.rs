@@ -20,7 +20,9 @@ use std::path::{Component, Path, PathBuf};
 
 use thiserror::Error;
 
-use crate::fs::{mtime_ns, relative_key, sha256_bytes, write_atomic, FileRecord, FsError, VaultManifest};
+use crate::fs::{
+    mtime_ns, relative_key, sha256_bytes, write_atomic, FileRecord, FsError, VaultManifest,
+};
 use crate::tasks::{toggle_task_state, MutationError, TaskState};
 
 const STATE_JSON: &str = ".bosun/state.json";
@@ -108,10 +110,7 @@ pub fn record_file_in_manifest(
     manifest.files.insert(key.clone(), record.clone());
     write_atomic(&state_path, &manifest.to_vec()?)?;
 
-    Ok(ChangeRecord {
-        path: key,
-        record,
-    })
+    Ok(ChangeRecord { path: key, record })
 }
 
 fn resolve_in_vault(vault_root: &Path, rel_path: &Path) -> Result<(PathBuf, String), VaultError> {

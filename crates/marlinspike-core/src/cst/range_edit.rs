@@ -94,9 +94,7 @@ fn validate_range(source: &str, range: TextRange) -> Result<(), RangeEditError> 
 fn covering_node(root: &SyntaxNode, range: TextRange) -> SyntaxNode {
     match root.covering_element(range) {
         NodeOrToken::Node(node) => node,
-        NodeOrToken::Token(token) => token
-            .parent()
-            .unwrap_or_else(|| root.clone()),
+        NodeOrToken::Token(token) => token.parent().unwrap_or_else(|| root.clone()),
     }
 }
 
@@ -132,9 +130,7 @@ fn rebuild_node(
                     // Whole subtree is deleted by the edit.
                     ensure_replacement(&mut children, replacement, inserted);
                 } else {
-                    children.push(
-                        rebuild_node(child_node, range, replacement, inserted).into(),
-                    );
+                    children.push(rebuild_node(child_node, range, replacement, inserted).into());
                 }
             }
         }
@@ -204,10 +200,7 @@ fn recycle_element(element: &SyntaxElement) -> NodeOrToken<GreenNode, GreenToken
 
 /// Build a [`TextRange`] from byte offsets (caller must validate bounds).
 pub fn text_range(start: usize, end: usize) -> TextRange {
-    TextRange::new(
-        TextSize::from(start as u32),
-        TextSize::from(end as u32),
-    )
+    TextRange::new(TextSize::from(start as u32), TextSize::from(end as u32))
 }
 
 #[cfg(test)]
@@ -225,6 +218,9 @@ mod tests {
     fn rejects_non_utf8_boundary() {
         let root = parse("a\u{00e9}c").syntax(); // é is 2 bytes
         let err = replace_range(&root, text_range(2, 3), "x").unwrap_err();
-        assert!(matches!(err, RangeEditError::InvalidUtf8Boundary { offset: 2 }));
+        assert!(matches!(
+            err,
+            RangeEditError::InvalidUtf8Boundary { offset: 2 }
+        ));
     }
 }

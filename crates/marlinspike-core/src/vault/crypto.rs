@@ -48,8 +48,8 @@ pub fn encrypt_vault_payload(
         return Err(CryptoError::NoRecipients);
     }
 
-    let encryptor = Encryptor::with_recipients(recipients.iter().copied())
-        .expect("recipients non-empty");
+    let encryptor =
+        Encryptor::with_recipients(recipients.iter().copied()).expect("recipients non-empty");
 
     let mut encrypted = Vec::new();
     let armored = ArmoredWriter::wrap_output(&mut encrypted, Format::AsciiArmor)?;
@@ -169,9 +169,7 @@ fn extract_age_fence(body: &str) -> Result<&str, CryptoError> {
         .or_else(|| after_open.strip_prefix('\n'))
         .ok_or(CryptoError::MissingAgeFence)?;
 
-    let close_at = content
-        .rfind("```")
-        .ok_or(CryptoError::MissingAgeFence)?;
+    let close_at = content.rfind("```").ok_or(CryptoError::MissingAgeFence)?;
     let armored = content[..close_at].trim_end_matches(['\r', '\n']);
     if armored.is_empty() {
         return Err(CryptoError::MissingAgeFence);

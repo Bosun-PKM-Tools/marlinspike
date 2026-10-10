@@ -49,8 +49,7 @@ pub fn scale_recipe_yield(source: &str, factor: f64) -> Result<String, ScaleErro
     }
 
     let parsed = parse(source);
-    let schema =
-        recipe_schema_from_root(&parsed.syntax()).ok_or(ScaleError::NoRecipe)?;
+    let schema = recipe_schema_from_root(&parsed.syntax()).ok_or(ScaleError::NoRecipe)?;
 
     let mut recipe = Map::new();
 
@@ -393,14 +392,8 @@ fn scale_parsed(amount: &ParsedAmount, factor: f64) -> Result<ParsedAmount, Amou
         AmountStyle::Fraction | AmountStyle::Mixed => {
             // Prefer exact rational when factor is a simple dyadic / unit fraction.
             if let Some(f) = simple_factor_rational(factor) {
-                let num = amount
-                    .num
-                    .checked_mul(f.0)
-                    .ok_or(AmountError::Overflow)?;
-                let den = amount
-                    .den
-                    .checked_mul(f.1)
-                    .ok_or(AmountError::Overflow)?;
+                let num = amount.num.checked_mul(f.0).ok_or(AmountError::Overflow)?;
+                let den = amount.den.checked_mul(f.1).ok_or(AmountError::Overflow)?;
                 return reduce(ParsedAmount {
                     num,
                     den,
@@ -438,9 +431,7 @@ fn scale_parsed(amount: &ParsedAmount, factor: f64) -> Result<ParsedAmount, Amou
             reduce(ParsedAmount {
                 num,
                 den,
-                style: AmountStyle::Decimal {
-                    places: out_places,
-                },
+                style: AmountStyle::Decimal { places: out_places },
             })
         }
     }

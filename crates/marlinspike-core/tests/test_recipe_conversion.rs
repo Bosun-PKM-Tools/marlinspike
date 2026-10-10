@@ -66,7 +66,10 @@ fn convert_imperial_to_metric_preserves_comments_crlf_and_body() {
 
     let converted = convert_recipe_units(&src, UnitSystem::Metric).expect("to metric");
     assert!(converted.contains("temperature: 177C"));
-    assert!(converted.contains("unit: ml"), "cup/tbsp/fl oz should become ml");
+    assert!(
+        converted.contains("unit: ml"),
+        "cup/tbsp/fl oz should become ml"
+    );
     assert!(converted.contains("unit: g"), "oz should become g");
     assert!(
         converted.contains("Warm the pot to 177°C before adding stock."),
@@ -105,7 +108,12 @@ fn convert_metric_to_imperial_round_trip_temperatures_and_mass() {
             .find(|l| l.contains("temperature:"))
             .unwrap_or("")
     );
-    assert!(back.contains("unit: oz") || back.contains("unit: cup") || back.contains("unit: tbsp") || back.contains("unit: fl oz"));
+    assert!(
+        back.contains("unit: oz")
+            || back.contains("unit: cup")
+            || back.contains("unit: tbsp")
+            || back.contains("unit: fl oz")
+    );
     assert!(
         back.contains("# keep YAML comments lossless"),
         "YAML comments must survive bidirectional conversion"

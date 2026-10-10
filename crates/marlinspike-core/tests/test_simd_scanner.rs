@@ -60,10 +60,12 @@ fn finds_urn_prefixes_case_sensitive() {
     for &i in &got {
         assert_eq!(&src[i..i + 4], b"urn:");
     }
-    assert!(!String::from_utf8_lossy(src)
-        .to_ascii_lowercase()
-        .contains("urn:")
-        || got.iter().all(|&i| &src[i..i + 4] == b"urn:"));
+    assert!(
+        !String::from_utf8_lossy(src)
+            .to_ascii_lowercase()
+            .contains("urn:")
+            || got.iter().all(|&i| &src[i..i + 4] == b"urn:")
+    );
     assert_urn_eq(src);
 }
 

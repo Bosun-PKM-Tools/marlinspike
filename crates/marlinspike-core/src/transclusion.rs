@@ -21,10 +21,7 @@ pub struct Transclusion {
 impl Transclusion {
     /// Reconstruct the core fence text from structured fields.
     pub fn core_text(&self) -> String {
-        format!(
-            ":::{}:{}[{}]:::",
-            self.realm, self.selector, self.options
-        )
+        format!(":::{}:{}[{}]:::", self.realm, self.selector, self.options)
     }
 }
 

@@ -103,10 +103,7 @@ fn scan_adds_then_marks_unchanged_without_rereading_body() {
     assert_eq!(first.added, vec!["keep.md".to_string()]);
     assert!(first.modified.is_empty());
     assert!(first.tombstoned.is_empty());
-    assert_eq!(
-        first.manifest.files["keep.md"].is_tombstone,
-        false
-    );
+    assert_eq!(first.manifest.files["keep.md"].is_tombstone, false);
 
     let mut poisoned = first.manifest.clone();
     poisoned.files.get_mut("keep.md").unwrap().sha256 = "deadbeef".into();
@@ -155,7 +152,10 @@ fn removed_files_are_tombstoned_in_manifest_json() {
     write_atomic(&vault.path("nested/gone.md"), b"bye").expect("write");
     write_atomic(&vault.path("stay.md"), b"stay").expect("stay");
     let first = scan_vault_changes(&vault.root, None).expect("scan");
-    assert_eq!(first.added, vec!["nested/gone.md".to_string(), "stay.md".to_string()]);
+    assert_eq!(
+        first.added,
+        vec!["nested/gone.md".to_string(), "stay.md".to_string()]
+    );
 
     fs::remove_file(vault.path("nested/gone.md")).expect("unlink");
     let second = scan_vault_changes(&vault.root, Some(&first.manifest)).expect("rescan");
@@ -175,7 +175,10 @@ fn removed_files_are_tombstoned_in_manifest_json() {
     assert_eq!(round, second.manifest);
 
     let third = scan_vault_changes(&vault.root, Some(&second.manifest)).expect("stable tombstone");
-    assert!(third.tombstoned.is_empty(), "already-tombstoned paths are not re-emitted");
+    assert!(
+        third.tombstoned.is_empty(),
+        "already-tombstoned paths are not re-emitted"
+    );
     assert!(third.manifest.files["nested/gone.md"].is_tombstone);
 }
 

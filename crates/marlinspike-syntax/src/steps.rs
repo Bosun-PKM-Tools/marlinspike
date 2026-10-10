@@ -48,10 +48,7 @@ pub fn reorder_recipe_steps(source: &str, new_order: &[usize]) -> Result<String,
     }
     validate_permutation(new_order, n)?;
 
-    let mut reordered: Vec<String> = new_order
-        .iter()
-        .map(|&i| blocks[i].text.clone())
-        .collect();
+    let mut reordered: Vec<String> = new_order.iter().map(|&i| blocks[i].text.clone()).collect();
     renumber_step_texts(&mut reordered);
 
     Ok(splice(source, span, &reordered.concat()))
@@ -62,11 +59,7 @@ pub fn reorder_recipe_steps(source: &str, new_order: &[usize]) -> Result<String,
 /// `content` is the step value text (without a leading `- ` marker). When
 /// existing steps use ordered markers, the new step is numbered and the list
 /// is renumbered end-to-end.
-pub fn insert_recipe_step(
-    source: &str,
-    index: usize,
-    content: &str,
-) -> Result<String, StepError> {
+pub fn insert_recipe_step(source: &str, index: usize, content: &str) -> Result<String, StepError> {
     let layout = analyze_steps(source)?;
     let n = layout.blocks.len();
     if index > n {
@@ -74,7 +67,10 @@ pub fn insert_recipe_step(
     }
 
     let newline = detect_newline(source);
-    let numbered = layout.blocks.iter().any(|b| step_has_ordered_marker(&b.text));
+    let numbered = layout
+        .blocks
+        .iter()
+        .any(|b| step_has_ordered_marker(&b.text));
     let line = format_new_step_line(&layout, content, numbered, &newline);
 
     let mut texts: Vec<String> = layout.blocks.iter().map(|b| b.text.clone()).collect();
@@ -347,10 +343,7 @@ fn first_step_value_line(block_text: &str) -> Option<(usize, &str)> {
         let line_end = offset + rel_end;
         let content = &block_text[offset..line_end];
         let trimmed = content.trim_start();
-        if !(trimmed.starts_with('#')
-            || trimmed.starts_with("- ")
-            || trimmed == "-")
-        {
+        if !(trimmed.starts_with('#') || trimmed.starts_with("- ") || trimmed == "-") {
             // Non-list continuation (should not appear before the top-level marker).
             if line_end == block_text.len() {
                 break;
@@ -416,7 +409,8 @@ fn split_ordered_step_line(line: &str) -> Option<(&str, &str, &str)> {
 }
 
 fn splice(source: &str, range: Range<usize>, replacement: &str) -> String {
-    let mut out = String::with_capacity(source.len() - (range.end - range.start) + replacement.len());
+    let mut out =
+        String::with_capacity(source.len() - (range.end - range.start) + replacement.len());
     out.push_str(&source[..range.start]);
     out.push_str(replacement);
     out.push_str(&source[range.end..]);

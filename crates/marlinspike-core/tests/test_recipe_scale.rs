@@ -1,9 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use marlinspike_core::{
-    parse, recipe_schema_from_root, scale_recipe_yield, SyntaxKind,
-};
+use marlinspike_core::{parse, recipe_schema_from_root, scale_recipe_yield, SyntaxKind};
 
 fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

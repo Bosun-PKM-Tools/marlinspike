@@ -91,7 +91,8 @@ fn acid_crlf_comments_nested_yaml_non_destructive() {
 fn dialects_markdown_outline_recipe_fountain_round_trip() {
     let md = "---\n$pkm:\n  title: MD\n---\n# Heading\nParagraph  \n";
     let outline = "---\n$pkm:\n  title: Outline\n---\n# Act 1\n- Beat: Dock\n";
-    let recipe = "---\n$pkm:\n  title: Soup\n---\n## Ingredients\n- salt\n## Instructions\nStir.  \n";
+    let recipe =
+        "---\n$pkm:\n  title: Soup\n---\n## Ingredients\n- salt\n## Instructions\nStir.  \n";
     let fountain = "---\n$pkm:\n  title: Airlock\n---\nINT. AIRLOCK - NIGHT\nVOSS\nHold.\n";
     for src in [md, outline, recipe, fountain] {
         assert_eq!(parse(src).to_source(), src);

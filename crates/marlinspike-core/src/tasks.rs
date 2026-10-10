@@ -87,13 +87,12 @@ pub fn toggle_task_state(
     target_state: TaskState,
 ) -> Result<String, MutationError> {
     let hit = find_task_at(buffer, byte_offset)?;
-    let replacement = if target_state == TaskState::Completed
-        && matches!(hit.marker.as_str(), "[x]" | "[X]")
-    {
-        hit.marker.clone()
-    } else {
-        target_state.marker().to_string()
-    };
+    let replacement =
+        if target_state == TaskState::Completed && matches!(hit.marker.as_str(), "[x]" | "[X]") {
+            hit.marker.clone()
+        } else {
+            target_state.marker().to_string()
+        };
 
     if replacement == hit.marker {
         return Ok(buffer.to_string());

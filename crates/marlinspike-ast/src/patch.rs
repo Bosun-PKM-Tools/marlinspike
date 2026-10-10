@@ -41,9 +41,7 @@ pub enum PatchError {
 /// assert!(out.ends_with("Keep  \n"));
 /// ```
 pub fn apply_frontmatter_patch(source: &str, patch: &Value) -> Result<String, PatchError> {
-    let obj = patch
-        .as_object()
-        .ok_or(PatchError::InvalidPatchShape)?;
+    let obj = patch.as_object().ok_or(PatchError::InvalidPatchShape)?;
     let mut current = source.to_string();
     let mut paths: Vec<(String, String)> = Vec::new();
     collect_leaf_patches(obj, String::new(), 0, &mut paths)?;
@@ -80,8 +78,8 @@ fn validate_recipe_path(path: &str) -> Result<(), PatchError> {
                 return Err(PatchError::InvalidRecipeSchema(path.to_string()));
             }
             match segments.as_slice() {
-                ["$nutrition", "protein" | "carbs" | "carbohydrates" | "fat" | "calories"
-                | "kcal" | "fiber" | "sugar" | "sodium" | "servings"] => Ok(()),
+                ["$nutrition", "protein" | "carbs" | "carbohydrates" | "fat" | "calories" | "kcal" | "fiber"
+                | "sugar" | "sodium" | "servings"] => Ok(()),
                 _ => Err(PatchError::InvalidRecipeSchema(path.to_string())),
             }
         }
@@ -137,7 +135,11 @@ fn collect_leaf_patches(
 
 /// Replace a namespaced YAML value (`$pkm.title`, `$recipe.ingredients.0.quantity`, …)
 /// using a Rowan green-token splice. Body trivia is not rewritten.
-pub fn apply_surgical_patch(source: &str, key_path: &str, new_value: &str) -> Result<String, PatchError> {
+pub fn apply_surgical_patch(
+    source: &str,
+    key_path: &str,
+    new_value: &str,
+) -> Result<String, PatchError> {
     validate_recipe_path(key_path)?;
     let parsed = parse(source);
     let root = parsed.syntax();
@@ -306,9 +308,7 @@ fn find_yaml_value(root: &SyntaxNode, segments: &[&str]) -> Option<SyntaxNode> {
             None => continue,
         };
 
-        let under_index = stack
-            .last()
-            .is_some_and(|(_, k)| is_index(k));
+        let under_index = stack.last().is_some_and(|(_, k)| is_index(k));
         if !under_index {
             list_index = 0;
         }
@@ -368,11 +368,8 @@ mod tests {
     #[test]
     fn rejects_invalid_recipe_schema_paths() {
         let src = "---\n$recipe:\n  yield: 1\n---\n";
-        let err = apply_frontmatter_patch(
-            src,
-            &json!({ "$recipe": { "not_a_field": "x" } }),
-        )
-        .unwrap_err();
+        let err = apply_frontmatter_patch(src, &json!({ "$recipe": { "not_a_field": "x" } }))
+            .unwrap_err();
         assert!(matches!(err, PatchError::InvalidRecipeSchema(_)));
     }
 }

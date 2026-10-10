@@ -88,8 +88,7 @@ impl<'a> Parser<'a> {
         self.builder.start_node(SyntaxKind::Frontmatter.into());
         self.bump(); // opening fence
         self.eat(SyntaxKind::Newline);
-        self.builder
-            .start_node(SyntaxKind::FrontmatterBody.into());
+        self.builder.start_node(SyntaxKind::FrontmatterBody.into());
         self.yaml_key_stack.clear();
         self.yaml_list_index = 0;
         while !self.at_end() && !self.at(SyntaxKind::Fence) {
@@ -159,9 +158,7 @@ impl<'a> Parser<'a> {
     }
 
     fn in_recipe_scope(&self) -> bool {
-        self.yaml_key_stack
-            .iter()
-            .any(|(_, key)| key == "$recipe")
+        self.yaml_key_stack.iter().any(|(_, key)| key == "$recipe")
     }
 
     fn in_nutrition_scope(&self) -> bool {
@@ -596,8 +593,7 @@ impl<'a> Parser<'a> {
             if kind == SyntaxKind::Newline {
                 return false;
             }
-            if kind == SyntaxKind::RBracket
-                && self.peek_kind(i + 1) == Some(SyntaxKind::MacroFence)
+            if kind == SyntaxKind::RBracket && self.peek_kind(i + 1) == Some(SyntaxKind::MacroFence)
             {
                 return true;
             }
@@ -607,12 +603,10 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_transclusion_line(&mut self) {
-        self.builder
-            .start_node(SyntaxKind::MacroBlock.into());
+        self.builder.start_node(SyntaxKind::MacroBlock.into());
         self.eat(SyntaxKind::Whitespace);
         self.eat(SyntaxKind::MacroFence);
-        self.builder
-            .start_node(SyntaxKind::MacroRealmIdent.into());
+        self.builder.start_node(SyntaxKind::MacroRealmIdent.into());
         if self.at(SyntaxKind::Ident) {
             self.bump();
         } else {
@@ -620,8 +614,7 @@ impl<'a> Parser<'a> {
         }
         self.builder.finish_node();
         self.eat(SyntaxKind::Colon);
-        self.builder
-            .start_node(SyntaxKind::MacroSelector.into());
+        self.builder.start_node(SyntaxKind::MacroSelector.into());
         if self.at(SyntaxKind::Ident) {
             self.bump();
         } else {
@@ -629,12 +622,8 @@ impl<'a> Parser<'a> {
         }
         self.builder.finish_node();
         self.eat(SyntaxKind::LBracket);
-        self.builder
-            .start_node(SyntaxKind::MacroArgument.into());
-        while !self.at_end()
-            && !self.at(SyntaxKind::RBracket)
-            && !self.at(SyntaxKind::Newline)
-        {
+        self.builder.start_node(SyntaxKind::MacroArgument.into());
+        while !self.at_end() && !self.at(SyntaxKind::RBracket) && !self.at(SyntaxKind::Newline) {
             self.bump();
         }
         self.builder.finish_node();
@@ -965,10 +954,7 @@ mod tests {
         let parsed = parse(&src);
         assert_eq!(parsed.to_source(), src);
         assert!(
-            parsed
-                .errors
-                .iter()
-                .any(|e| e.contains("maximum depth")),
+            parsed.errors.iter().any(|e| e.contains("maximum depth")),
             "expected nesting depth error, got {:?}",
             parsed.errors
         );

@@ -8,7 +8,11 @@ use marlinspike_core::{
 use rowan::GreenNode;
 
 fn assert_prefix_suffix(before: &str, after: &str, start: usize, end: usize, replacement: &str) {
-    assert_eq!(&after[..start], &before[..start], "prefix bytes must be identical");
+    assert_eq!(
+        &after[..start],
+        &before[..start],
+        "prefix bytes must be identical"
+    );
     assert_eq!(
         &after[start..start + replacement.len()],
         replacement,
@@ -64,7 +68,10 @@ fn trailing_whitespace_and_crlf_outside_range_preserved() {
     let out = edited.text().to_string();
 
     assert_prefix_suffix(src, &out, start, end, replacement);
-    assert!(out.contains("ONE  \r\n"), "trailing spaces before CRLF kept");
+    assert!(
+        out.contains("ONE  \r\n"),
+        "trailing spaces before CRLF kept"
+    );
     assert!(out.ends_with("two\t\r\n"), "trailing tab + CRLF kept");
     assert_eq!(parse(&out).to_source(), out);
 }
@@ -163,8 +170,14 @@ Third paragraph stays.
         third_ptr,
         "untouched third paragraph green Arc must be recycled"
     );
-    assert_eq!(first_after.text().to_string(), first_before.text().to_string());
-    assert_eq!(third_after.text().to_string(), third_before.text().to_string());
+    assert_eq!(
+        first_after.text().to_string(),
+        first_before.text().to_string()
+    );
+    assert_eq!(
+        third_after.text().to_string(),
+        third_before.text().to_string()
+    );
 }
 
 #[test]

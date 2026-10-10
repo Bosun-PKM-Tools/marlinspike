@@ -6,10 +6,6 @@ pub mod batch;
 pub mod cache;
 pub mod range_edit;
 
-pub use batch::{
-    apply_batch_mutations, apply_batch_mutations_to_path, BatchError, Operation,
-};
+pub use batch::{apply_batch_mutations, apply_batch_mutations_to_path, BatchError, Operation};
 pub use cache::{CstCache, DEFAULT_CST_CACHE_CAPACITY};
-pub use range_edit::{
-    replace_range, replace_range_in_source, text_range, RangeEditError,
-};
+pub use range_edit::{replace_range, replace_range_in_source, text_range, RangeEditError};

@@ -42,7 +42,10 @@ fn different_content_misses() {
     let a = cache.parse_or_cached(NOTE_A);
     let b = cache.parse_or_cached(NOTE_B);
 
-    assert_ne!(CstCache::content_hash(NOTE_A), CstCache::content_hash(NOTE_B));
+    assert_ne!(
+        CstCache::content_hash(NOTE_A),
+        CstCache::content_hash(NOTE_B)
+    );
     assert_eq!(cache.len(), 2);
     assert!(cache.contains(NOTE_A));
     assert!(cache.contains(NOTE_B));
@@ -100,5 +103,8 @@ fn lru_evicts_oldest_when_over_capacity() {
     assert_eq!(cache.len(), 2);
     assert!(cache.contains(a), "recently used entry must survive");
     assert!(cache.contains(c));
-    assert!(!cache.contains(b), "least-recently-used entry must be evicted");
+    assert!(
+        !cache.contains(b),
+        "least-recently-used entry must be evicted"
+    );
 }

@@ -4,8 +4,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use marlinspike_core::{
-    apply_batch_mutations, apply_batch_mutations_to_path, find_transclusions, parse,
-    write_atomic, BatchError, Operation, TaskState,
+    apply_batch_mutations, apply_batch_mutations_to_path, find_transclusions, parse, write_atomic,
+    BatchError, Operation, TaskState,
 };
 
 const DOC: &str = "\
@@ -101,7 +101,10 @@ fn untouched_spans_remain_byte_exact() {
     .expect("batch");
 
     // Prefix before the first edit site (agenda core) is unchanged.
-    assert_eq!(&out[..agenda.byte_range.start], &DOC[..agenda.byte_range.start]);
+    assert_eq!(
+        &out[..agenda.byte_range.start],
+        &DOC[..agenda.byte_range.start]
+    );
 
     // Between agenda end and first task: length-neutral relative to original
     // after accounting for agenda growth — verify sibling task line's tag/wikilink

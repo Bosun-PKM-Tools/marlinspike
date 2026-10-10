@@ -42,13 +42,19 @@ fn assert_single_byte_interior_mutation(
         "suffix bytes must be identical"
     );
     // Interior-only: brackets stay, only the middle glyph may differ.
-    assert_eq!(before.as_bytes()[bracket_start], after.as_bytes()[bracket_start]);
+    assert_eq!(
+        before.as_bytes()[bracket_start],
+        after.as_bytes()[bracket_start]
+    );
     assert_eq!(
         before.as_bytes()[bracket_start + 2],
         after.as_bytes()[bracket_start + 2]
     );
     if before.as_bytes()[bracket_start + 1] != after.as_bytes()[bracket_start + 1] {
-        assert_eq!(expected_marker.as_bytes()[1], after.as_bytes()[bracket_start + 1]);
+        assert_eq!(
+            expected_marker.as_bytes()[1],
+            after.as_bytes()[bracket_start + 1]
+        );
     }
     assert_eq!(parse(after).to_source(), after);
 }

@@ -1,9 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use marlinspike_core::{
-    apply_frontmatter_patch, parse, recipe_schema_from_root, SyntaxKind,
-};
+use marlinspike_core::{apply_frontmatter_patch, parse, recipe_schema_from_root, SyntaxKind};
 use serde_json::json;
 
 fn workspace_root() -> PathBuf {

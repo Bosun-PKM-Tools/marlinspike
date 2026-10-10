@@ -80,7 +80,11 @@ fn toggle_updates_note_bytes_and_state_json_without_dirtying_siblings() {
     .expect("vault toggle");
 
     let on_disk = fs::read(&vault.path("notes/alpha.md")).expect("read alpha");
-    assert_eq!(on_disk, expected.as_bytes(), "note must match CST surgery bytes");
+    assert_eq!(
+        on_disk,
+        expected.as_bytes(),
+        "note must match CST surgery bytes"
+    );
     assert_eq!(
         fs::read(&vault.path("notes/beta.md")).expect("read beta"),
         SIBLING.as_bytes(),
@@ -106,7 +110,9 @@ fn toggle_updates_note_bytes_and_state_json_without_dirtying_siblings() {
         change.record.size
     );
     assert_eq!(
-        json["files"]["notes/alpha.md"]["mtime_ns"].as_u64().unwrap(),
+        json["files"]["notes/alpha.md"]["mtime_ns"]
+            .as_u64()
+            .unwrap(),
         change.record.mtime_ns
     );
 
@@ -149,18 +155,12 @@ fn missing_checkbox_does_not_rewrite_note_or_manifest() {
     let vault = TestVault::new("syntax");
     write_atomic(&vault.path("ok.md"), b"- [ ] x\n").expect("seed");
     let before = seed_manifest(&vault);
-    let err = toggle_task_in_vault(
-        &vault.root,
-        Path::new("ok.md"),
-        0,
-        TaskState::Completed,
-    )
-    .unwrap_err();
+    let err =
+        toggle_task_in_vault(&vault.root, Path::new("ok.md"), 0, TaskState::Completed).unwrap_err();
     assert!(matches!(err, VaultError::Syntax(_)));
     assert_eq!(fs::read(vault.path("ok.md")).unwrap(), b"- [ ] x\n");
-    let after = VaultManifest::from_slice(
-        &fs::read(vault.path(".bosun/state.json")).expect("state"),
-    )
-    .expect("parse");
+    let after =
+        VaultManifest::from_slice(&fs::read(vault.path(".bosun/state.json")).expect("state"))
+            .expect("parse");
     assert_eq!(after, before);
 }

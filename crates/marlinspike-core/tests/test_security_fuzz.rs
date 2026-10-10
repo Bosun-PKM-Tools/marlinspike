@@ -1,8 +1,6 @@
 //! Crash / DoS stress coverage for CST parse, patch nesting, and scale math.
 
-use marlinspike_core::{
-    parse, scale_recipe_yield, ScaleError, MAX_NESTING_DEPTH,
-};
+use marlinspike_core::{parse, scale_recipe_yield, ScaleError, MAX_NESTING_DEPTH};
 
 fn recipe_stub() -> &'static str {
     "---\n$recipe:\n  yield: 4 servings\n  ingredients:\n    - quantity: \"2\"\n      unit: cup\n      name: flour\n---\nBody  \n"
@@ -38,19 +36,12 @@ fn deeply_nested_yaml_lists_exceeding_ceiling_report_error() {
     for i in 0..depth {
         src.push_str(&format!("{:width$}item{i}:\n", "", width = i * 2));
     }
-    src.push_str(&format!(
-        "{:width$}- nested\n---\n",
-        "",
-        width = depth * 2
-    ));
+    src.push_str(&format!("{:width$}- nested\n---\n", "", width = depth * 2));
 
     let parsed = parse(&src);
     assert_eq!(parsed.to_source(), src);
     assert!(
-        parsed
-            .errors
-            .iter()
-            .any(|e| e.contains("maximum depth")),
+        parsed.errors.iter().any(|e| e.contains("maximum depth")),
         "expected nesting depth error for depth {depth}, got {:?}",
         parsed.errors
     );

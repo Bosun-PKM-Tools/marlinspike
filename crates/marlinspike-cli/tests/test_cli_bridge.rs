@@ -49,15 +49,17 @@ impl Drop for TestVault {
 fn stdout_json(output: &std::process::Output) -> Value {
     let text = String::from_utf8_lossy(&output.stdout);
     serde_json::from_str(text.trim()).unwrap_or_else(|e| {
-        panic!("stdout JSON parse failed: {e}; stdout={text:?} stderr={}", String::from_utf8_lossy(&output.stderr))
+        panic!(
+            "stdout JSON parse failed: {e}; stdout={text:?} stderr={}",
+            String::from_utf8_lossy(&output.stderr)
+        )
     })
 }
 
 fn stderr_json(output: &std::process::Output) -> Value {
     let text = String::from_utf8_lossy(&output.stderr);
-    serde_json::from_str(text.trim()).unwrap_or_else(|e| {
-        panic!("stderr JSON parse failed: {e}; stderr={text:?}")
-    })
+    serde_json::from_str(text.trim())
+        .unwrap_or_else(|e| panic!("stderr JSON parse failed: {e}; stderr={text:?}"))
 }
 
 #[test]
@@ -82,17 +84,23 @@ fn task_toggle_updates_note_and_state_json() {
         ])
         .output()
         .expect("run");
-    assert!(output.status.success(), "stderr={}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let json = stdout_json(&output);
     assert_eq!(json["ok"], true);
     assert_eq!(json["path"], "daily.md");
     assert_eq!(json["tombstone"], false);
-    assert_eq!(fs::read_to_string(vault.path("daily.md")).unwrap(), "- [x] pending @due(2026-09-16) [[Harbor]]\n");
+    assert_eq!(
+        fs::read_to_string(vault.path("daily.md")).unwrap(),
+        "- [x] pending @due(2026-09-16) [[Harbor]]\n"
+    );
 
-    let state: Value = serde_json::from_slice(
-        &fs::read(vault.path(".bosun/state.json")).expect("state.json"),
-    )
-    .unwrap();
+    let state: Value =
+        serde_json::from_slice(&fs::read(vault.path(".bosun/state.json")).expect("state.json"))
+            .unwrap();
     assert_eq!(state["files"]["daily.md"]["sha256"], json["sha256"]);
     assert_eq!(state["files"]["daily.md"]["tombstone"], false);
 }
@@ -119,7 +127,11 @@ fn transclusion_replace_by_offset_patches_manifest() {
         ])
         .output()
         .expect("run");
-    assert!(output.status.success(), "stderr={}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let json = stdout_json(&output);
     assert_eq!(json["ok"], true);
     assert_eq!(json["path"], "notes/day.md");
@@ -127,10 +139,9 @@ fn transclusion_replace_by_offset_patches_manifest() {
     assert_eq!(on_disk, "Keep  \n:::logbook:agenda[2026-09-17]:::\n");
     assert!(on_disk.contains("Keep  \n"));
 
-    let state: Value = serde_json::from_slice(
-        &fs::read(vault.path(".bosun/state.json")).expect("state.json"),
-    )
-    .unwrap();
+    let state: Value =
+        serde_json::from_slice(&fs::read(vault.path(".bosun/state.json")).expect("state.json"))
+            .unwrap();
     assert_eq!(state["files"]["notes/day.md"]["sha256"], json["sha256"]);
 }
 
@@ -144,7 +155,11 @@ fn vault_scan_writes_state_json_and_lists_added() {
         .args(["vault", "scan", "--vault", vault.root.to_str().unwrap()])
         .output()
         .expect("run");
-    assert!(output.status.success(), "stderr={}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let json = stdout_json(&output);
     assert_eq!(json["ok"], true);
     let added = json["added"].as_array().unwrap();
@@ -186,8 +201,14 @@ fn errors_are_json_on_stderr_with_nonzero_exit() {
     assert!(output.stdout.is_empty());
     let err = stderr_json(&output);
     assert_eq!(err["error"]["code"], "syntax");
-    assert!(err["error"]["message"].as_str().unwrap().contains("no task checkbox"));
-    assert_eq!(fs::read_to_string(vault.path("ok.md")).unwrap(), "- [ ] x\n");
+    assert!(err["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("no task checkbox"));
+    assert_eq!(
+        fs::read_to_string(vault.path("ok.md")).unwrap(),
+        "- [ ] x\n"
+    );
 }
 
 #[test]

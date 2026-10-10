@@ -59,9 +59,8 @@ fn stdout_json(output: &std::process::Output) -> Value {
 
 fn stderr_json(output: &std::process::Output) -> Value {
     let text = String::from_utf8_lossy(&output.stderr);
-    serde_json::from_str(text.trim()).unwrap_or_else(|e| {
-        panic!("stderr JSON parse failed: {e}; stderr={text:?}")
-    })
+    serde_json::from_str(text.trim())
+        .unwrap_or_else(|e| panic!("stderr JSON parse failed: {e}; stderr={text:?}"))
 }
 
 fn sample_note() -> &'static str {
@@ -115,10 +114,9 @@ fn batch_toggle_and_transclusion_via_edits_flag() {
     assert!(on_disk.contains("Keep  \n"));
     assert!(!on_disk.contains(":::logbook:agenda[2026-09-16]:::"));
 
-    let state: Value = serde_json::from_slice(
-        &fs::read(vault.path(".bosun/state.json")).expect("state.json"),
-    )
-    .unwrap();
+    let state: Value =
+        serde_json::from_slice(&fs::read(vault.path(".bosun/state.json")).expect("state.json"))
+            .unwrap();
     assert_eq!(state["files"]["daily.md"]["sha256"], json["sha256"]);
 }
 

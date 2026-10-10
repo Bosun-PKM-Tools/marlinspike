@@ -95,7 +95,10 @@ fn assert_line_endings_unchanged(before: &str, after: &str) {
         .count()
         + usize::from(after.as_bytes().first() == Some(&b'\n'));
     assert_eq!(before_crlf, after_crlf, "CRLF count must not change");
-    assert_eq!(before_lone_lf, after_lone_lf, "lone LF count must not change");
+    assert_eq!(
+        before_lone_lf, after_lone_lf,
+        "lone LF count must not change"
+    );
     assert_eq!(
         before.contains('\r') && !before.contains("\r\n"),
         after.contains('\r') && !after.contains("\r\n"),
@@ -108,10 +111,7 @@ struct SeedRng(u64);
 
 impl SeedRng {
     fn next_u32(&mut self) -> u32 {
-        self.0 = self
-            .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1);
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1);
         (self.0 >> 32) as u32
     }
 
@@ -182,9 +182,18 @@ fn toggle_inside_nested_blockquote_leaves_siblings_and_trailing_ws() {
     let out = toggle_task_state(&src, start, TaskState::InProgress).expect("toggle nested");
     assert_byte_exact_toggle(&src, &out, start, "[/]");
     assert_siblings_untouched(&src, &out, mutated_index, "[/]");
-    assert!(out.contains("outer pending  \n"), "trailing spaces on sibling");
-    assert!(out.contains("outside trailing\t\n"), "trailing tab on sibling");
-    assert!(out.contains("\t- beta  \n"), "irregular FM indent + trailing ws");
+    assert!(
+        out.contains("outer pending  \n"),
+        "trailing spaces on sibling"
+    );
+    assert!(
+        out.contains("outside trailing\t\n"),
+        "trailing tab on sibling"
+    );
+    assert!(
+        out.contains("\t- beta  \n"),
+        "irregular FM indent + trailing ws"
+    );
     assert!(out.contains(" $realm:\n"), "irregular frontmatter indent");
 }
 

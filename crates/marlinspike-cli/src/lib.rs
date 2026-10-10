@@ -219,22 +219,24 @@ pub fn write_error(err: &CliError) {
 fn dispatch(cli: Cli) -> Result<(), CliError> {
     match cli.command {
         Command::Task {
-            command: TaskCommand::Toggle {
-                vault,
-                file,
-                offset,
-                state,
-            },
+            command:
+                TaskCommand::Toggle {
+                    vault,
+                    file,
+                    offset,
+                    state,
+                },
         } => {
             let rec = toggle_task_in_vault(&vault, &file, offset, state.into())?;
             write_json(&change_json(&rec))?;
         }
         Command::Transclusion {
-            command: TransclusionCommand::Replace {
-                file,
-                offset,
-                content,
-            },
+            command:
+                TransclusionCommand::Replace {
+                    file,
+                    offset,
+                    content,
+                },
         } => {
             let rec = transclusion_replace(&file, offset, &content)?;
             write_json(&change_json(&rec))?;
@@ -273,7 +275,11 @@ fn cst_batch(
     let source = String::from_utf8(bytes)
         .map_err(|_| CliError::InvalidUtf8(abs_path.display().to_string()))?;
     let updated = apply_batch_mutations_to_path(&source, &ops, &abs_path)?;
-    Ok(record_file_in_manifest(vault, rel_path, updated.as_bytes())?)
+    Ok(record_file_in_manifest(
+        vault,
+        rel_path,
+        updated.as_bytes(),
+    )?)
 }
 
 fn parse_edit_operations(raw: &str) -> Result<Vec<Operation>, CliError> {
@@ -347,8 +353,8 @@ fn transclusion_replace(
     content: &str,
 ) -> Result<ChangeRecord, CliError> {
     let bytes = fs::read(file)?;
-    let source = String::from_utf8(bytes)
-        .map_err(|_| CliError::InvalidUtf8(file.display().to_string()))?;
+    let source =
+        String::from_utf8(bytes).map_err(|_| CliError::InvalidUtf8(file.display().to_string()))?;
     let updated = replace_transclusion_at_offset(&source, offset, content)?;
     write_atomic(file, updated.as_bytes())?;
 

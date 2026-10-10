@@ -95,7 +95,9 @@ fn reorder_steps_swaps_renumbers_and_keeps_nested_sublists_crlf() {
 
     let reordered = recipe_schema_from_root(&parse(&out).syntax()).expect("schema");
     assert_eq!(reordered.steps.len(), 3);
-    assert!(reordered.steps[0].text.starts_with("1. Finish with garnish."));
+    assert!(reordered.steps[0]
+        .text
+        .starts_with("1. Finish with garnish."));
     assert!(reordered.steps[1].text.starts_with("2. Prep the base:"));
     assert!(reordered.steps[2]
         .text

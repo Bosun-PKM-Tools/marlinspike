@@ -7,9 +7,7 @@ use marlinspike_core::{
 const SECRET_BODY: &str = "## Classified\nSECRET_PAYLOAD_NEVER_INLINE\nKeep hush.\n";
 
 fn sample_note() -> String {
-    format!(
-        "---\n$pkm:\n  title: Sovereign Envelope\n$realm:\n  zone: dock\n---\n{SECRET_BODY}"
-    )
+    format!("---\n$pkm:\n  title: Sovereign Envelope\n$realm:\n  zone: dock\n---\n{SECRET_BODY}")
 }
 
 #[test]
@@ -18,8 +16,7 @@ fn payload_round_trip_with_x25519_identity() {
     let recipient = identity.to_public();
     let plaintext = b"vault-payload-bytes\n";
 
-    let armored =
-        encrypt_vault_payload(plaintext, &[&recipient]).expect("encrypt payload");
+    let armored = encrypt_vault_payload(plaintext, &[&recipient]).expect("encrypt payload");
     assert!(
         armored.contains("BEGIN AGE ENCRYPTED FILE"),
         "expected ASCII armor, got {armored}"
@@ -29,8 +26,7 @@ fn payload_round_trip_with_x25519_identity() {
         "plaintext leaked into armor"
     );
 
-    let recovered =
-        decrypt_vault_payload(&armored, &[&identity]).expect("decrypt payload");
+    let recovered = decrypt_vault_payload(&armored, &[&identity]).expect("decrypt payload");
     assert_eq!(recovered, plaintext);
 }
 
@@ -60,9 +56,7 @@ fn note_envelope_keeps_frontmatter_plaintext_and_hides_body() {
     );
 
     // Outside the ```age fence, raw body secrets must not appear.
-    let fence_start = sealed
-        .find("```age")
-        .expect("age fence open");
+    let fence_start = sealed.find("```age").expect("age fence open");
     let before_fence = &sealed[..fence_start];
     assert!(
         !before_fence.contains("SECRET_PAYLOAD_NEVER_INLINE"),

@@ -56,8 +56,7 @@ pub fn convert_recipe_units(
     target_system: UnitSystem,
 ) -> Result<String, ConvertError> {
     let parsed = parse(source);
-    let schema =
-        recipe_schema_from_root(&parsed.syntax()).ok_or(ConvertError::NoRecipe)?;
+    let schema = recipe_schema_from_root(&parsed.syntax()).ok_or(ConvertError::NoRecipe)?;
 
     let mut recipe = Map::new();
 
@@ -70,8 +69,7 @@ pub fn convert_recipe_units(
 
     let mut ingredients = Map::new();
     for (idx, ing) in schema.ingredients.iter().enumerate() {
-        let (Some(qty_raw), Some(unit_raw)) = (ing.quantity.as_deref(), ing.unit.as_deref())
-        else {
+        let (Some(qty_raw), Some(unit_raw)) = (ing.quantity.as_deref(), ing.unit.as_deref()) else {
             continue;
         };
         let unit_inner = strip_yaml_quotes(unit_raw).trim();
@@ -138,11 +136,9 @@ impl CanonicalUnit {
     fn system(self) -> UnitSystem {
         match self {
             Self::Gram | Self::Milliliter => UnitSystem::Metric,
-            Self::Ounce
-            | Self::FluidOunce
-            | Self::Tablespoon
-            | Self::Teaspoon
-            | Self::Cup => UnitSystem::Imperial,
+            Self::Ounce | Self::FluidOunce | Self::Tablespoon | Self::Teaspoon | Self::Cup => {
+                UnitSystem::Imperial
+            }
         }
     }
 
@@ -259,10 +255,7 @@ fn pick_imperial_volume(ml: f64) -> Result<(f64, CanonicalUnit), ConvertError> {
         return Ok((round_clean(cups)?, CanonicalUnit::Cup));
     }
     let floz = checked_div(ml, FLOZ_TO_ML)?;
-    if (floz >= 1.0 || cups < 0.2)
-        && floz >= 0.5
-        && (floz < 2.0 || !is_near_nice(cups))
-    {
+    if (floz >= 1.0 || cups < 0.2) && floz >= 0.5 && (floz < 2.0 || !is_near_nice(cups)) {
         return Ok((round_clean(floz)?, CanonicalUnit::FluidOunce));
     }
     let tbsp = checked_div(ml, TBSP_TO_ML)?;
@@ -275,7 +268,18 @@ fn pick_imperial_volume(ml: f64) -> Result<(f64, CanonicalUnit), ConvertError> {
 
 fn is_near_nice(v: f64) -> bool {
     const NICE: &[f64] = &[
-        0.25, 0.333_333, 1.0 / 3.0, 0.5, 0.666_667, 2.0 / 3.0, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0,
+        0.25,
+        0.333_333,
+        1.0 / 3.0,
+        0.5,
+        0.666_667,
+        2.0 / 3.0,
+        0.75,
+        1.0,
+        1.5,
+        2.0,
+        2.5,
+        3.0,
         4.0,
     ];
     NICE.iter().any(|n| (v - n).abs() < 0.04)
@@ -297,10 +301,7 @@ fn round_clean(v: f64) -> Result<f64, ConvertError> {
 
 // --- temperatures ----------------------------------------------------------
 
-fn convert_temperature_token(
-    raw: &str,
-    target: UnitSystem,
-) -> Result<String, ConvertError> {
+fn convert_temperature_token(raw: &str, target: UnitSystem) -> Result<String, ConvertError> {
     let inner = strip_yaml_quotes(raw).trim();
     let Some((value, unit, style)) = parse_temperature(inner) else {
         return Err(ConvertError::UnparseableTemperature(raw.to_string()));
@@ -329,7 +330,7 @@ enum TempUnit {
 
 #[derive(Debug, Clone, Copy)]
 enum TempStyle {
-    Letter,      // 350F
+    Letter,       // 350F
     DegreeLetter, // 350°F
     SpacedLetter, // 350 F
 }
@@ -411,10 +412,7 @@ fn format_temperature(value: f64, system: UnitSystem, style: TempStyle) -> Strin
     }
 }
 
-fn convert_temperatures_in_text(
-    text: &str,
-    target: UnitSystem,
-) -> Result<String, ConvertError> {
+fn convert_temperatures_in_text(text: &str, target: UnitSystem) -> Result<String, ConvertError> {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while !rest.is_empty() {
@@ -463,16 +461,10 @@ fn find_temperature_span(s: &str) -> Option<(usize, usize, &str)> {
             } else if suffix.starts_with('F') || suffix.starts_with('f') {
                 // Require unit boundary (end or non-letter).
                 let next = suffix.as_bytes().get(1).copied();
-                (
-                    1,
-                    next.is_none_or(|c| !c.is_ascii_alphabetic()),
-                )
+                (1, next.is_none_or(|c| !c.is_ascii_alphabetic()))
             } else if suffix.starts_with('C') || suffix.starts_with('c') {
                 let next = suffix.as_bytes().get(1).copied();
-                (
-                    1,
-                    next.is_none_or(|c| !c.is_ascii_alphabetic()),
-                )
+                (1, next.is_none_or(|c| !c.is_ascii_alphabetic()))
             } else {
                 (0, false)
             };
@@ -528,8 +520,8 @@ fn parse_amount(raw: &str) -> Result<f64, ConvertError> {
         }
     }
 
-    let (end, _) = scan_decimal(trimmed)
-        .map_err(|_| ConvertError::UnparseableQuantity(raw.to_string()))?;
+    let (end, _) =
+        scan_decimal(trimmed).map_err(|_| ConvertError::UnparseableQuantity(raw.to_string()))?;
     if !trimmed[end..].trim().is_empty() {
         return Err(ConvertError::UnparseableQuantity(raw.to_string()));
     }
