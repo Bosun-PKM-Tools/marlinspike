@@ -9,6 +9,7 @@ updated_at: 2026-05-19T14:29:00Z
 tags:
   - mapping-reference
   - documentation
+author: Alan Woodyard
 ---
 
 # See What Sticks - Super-Table Spec Companion

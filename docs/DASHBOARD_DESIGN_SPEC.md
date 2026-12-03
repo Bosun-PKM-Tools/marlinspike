@@ -1,5 +1,7 @@
 # STAX Idea System: Dashboard UI Design Spec & Mockups
 
+Author: Alan Woodyard
+
 This document defines the futuristic visual tokens, interface layout guidelines, and ASCII wireframes for the **STAX "Spotify for Ideas" Dashboard**.
 
 ---

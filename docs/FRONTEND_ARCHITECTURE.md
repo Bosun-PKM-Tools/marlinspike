@@ -1,5 +1,7 @@
 # STAX PKM Multitool: Frontend Architecture Specification
 
+Author: Alan Woodyard
+
 This document details the frontend architecture, folder organization, state management, and CLI boundaries for the premium **STAX PKM Multitool Local Dashboard UI**.
 
 ---

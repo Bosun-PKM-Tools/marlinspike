@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "marlinspike"
 version = "0.3.0"
-description = "Offline-first parsing engine for liberating notes from Evernote, Joplin, Apple Notes, Day One, Roam, Logseq, SimpleNote and Airtable into a canonical Markdown/JSON schema."
+description = "Offline-first importers that write UTF-8 CommonMark with YAML frontmatter. In-vault edits are performed by the Rust Rowan CST. SQLite files in this package are disposable checkpoints, not the note."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

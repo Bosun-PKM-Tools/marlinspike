@@ -1,5 +1,7 @@
 # STAX Idea System: Canonical Architecture Spec v1.0
 
+Author: Alan Woodyard
+
 This document defines the high-level system architecture and data model flow for the **STAX Idea System**, a local-first idea intelligence platform designed for solo developers and solopreneurs operating under the STAX Command Center.
 
 ---
@@ -22,7 +24,7 @@ graph TD
 
 ## 2. Why Every Idea Begins in the Inbox
 
-Capturing raw thoughts is extremely time-sensitive. If a capture system requires complex frontmatter fields (such as pricing potential, target audience, execution risk, or state taxonomies) at the moment of intake, it creates cognitive friction. This friction leads to **intellectual leakage**—ideas are forgotten, abandoned, or never captured in the first place.
+Capturing raw thoughts is extremely time-sensitive. If a capture system requires complex frontmatter fields (such as pricing potential, target audience, execution risk, or state taxonomies) at the moment of intake, it creates cognitive friction. This friction leads to **intellectual leakage**: ideas are forgotten, abandoned, or never captured in the first place.
 
 ### The Universal Entry Point Rules:
 1. **Zero Intake Friction**: The `Inbox` is the universal, low-barrier entry point. Capture systems (e.g. mobile notes, quick Slack messages, Evernote scrapers) require only a `title` and a `body`.

@@ -10,6 +10,7 @@ tags:
   - hub
   - map
   - documentation
+author: Alan Woodyard
 ---
 
 # PKM Multitool Conceptual Hub & Adapter Map
@@ -45,14 +46,14 @@ tags:
 
 ## 🛠️ Operational Adapter Roles
 
-### 1. Evernote Importer ([evernote.py](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/src/sws/importers/evernote.py))
+### 1. Evernote Importer ([evernote.py](../src/marlinspike/importers/evernote.py))
 *   **Role**: XML Reader & Transformer.
 *   **Job**: Parses tags, ENML content, and base64 attachments. Strips non-standard styling, isolates embedded inline SVGs, and maps notes to solopreneur lane prefixes.
 
-### 2. Obsidian Exporter ([obsidian.py](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/src/sws/exporters/obsidian.py))
+### 2. Obsidian Exporter ([obsidian.py](../src/marlinspike/exporters/obsidian.py))
 *   **Role**: GFM Writer.
 *   **Job**: Compiles YAML frontmatter metadata block, creates folders dynamically per note inside `attachments/notes/<note-id>/`, and downscales large raster graphics.
 
-### 3. Airtable Mock Adapter ([airtable_poc.py](file:///C:/Users/aewoo/Desktop/Repos/sws-multitool/src/sws/adapters/airtable_poc.py))
+### 3. Airtable Mock Adapter ([airtable_poc.py](../src/marlinspike/adapters/airtable_poc.py))
 *   **Role**: Structured Database Adapter.
 *   **Job**: Translates raw database row cells (excitement scores, niches, categories) directly into canonical notes to support instant syncing into our 3D Opportunity Scatter plot visualizer.

@@ -1,5 +1,7 @@
 # STAX Idea System: Schema Migration & Backfill Plan
 
+Author: Alan Woodyard
+
 This document details the strategy for migrating and backfilling existing, legacy, and raw-intake ideas that are missing the newly introduced STAX canonical fields.
 
 ---

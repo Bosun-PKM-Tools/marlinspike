@@ -10,9 +10,10 @@ tags:
   - roadmap
   - features
   - documentation
+author: Alan Woodyard
 ---
 
-# sws-multitool — Project Roadmap
+# sws-multitool: Project Roadmap
 
 This roadmap tracks the development progress of `sws-multitool`. Features are partitioned into shipped (completed), partial/in-progress, and future (planned) work.
 
@@ -33,7 +34,7 @@ This roadmap tracks the development progress of `sws-multitool`. Features are pa
 *   **Obsidian Note-Title Collision Safeguards**: Writes unique note IDs to the frontmatter (`id:` property) and dynamically checks for note-title duplicates during export, appending the note ID to the output filename to ensure data isolation while remaining idempotent.
 *   **Internal WikiLink & Path Resolution Hardening**: Resolves Evernote-origin internal note URLs (`evernote:///view/...` or `evernote.com/shard/...`) against batch ID maps during export, generating clean, collision-aware Obsidian Wikilinks (`[[filename|Text]]` or `[[filename]]`). Includes target-assisted resolution and safe non-destructive fallbacks with warning logs for unresolved targets.
 *   **idea-system Intake Exporter**: Pushes `CanonicalNote` objects to the `idea-system` intake API (`POST /intake`) over HTTP. Dry-run by default; requires `--live` flag and `IDEA_SYSTEM_API` + `IDEA_SYSTEM_TOKEN` env vars to write live. Registered in the adapter registry as `idea_system`. See [IDEA_SYSTEM_INTEGRATION.md](IDEA_SYSTEM_INTEGRATION.md).
-*   **Pip-Installable Package** (`pyproject.toml`): `sws-multitool` can now be installed as an editable package (`pip install -e .`) so downstream repos — principally `idea-system` on Sparky — can import `sws.*` modules without copy-pasting code.
+*   **Pip-Installable Package** (`pyproject.toml`): `sws-multitool` can now be installed as an editable package (`pip install -e .`) so downstream repos, principally `idea-system` on Sparky, can import `sws.*` modules without copy-pasting code.
 
 ## Partial / Live-Ready but Gated
 

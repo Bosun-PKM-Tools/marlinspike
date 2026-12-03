@@ -10,6 +10,7 @@ tags:
   - attachments
   - policy
   - documentation
+author: Alan Woodyard
 ---
 
 # sws-multitool Attachment Storage & Downscaling Policy v1.1

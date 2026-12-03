@@ -1,5 +1,7 @@
 # STAX Idea System: Plane Promotion Contract
 
+Author: Alan Woodyard
+
 This document standardizes the schema validations, state transitions, and sync queue protocols that govern the promotion of ideas from the STAX Idea System into the **Plane Project Management Tool**.
 
 ---

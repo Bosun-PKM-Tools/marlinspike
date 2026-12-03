@@ -11,8 +11,9 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-authors = ["The Bosun PKM Project"]
+authors = ["Alan Woodyard <aewoodyard@gmail.com>"]
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/Bosun-PKM-Tools/marlinspike"
 
 [workspace.dependencies]
 marlinspike-ast = { path = "crates/marlinspike-ast" }

@@ -25,7 +25,7 @@ env/
 .obsidian/
 .trash/
 
-# Don't ignore the sample output — it's a committed demonstration.
+# Do not ignore the sample output. It is a committed demonstration.
 # If you generate your own vaults elsewhere, ignore them by path:
 # /my-vault/
 
@@ -34,6 +34,7 @@ env/
 /logs/
 /web/node_modules/
 /web/dist/
+.netlify/
 
 # Rust
 /target/

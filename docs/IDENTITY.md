@@ -10,9 +10,10 @@ tags:
   - identity
   - naming-rules
   - documentation
+author: Alan Woodyard
 ---
 
-# sws-multitool — Naming & Identity Guidelines
+# sws-multitool: Naming & Identity Guidelines
 
 > [!NOTE]
 > This document originated during the repository normalization process to establish consistent project identity guidelines.
@@ -26,9 +27,9 @@ This document establishes the official names, descriptors, and import patterns f
 *   **Python Package Distribution Name**: `sws_multitool` (or `sws-multitool`)
     *   *Usage*: Used for repository packaging configurations (e.g., setuptools, `pyproject.toml`, and `.egg-info`).
 *   **Python Import Name (Namespace)**: `sws`
-    *   *Usage*: Used inside all python source files for imports (e.g., `from sws.canonical.models import CanonicalNote`). The directory under `src/` is `sws`. This namespace is maintained for historical continuity and internal monorepo/ecosystem compatibility.
+    *   *Usage*: Used inside all python source files for imports (e.g., `from sws.canonical.models import CanonicalNote`). The directory under `src/` is `sws`. This namespace is maintained for historical continuity and compatibility with older trees that still import `sws`.
 *   **Descriptive Title**: `PKM Multitool`
-    *   *Usage*: Serves as a descriptive subtitle/phrase to explain what the project does (e.g., `sws-multitool — PKM Multitool`).
+    *   *Usage*: Serves as a descriptive subtitle/phrase to explain what the project does (e.g., `sws-multitool: PKM Multitool`).
 
 ## Historical Context
 
@@ -40,4 +41,4 @@ This document establishes the official names, descriptors, and import patterns f
 ## Isolation from Other Projects
 
 > [!WARNING]
-> `sws-multitool` is a standalone, isolated repository. Do not confuse it or merge its documentation/rules with other multitool repositories in the STAX ecosystem (such as `ap_multitool`). Naming rules and configuration files are specific to this repository and must not be cross-applied without deliberate developer decisions.
+> `sws-multitool` is a standalone, isolated repository. Do not confuse it or merge its documentation/rules with other multitool repositories in the STAX fleet, such as `ap_multitool`. Naming rules and configuration files are specific to this repository and must not be cross-applied without deliberate developer decisions.

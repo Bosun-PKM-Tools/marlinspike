@@ -10,6 +10,7 @@ tags:
   - canonical-model
   - specification
   - documentation
+author: Alan Woodyard
 ---
 
 # PKM Multitool Canonical Model Specification v1.0

@@ -5,9 +5,11 @@ from typing import Optional
 
 class SyncRegistry:
     """
-    Registry for checkpointing file sync and ingestion progress inside ideas.db.
-    Tracks file paths, checksum hashes, processing status, and the last processed item/chunk
-    to guarantee atomic resumability of parses and uploads after crashes or drops.
+    SQLite checkpoint for file ingestion progress inside ideas.db.
+
+    Tracks file paths, checksum hashes, processing status, and the last processed
+    item or chunk so a parse can resume after a crash. The table is not the note.
+    After the note is Markdown, the row can be deleted and computed again.
     """
     def __init__(self, db_path: str):
         self.db_path = db_path

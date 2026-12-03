@@ -1,12 +1,14 @@
 # STAX Idea System: Ranking & Highlighting Logic Spec
 
+Author: Alan Woodyard
+
 This document details the formulaic calculations, highlighting rules, and "Logic Mode" configurations for ranking ideas in the **STAX Idea System**.
 
 ---
 
 ## 1. The Core Scoring Formula
 
-To identify solopreneur concepts that combine high internal drive with strong market potential, we compute a simple, robust baseline score:
+To identify solopreneur concepts that combine high internal drive with strong market potential, we compute a simple baseline score:
 
 $$\text{Idea Score} = \text{personal\_excitement} + \text{potential\_profit}$$
 

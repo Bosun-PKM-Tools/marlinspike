@@ -1,5 +1,7 @@
 # PKM Multitool: Repository Governance
 
+Author: Alan Woodyard
+
 ## Standalone Product Identity
 This repository (`sws-multitool`) is the exclusive home of the **PKM Multitool**. It is a standalone, fully self-sufficient product. 
 It does **not** depend on the STAX monorepo or any external orchestrator to function. 

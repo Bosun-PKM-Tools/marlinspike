@@ -1,5 +1,7 @@
 # STAX PKM Multitool: Project Manager Report (Batch 2)
 
+Author: Alan Woodyard
+
 > [!NOTE]
 > **SUPERSEDED**: This project manager report is preserved for historical reference only. For the active project status, refer to the canonical source-of-truth docs:
 > * Central Roadmap: [ROADMAP.md](ROADMAP.md)
@@ -20,20 +22,20 @@ This Project Manager Report concludes **PKM Multitool Batch 2**. We have success
 ## 2. Files Created & Modified
 
 ### 📂 Specifications & Documentation
-*   [NEW] [`docs/HISTORY_AND_NOTES.md`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/docs/HISTORY_AND_NOTES.md): Product naming history.
-*   [NEW] [`docs/FRONTEND_ARCHITECTURE.md`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/docs/FRONTEND_ARCHITECTURE.md): React + Vite design spec.
-*   [NEW] [`docs/FRONTEND_UIUX_SPEC.md`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/docs/FRONTEND_UIUX_SPEC.md): Wireframe layouts and user flows.
-*   [NEW] [`docs/PLANE_SYNC_DAEMON_SPEC.md`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/docs/PLANE_SYNC_DAEMON_SPEC.md): WebSockets and REST API synchronization spec.
+*   [NEW] [docs/HISTORY_AND_NOTES.md](HISTORY_AND_NOTES.md): Product naming history.
+*   [NEW] [docs/FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md): React + Vite design spec.
+*   [NEW] [docs/FRONTEND_UIUX_SPEC.md](FRONTEND_UIUX_SPEC.md): Wireframe layouts and user flows.
+*   [NEW] [docs/PLANE_SYNC_DAEMON_SPEC.md](PLANE_SYNC_DAEMON_SPEC.md): REST API synchronization spec.
 
 ### 💻 Product Implementations & Scaffolding
-*   [NEW] SPA React Workspace [`web/`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/web): Scaffolded via non-interactive Vite template.
-*   [NEW] [`web/src/index.css`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/web/src/index.css): Dark void glassmorphism CSS variables and layouts.
-*   [NEW] [`web/src/App.jsx`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/web/src/App.jsx): Interactive notes browse grid, drawer previews, rating inputs, and sync validators.
-*   [NEW] [`src/sws/sync_daemon.py`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/src/sws/sync_daemon.py): Prototype daemon loop translating note payloads to Plane REST formats and logging dry-run syncs.
-*   [MODIFY] [`src/sws/importers/evernote.py`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/src/sws/importers/evernote.py): Custom date fallbacks, tag spaces trims, and wrapper strippers.
-*   [MODIFY] [`src/sws/triage.py`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/src/sws/triage.py): Deploys single-key ENTER skips, color tags, and dashboard headers.
-*   [MODIFY] [`src/sws/cli.py`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/src/sws/cli.py): CLI brand renaming.
-*   [MODIFY] [`tests/test_sws.py`](file:///c:/Users/aewoo/Desktop/Antigravity%20Workspace/stax/projects/see-what-sticks/tests/test_sws.py): Covered edge-cases and sync mappings.
+*   [NEW] SPA React workspace [web/](../web): Scaffolded via non-interactive Vite template.
+*   [NEW] [web/src/App.css](../web/src/App.css): Dark void glassmorphism CSS variables and layouts.
+*   [NEW] [web/src/App.jsx](../web/src/App.jsx): Interactive notes browse grid, drawer previews, rating inputs, and sync validators.
+*   [NEW] [src/marlinspike/sync_daemon.py](../src/marlinspike/sync_daemon.py): Prototype daemon loop translating note payloads to Plane REST formats and logging dry-run syncs.
+*   [MODIFY] [src/marlinspike/importers/evernote.py](../src/marlinspike/importers/evernote.py): Custom date fallbacks, tag spaces trims, and wrapper strippers.
+*   [MODIFY] [src/marlinspike/triage.py](../src/marlinspike/triage.py): Deploys single-key ENTER skips, color tags, and dashboard headers.
+*   [MODIFY] [src/marlinspike/cli.py](../src/marlinspike/cli.py): CLI brand renaming.
+*   [MODIFY] `tests/test_sws.py`: historical suite name. The current tests live under `tests/`.
 
 ---
 
@@ -41,7 +43,7 @@ This Project Manager Report concludes **PKM Multitool Batch 2**. We have success
 
 1.  **Product Branding Consolidation**: Standardized the name to **STAX PKM Multitool** (often called SWS internally for configuration namespace compatibility) to unify product identity.
 2.  **Zero-Latency Local Shell**: Decided to build the Vite dashboard using React and Vanilla CSS glassmorphic tokens, keeping the footprint light and fully aligned with the STAX offline-first philosophy.
-3.  **Safe Dry-Run Logging Mode**: Outfitted the background sync daemon with a robust `--dry-run` console switch that outputs Plane JSON payloads locally to audit transfers before posting.
+3.  **Safe Dry-Run Logging Mode**: Outfitted the background sync daemon with a `--dry-run` console switch that outputs Plane JSON payloads locally to audit transfers before posting.
 4.  **Modern Python Datetime Alignment**: Swapped out the deprecated `utcnow()` function in favor of timezone-aware UTC objects, eliminating execution warning traces on CP1252 Windows environments.
 
 ---

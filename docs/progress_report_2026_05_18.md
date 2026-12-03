@@ -1,5 +1,7 @@
 # SWS Project Progress Report: Idea System Canonization
 
+Author: Alan Woodyard
+
 > [!NOTE]
 > **SUPERSEDED**: This progress report is preserved for historical reference only. For the active project status, refer to the canonical source-of-truth docs:
 > * Central Roadmap: [ROADMAP.md](ROADMAP.md)
@@ -36,7 +38,7 @@ During this execution phase, the See-What-Sticks (SWS) repository was hardened w
     *   Drafted `PLANE_PROMOTION_CONTRACT.md` establishing rules for graduation and sync queue formatting.
 5.  **Vault Integration & Tests**
     *   Created the Obsidian frontmatter template `idea_template.md`.
-    *   Added robust integration tests inside `test_sws.py` verifying all generators, migrations, and validators.
+    *   Added integration tests inside `test_sws.py` verifying all generators, migrations, and validators.
 
 ---
 

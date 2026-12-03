@@ -10,6 +10,7 @@ tags:
   - sync
   - feasibility-spec
   - documentation
+author: Alan Woodyard
 ---
 
 # Bi-directional Evernote/Obsidian Feasibility Specification

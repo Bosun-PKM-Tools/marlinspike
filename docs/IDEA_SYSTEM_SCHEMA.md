@@ -1,5 +1,7 @@
 # STAX Idea System: Schema Specification v1.0
 
+Author: Alan Woodyard
+
 This document defines the canonical field schemas, workflow states, and the dual-metaphor classification systems for the **STAX Idea System**.
 
 ---
