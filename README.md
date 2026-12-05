@@ -62,13 +62,13 @@ Rust KPP methods implemented in `crates/marlinspike-kpp/src/server.rs`:
 
 The CLI reads and writes the vault on the local filesystem. The Rust workspace has no network client. JSON-RPC is a stdio binding.
 
-License posture is MIT OR Apache-2.0, as set in `Cargo.toml`. The CST, CLI, and KPP adapter in this repository are the published engine.
+License posture is MIT OR Apache-2.0. `Cargo.toml` and `pyproject.toml` record that expression. The terms are in `LICENSE-MIT` and `LICENSE-APACHE`. `LICENSE` names Alan Woodyard and records the choice. The CST, CLI, and KPP adapter in this repository are the published engine.
 
 ## Shared contract
 
 Three rules bind marlinspike, charthouse, harbor-pocket, and bosun-pkm. The file-level checks are in [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md).
 
-- The note on disk is UTF-8 CommonMark with YAML frontmatter. That file is the ground truth.
+- The note on disk is UTF-8 CommonMark with YAML frontmatter. That file is the canonical ground truth.
 - SQLite and DuckDB are disposable caches. This Rust workspace does not link either library. `.bosun/state.json` is a derived manifest rebuilt by `vault scan`.
 - In-vault Markdown edits go through Rowan CST rewriters. `marlinspike-kpp` speaks the Knowledge Provider Protocol as one JSON-RPC 2.0 object per line on stdin and stdout.
 

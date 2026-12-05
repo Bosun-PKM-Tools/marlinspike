@@ -1,8 +1,9 @@
 """Shared vault contract constants.
 
-The durable note is UTF-8 CommonMark with YAML frontmatter. SQLite and DuckDB
-are disposable caches. In-vault Markdown edits go through the Rowan CST.
-Knowledge Provider Protocol traffic is line-delimited JSON-RPC 2.0 on stdio.
+The durable note is UTF-8 CommonMark with YAML frontmatter. Those bytes are the
+ground truth. SQLite and DuckDB are disposable caches. In-vault Markdown edits
+go through Rowan CST rewriters. Knowledge Provider Protocol traffic is
+line-delimited JSON-RPC 2.0 on stdio.
 
 See docs/DATA_CONTRACT.md and docs/VAULT_SYNC.md.
 """

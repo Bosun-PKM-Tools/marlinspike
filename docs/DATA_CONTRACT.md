@@ -14,7 +14,7 @@ This is the data contract shared by marlinspike, charthouse, harbor-pocket, and 
 
 ## Canonical bytes
 
-The vault note is a UTF-8 CommonMark file with YAML frontmatter. Those bytes are the ground truth. A fact that cannot be read back from the Markdown file is not in the vault.
+The vault note is a UTF-8 CommonMark file with YAML frontmatter. Those bytes are the canonical ground truth. A fact that cannot be read back from the Markdown file is not in the vault.
 
 - Encode the file as UTF-8. A leading BOM is trivia. A CST rewrite keeps it.
 - Newlines may be LF or CRLF. Untouched lines keep their newline style.

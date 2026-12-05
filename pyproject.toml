@@ -5,16 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "marlinspike"
 version = "0.3.0"
-description = "Offline-first importers that write UTF-8 CommonMark with YAML frontmatter. In-vault edits are performed by the Rust Rowan CST. SQLite files in this package are disposable checkpoints, not the note."
+description = "Offline-first importers that write UTF-8 CommonMark with YAML frontmatter. In-vault edits are performed by the Rust Rowan CST. SQLite files in this package are disposable caches."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "MIT OR Apache-2.0" }
 authors = [
     { name = "Alan Woodyard", email = "aewoodyard@gmail.com" },
 ]
 keywords = ["pkm", "evernote", "obsidian", "notes", "migration", "parser", "cli"]
 classifiers = [
     "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",

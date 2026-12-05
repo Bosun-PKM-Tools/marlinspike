@@ -146,6 +146,35 @@ def test_gitignore_drops_caches_and_secrets():
         assert needle in text.splitlines(), needle
 
 
+def test_dual_license_files_match_metadata():
+    cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    choice = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    mit = (ROOT / "LICENSE-MIT").read_text(encoding="utf-8")
+    apache = (ROOT / "LICENSE-APACHE").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert 'license = "MIT OR Apache-2.0"' in cargo
+    assert 'license = { text = "MIT OR Apache-2.0" }' in pyproject
+    assert "License :: OSI Approved :: MIT License" in pyproject
+    assert "License :: OSI Approved :: Apache Software License" in pyproject
+    assert "Copyright (c) 2026 Alan Woodyard" in choice
+    assert "LICENSE-MIT" in choice
+    assert "LICENSE-APACHE" in choice
+    assert not choice.startswith("\ufeff")
+    assert not mit.startswith("\ufeff")
+    assert not apache.startswith("\ufeff")
+    assert mit.startswith("MIT License\n")
+    assert "Copyright (c) 2026 Alan Woodyard" in mit
+    assert "Permission is hereby granted" in mit
+    assert "Version 2.0, January 2004" in apache
+    assert "2. Grant of Copyright License." in apache
+    assert "3. Grant of Patent License." in apache
+    assert "Copyright 2026 Alan Woodyard" in apache
+    assert "MIT OR Apache-2.0" in readme
+    assert "`LICENSE-MIT`" in readme
+    assert "`LICENSE-APACHE`" in readme
+
+
 def test_authors_are_alan_woodyard():
     cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
