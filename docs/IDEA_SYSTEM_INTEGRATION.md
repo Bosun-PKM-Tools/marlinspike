@@ -10,6 +10,7 @@ tags:
   - integration
   - idea-system
   - intake-api
+author: Alan Woodyard
 ---
 
 # idea-system Integration Guide
@@ -33,7 +34,7 @@ and sends them to `POST /intake`, appearing to `idea-system` as a standard intak
 channel alongside Gmail, Telegram, and the drop folder.
 
 This means:
-- `idea-system` stays completely standalone — it never imports `sws`.
+- `idea-system` stays completely standalone: it never imports `sws`.
 - `sws-multitool` owns all parsing and transformation logic.
 - Sharing new functionality = updating `sws-multitool`; no changes to
   `idea-system` are required.
@@ -66,20 +67,20 @@ python -c "from sws.canonical.models import CanonicalNote; print('OK')"
 Add these to `~/repos/idea-system/ops/.env` (never commit real values):
 
 ```env
-# idea-system intake API — used by sws-multitool push-to-idea-system
+# idea-system intake API: used by sws-multitool push-to-idea-system
 IDEA_SYSTEM_API=http://192.168.0.176:8765
 IDEA_SYSTEM_TOKEN=<your INTAKE_TOKEN from ops/.env>
 ```
 
-`IDEA_SYSTEM_TOKEN` is the same `INTAKE_TOKEN` value already in `ops/.env` —
-copy it rather than creating a second credential.
+`IDEA_SYSTEM_TOKEN` is the same `INTAKE_TOKEN` value already in `ops/.env`.
+Copy it rather than creating a second credential.
 
 ## Usage
 
-### CLI — push an Evernote export
+### CLI: push an Evernote export
 
 ```bash
-# Dry run (default — safe, logs payloads, no network requests)
+# Dry run (default: safe, logs payloads, no network requests)
 sws-multitool push-to-idea-system my_notes.enex
 
 # Live push
@@ -92,7 +93,7 @@ sws-multitool push-to-idea-system my_notes.enex \
   --token <INTAKE_TOKEN>
 ```
 
-### CLI — push from a triaged canonical JSON database
+### CLI: push from a triaged canonical JSON database
 
 Run after `migrate` + `triage` to push notes that have been scored and labeled:
 
@@ -165,7 +166,7 @@ clean slate.
 3. sws-multitool push-to-idea-system triaged.json --live    # push
 ```
 
-Steps 1 and 2 are optional — you can push directly from a raw `.enex` file.
+Steps 1 and 2 are optional: you can push directly from a raw `.enex` file.
 Going through `triage` first means the enrichment pipeline on idea-system
 receives pre-scored notes and can prioritize or skip re-scoring fields already
 set.

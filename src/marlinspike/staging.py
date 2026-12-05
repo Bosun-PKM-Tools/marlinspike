@@ -4,6 +4,11 @@ import uuid
 from datetime import datetime
 
 class StagingQueue:
+    """SQLite review queue for notes that are not yet exported to Markdown.
+
+    Export the note to UTF-8 CommonMark before treating this database as disposable.
+    """
+
     def __init__(self, db_path):
         self.db_path = db_path
         self._init_table()

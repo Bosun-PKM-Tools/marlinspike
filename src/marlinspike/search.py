@@ -10,8 +10,9 @@ def tokenize(text: str) -> List[str]:
 
 class LocalSearchEngine:
     """
-    Zero-config local semantic search engine using SQLite FTS5 
-    and a lightweight TF-IDF cosine-similarity reranker.
+    Local search over a SQLite FTS5 table with a TF-IDF cosine reranker.
+
+    The database is a disposable search cache. Rebuild it from the Markdown notes.
     """
     def __init__(self, db_path: str):
         self.db_path = Path(db_path)

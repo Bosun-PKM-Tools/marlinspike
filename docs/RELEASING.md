@@ -1,5 +1,7 @@
 # Releasing Marlinspike
 
+Author: Alan Woodyard
+
 This guide outlines the publish checklist and provides the copy-ready release notes draft for Marlinspike v0.3.0.
 
 ---
@@ -67,7 +69,7 @@ This guide outlines the publish checklist and provides the copy-ready release no
 ## ⛵ Overview
 This release marks a major milestone for **Marlinspike**: the official transition from the legacy `fid`/`sws-multitool` namespaces to the unified, production-ready `marlinspike` package. 
 
-Alongside this core package reorganization, we are introducing built-in parsers for extracting structured conversation history from **ChatGPT**, **Claude**, and **Cursor** exports, as well as a robust, cross-platform CI pipeline.
+Alongside this core package reorganization, we are introducing built-in parsers for extracting structured conversation history from **ChatGPT**, **Claude**, and **Cursor** exports, as well as a cross-platform CI pipeline.
 
 ---
 
@@ -86,7 +88,7 @@ You can now import and structure your AI dialogues into a canonical Markdown/JSO
 ### 🔌 New Ingestion Adapters
 *   **Evernote (ENEX)**: Legacy `.enex` format adapter support.
 *   **Yummly**: Parses recipes into structured fields.
-*   **OCR & Crop Enrichment**: Integrates crop-OCR selection to extract text from staging attachments seamlessly.
+*   **OCR & Crop Enrichment**: Integrates crop-OCR selection to extract text from staging attachments.
 
 ### ⚙️ Infrastructure & Reliability
 *   **Cross-Platform GHA Matrix**: Automated testing pipeline running across Windows, macOS, and Linux runners to ensure zero regression in platform compatibility.

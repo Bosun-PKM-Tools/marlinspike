@@ -1,5 +1,7 @@
 # STAX PKM Multitool: Frontend UI/UX & Journeys Spec
 
+Author: Alan Woodyard
+
 This document designs the primary user flows, transitions, and layout mockups for the **STAX PKM Multitool Local Dashboard**.
 
 ---

@@ -1,3 +1,10 @@
+"""In-memory import shape.
+
+The durable note is UTF-8 CommonMark with YAML frontmatter. This dataclass is a
+transfer object for importers. It is not a second vault. See
+`marlinspike.canonical.contract`.
+"""
+
 from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional, Any, Dict, List

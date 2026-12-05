@@ -1,5 +1,7 @@
 # Migration History: STAX to Standalone
 
+Author: Alan Woodyard
+
 **Date**: May 18, 2026  
 **Event**: Standalone Repository Extraction  
 

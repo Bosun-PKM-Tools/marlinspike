@@ -1,5 +1,7 @@
 # STAX Idea System: Local Dashboard UI Product Architecture
 
+Author: Alan Woodyard
+
 This document outlines the product architecture, stack choices, and offline synchronization strategies for the **STAX "Spotify for Ideas" Local Dashboard UI**.
 
 ---
@@ -34,7 +36,7 @@ To build a premium, transparent, glassmorphic solopreneur utility that runs clie
 ### Stack Selection Justifications:
 * **React + Vite**: Enables modular component isolation (Inbox, Triage Panel, Detail Drawer, Logic Mode). Compiles to a highly compressed, zero-cost static HTML/JS package that can be opened locally in a browser without complex databases or servers.
 * **Vanilla CSS**: Gives us precise control over CSS `backdrop-filter: blur()`, frosted transparent borders, glowing neon neon-cyan/neon-purple box shadows, and smooth hardware-accelerated animations that Tailwind utility classes make highly verbose.
-* **Offline-First Vibe**: Aligns with the **STAX Soul**—avoiding subscriptions, running fast on standard local workstations, and having zero developer/server runtime maintenance.
+* **Offline-First Vibe**: Aligns with the **STAX Soul**, avoiding subscriptions, running fast on standard local workstations, and having zero developer/server runtime maintenance.
 
 ---
 

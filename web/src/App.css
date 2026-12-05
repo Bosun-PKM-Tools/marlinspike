@@ -1,3 +1,13 @@
+:root {
+  --accent: hsl(180, 100%, 50%);
+  --accent-bg: hsla(180, 100%, 50%, 0.12);
+  --accent-border: hsl(180, 100%, 50%);
+  --border: hsla(210, 20%, 100%, 0.07);
+  --text-h: hsl(210, 20%, 98%);
+  --social-bg: hsla(210, 20%, 100%, 0.05);
+  --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+}
+
 .counter {
   font-size: 16px;
   padding: 5px 10px;

@@ -6,6 +6,12 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 class ConfigStore:
+    """Local settings database outside the vault.
+
+    The default path is under the user home directory. It is not a note cache
+    and must not be copied into a Git remote.
+    """
+
     def __init__(self, db_path=None, key_path=None):
         home = os.path.expanduser("~")
         self.db_path = db_path or os.path.join(home, ".marlinspike_config.db")

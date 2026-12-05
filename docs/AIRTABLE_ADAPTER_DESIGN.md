@@ -10,6 +10,7 @@ tags:
   - airtable
   - adapter-design
   - documentation
+author: Alan Woodyard
 ---
 
 # Airtable Adapter Design Specification
