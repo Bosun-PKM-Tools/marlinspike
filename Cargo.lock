@@ -193,6 +193,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bosun-core"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -923,7 +934,7 @@ name = "marlinspike-core"
 version = "0.1.0"
 dependencies = [
  "age",
- "ed25519-dalek",
+ "bosun-core",
  "lru",
  "marlinspike-ast",
  "marlinspike-syntax",
