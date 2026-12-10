@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/bosun-core",
     "crates/marlinspike-ast",
     "crates/marlinspike-syntax",
     "crates/marlinspike-core",
@@ -16,6 +17,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/Bosun-PKM-Tools/marlinspike"
 
 [workspace.dependencies]
+bosun-core = { path = "crates/bosun-core" }
 marlinspike-ast = { path = "crates/marlinspike-ast" }
 marlinspike-syntax = { path = "crates/marlinspike-syntax" }
 marlinspike-core = { path = "crates/marlinspike-core" }

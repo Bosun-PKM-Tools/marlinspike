@@ -20,6 +20,7 @@ Workspace crates:
 
 | Crate | Role |
 | --- | --- |
+| `bosun-core` | 64 KiB streaming SHA-256 with a second-pass byte count, and offline Ed25519 public-key verification |
 | `marlinspike-syntax` | Rowan syntax kinds and lossless token stream |
 | `marlinspike-ast` | Typed AST projected from the CST (`rowan`) |
 | `marlinspike-core` | Vault scan, task toggle, transclusion replace, atomic batch mutation |
@@ -62,7 +63,7 @@ Rust KPP methods implemented in `crates/marlinspike-kpp/src/server.rs`:
 
 The CLI reads and writes the vault on the local filesystem. The Rust workspace has no network client. JSON-RPC is a stdio binding.
 
-License posture is MIT OR Apache-2.0. `Cargo.toml` and `pyproject.toml` record that expression. The terms are in `LICENSE-MIT` and `LICENSE-APACHE`. `LICENSE` names Alan Woodyard and records the choice. The CST, CLI, and KPP adapter in this repository are the published engine.
+License posture is MIT OR Apache-2.0. `Cargo.toml` and `pyproject.toml` record that expression. The terms are in `LICENSE-MIT` and `LICENSE-APACHE`. `LICENSE` names Alan Woodyard and records the choice. The CST, CLI, and KPP adapter in this repository are the published engine. `bosun-core` uses the same MIT OR Apache-2.0 license. Alan Woodyard is the author.
 
 ## Shared contract
 
@@ -95,17 +96,17 @@ Image files currently in the tree:
 
 ## Canonical vectors
 
-`fixtures/canonical-vectors.json` is the reference file for streaming SHA-256 and Ed25519 public-key checks. The SHA-256 cases are the empty input, `abc`, the NIST 448-bit input, and 65537 bytes of `0x61`. The Ed25519 cases are the three public verification records in RFC 8032 section 7.1. The file stores no secret keys. Attribution in that file is Alan Woodyard. The crate license remains MIT OR Apache-2.0.
+`fixtures/canonical-vectors.json` is the reference file for streaming SHA-256 and Ed25519 public-key checks. The schema name is `marlinspike.canonical-vectors.v1`. `bosun-core` embeds that file. The SHA-256 helper reads a payload in 64 KiB chunks, reads the payload again, and requires the two byte counts to match. A different count returns `Sha256Error::ByteCountMismatch`. The SHA-256 cases are the empty input, `abc`, the NIST 448-bit input, and 65537 bytes of `0x61`. The Ed25519 helper verifies a public key, given as hex or as an SPKI PEM block, over the payload bytes. The Ed25519 cases are the three public verification records in RFC 8032 section 7.1. The file stores no secret keys. Attribution in that file is Alan Woodyard. `bosun-core` is licensed under MIT OR Apache-2.0. Alan Woodyard is the author.
 
 ## Tests
 
 From the repository root:
 
 ```text
-cargo test
+cargo test --workspace --offline
 ```
 
-`cargo test` runs the Cargo workspace tests, including the Rowan CST preservation tests. `crates/marlinspike-core/tests/test_canonical_vectors.rs` checks a note that starts with a UTF-8 BOM, contains a YAML frontmatter comment, and ends with body bytes. The Rowan CST must reproduce that note. The same test checks the canonical vector schema, the streaming SHA-256 digests, and the Ed25519 signatures. It does not use the network.
+`cargo test --workspace --offline` runs the Cargo workspace tests, including the Rowan CST preservation tests. `crates/marlinspike-core/tests/test_canonical_vectors.rs` checks a note that starts with a UTF-8 BOM, contains a YAML frontmatter comment, and ends with body bytes. The Rowan CST must reproduce that note. The same test calls `bosun-core` to verify `fixtures/canonical-vectors.json`. `crates/bosun-core/tests/canonical_vectors.rs` checks the streaming SHA-256 digests and the Ed25519 signatures. These tests do not use the network.
 
 ## Deploy and DNS
 
