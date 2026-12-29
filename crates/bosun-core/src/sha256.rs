@@ -215,6 +215,25 @@ mod tests {
     }
 
     #[test]
+    fn chunk_boundaries_hash_cleanly() {
+        let empty = hash_bytes(b"").expect("empty");
+        assert_eq!(empty.bytes, 0);
+        assert_eq!(empty.updates, 0);
+
+        let under = hash_bytes(&vec![0x61; CHUNK_BYTES - 1]).expect("65535");
+        assert_eq!(under.bytes, (CHUNK_BYTES as u64) - 1);
+        assert_eq!(under.updates, 1);
+
+        let exact = hash_bytes(&vec![0x61; CHUNK_BYTES]).expect("65536");
+        assert_eq!(exact.bytes, CHUNK_BYTES as u64);
+        assert_eq!(exact.updates, 1);
+
+        let over = hash_bytes(&vec![0x61; CHUNK_BYTES + 1]).expect("65537");
+        assert_eq!(over.bytes, (CHUNK_BYTES as u64) + 1);
+        assert_eq!(over.updates, 2);
+    }
+
+    #[test]
     fn exact_window_is_one_update_and_one_extra_byte_is_two() {
         let exact = vec![0u8; CHUNK_BYTES];
         let one = hash_bytes(&exact).expect("exact");
@@ -228,16 +247,29 @@ mod tests {
         assert_eq!(two.updates, 2);
     }
 
-    #[test]
-    fn second_pass_short_read_is_a_byte_count_mismatch() {
-        let err = hash_reader(&mut SplitPass::new(65537, 65536)).expect_err("mismatch");
+    fn assert_mismatch(first: usize, second: usize) {
+        let err = hash_reader(&mut SplitPass::new(first, second)).expect_err("mismatch");
         match err {
             Sha256Error::ByteCountMismatch { hashed, read_back } => {
-                assert_eq!(hashed, 65537);
-                assert_eq!(read_back, 65536);
+                assert_eq!(hashed, first as u64);
+                assert_eq!(read_back, second as u64);
             }
             other => panic!("expected byte count mismatch, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn second_pass_short_read_is_a_byte_count_mismatch() {
+        assert_mismatch(65537, 65536);
+        assert_mismatch(65536, 65535);
+        assert_mismatch(1, 0);
+    }
+
+    #[test]
+    fn second_pass_long_read_is_a_byte_count_mismatch() {
+        assert_mismatch(65536, 65537);
+        assert_mismatch(65535, 65536);
+        assert_mismatch(0, 1);
     }
 
     #[test]

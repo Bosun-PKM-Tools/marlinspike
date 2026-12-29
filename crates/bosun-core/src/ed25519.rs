@@ -1,14 +1,26 @@
 //! Offline Ed25519 public-key verification.
 //!
 //! A public key is 32 bytes of lowercase or uppercase hex, or an SPKI PEM
-//! block. The payload is the raw bytes the caller supplies. This module holds
-//! no signing key.
+//! block. The payload is the raw bytes the caller supplies. Verification uses
+//! `verify_strict`, which rejects small-order keys and malleable signatures.
+//! A domain tag is framed as `u8(len(tag)) || tag || 0x00 || payload`.
+//! Callers that must refuse the RFC 8032 section 7.1 test key can call
+//! `reject_rfc8032_test_key`. This module holds no signing key.
 
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
 use thiserror::Error;
 
 const SPKI_PREFIX: &[u8] = &[
     0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
+];
+
+/// RFC 8032 section 7.1 first public key, as lowercase hex.
+pub const RFC8032_TEST_PUBLIC_KEY_HEX: &str =
+    "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+
+const RFC8032_TEST_PUBLIC_KEY: [u8; 32] = [
+    0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
+    0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
 ];
 
 /// Ed25519 public key bytes.
@@ -74,7 +86,21 @@ impl PublicKey {
         )
     }
 
-    /// Verify `signature` over `payload`.
+    /// True when this key is the RFC 8032 section 7.1 test vector.
+    pub fn is_rfc8032_test_key(&self) -> bool {
+        self.0 == RFC8032_TEST_PUBLIC_KEY
+    }
+
+    /// Fail closed if this key is the RFC 8032 section 7.1 test vector.
+    pub fn reject_rfc8032_test_key(&self) -> Result<(), VerifyError> {
+        if self.is_rfc8032_test_key() {
+            Err(VerifyError::Rfc8032TestKey)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Verify `signature` over `payload` with `verify_strict`.
     pub fn verify(&self, payload: &[u8], signature: &[u8]) -> Result<(), VerifyError> {
         if signature.len() != 64 {
             return Err(VerifyError::SignatureLength {
@@ -83,7 +109,7 @@ impl PublicKey {
         }
         let key = VerifyingKey::from_bytes(&self.0).map_err(|_| VerifyError::InvalidPublicKey)?;
         let sig = Signature::from_slice(signature).map_err(|_| VerifyError::SignatureEncoding)?;
-        key.verify(payload, &sig)
+        key.verify_strict(payload, &sig)
             .map_err(|_| VerifyError::SignatureRejected)
     }
 
@@ -93,10 +119,61 @@ impl PublicKey {
         self.verify(payload, &signature)
     }
 
+    /// Reject the RFC 8032 test key, then verify `signature` over `payload`.
+    pub fn verify_rejecting_rfc8032_test_key(
+        &self,
+        payload: &[u8],
+        signature: &[u8],
+    ) -> Result<(), VerifyError> {
+        self.reject_rfc8032_test_key()?;
+        self.verify(payload, signature)
+    }
+
+    /// Verify `signature` over the domain-separated payload.
+    ///
+    /// The signed bytes are `u8(len(tag)) || tag || 0x00 || payload`.
+    /// `tag` must contain 1 to 255 bytes.
+    pub fn verify_domain(
+        &self,
+        tag: &[u8],
+        payload: &[u8],
+        signature: &[u8],
+    ) -> Result<(), VerifyError> {
+        let framed = frame_domain_payload(tag, payload)?;
+        self.verify(&framed, signature)
+    }
+
+    /// Verify a hex signature over the domain-separated payload.
+    pub fn verify_domain_hex(
+        &self,
+        tag: &[u8],
+        payload: &[u8],
+        signature_hex: &str,
+    ) -> Result<(), VerifyError> {
+        let signature = decode_hex(signature_hex)?;
+        self.verify_domain(tag, payload, &signature)
+    }
+
     fn from_raw(bytes: [u8; 32]) -> Result<Self, VerifyError> {
         VerifyingKey::from_bytes(&bytes).map_err(|_| VerifyError::InvalidPublicKey)?;
         Ok(Self(bytes))
     }
+}
+
+/// Frame `tag` and `payload` as `u8(len(tag)) || tag || 0x00 || payload`.
+pub fn frame_domain_payload(tag: &[u8], payload: &[u8]) -> Result<Vec<u8>, VerifyError> {
+    if tag.is_empty() {
+        return Err(VerifyError::EmptyDomainTag);
+    }
+    if tag.len() > 255 {
+        return Err(VerifyError::DomainTagLength { got: tag.len() });
+    }
+    let mut framed = Vec::with_capacity(1 + tag.len() + 1 + payload.len());
+    framed.push(tag.len() as u8);
+    framed.extend_from_slice(tag);
+    framed.push(0x00);
+    framed.extend_from_slice(payload);
+    Ok(framed)
 }
 
 /// Decode even-length hex. Uppercase and lowercase digits are both accepted.
@@ -141,6 +218,12 @@ pub enum VerifyError {
     PemDer,
     #[error("PEM block contains a private key")]
     PrivateKeyPem,
+    #[error("domain tag is empty")]
+    EmptyDomainTag,
+    #[error("domain tag is {got} bytes, expected 1 to 255")]
+    DomainTagLength { got: usize },
+    #[error("public key matches the RFC 8032 section 7.1 test vector")]
+    Rfc8032TestKey,
 }
 
 fn hex_val(byte: u8) -> Result<u8, VerifyError> {
@@ -243,11 +326,36 @@ fn b64_val(byte: u8) -> Result<u8, ()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
 
     // RFC 8032 section 7.1, first public verification record. Empty message.
-    const PUBLIC_HEX: &str = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+    const PUBLIC_HEX: &str = RFC8032_TEST_PUBLIC_KEY_HEX;
     const SIGNATURE_HEX: &str = "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b";
     const PUBLIC_PEM: &str = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n";
+    const SECRET_HEX: &str = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
+    const OTHER_PUBLIC_HEX: &str =
+        "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c";
+
+    fn signing_key() -> SigningKey {
+        let raw = decode_hex(SECRET_HEX).expect("secret");
+        let bytes: [u8; 32] = raw.as_slice().try_into().expect("32-byte seed");
+        SigningKey::from_bytes(&bytes)
+    }
+
+    fn add_group_order(signature: &mut [u8]) {
+        const ORDER: [u8; 32] = [
+            0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9,
+            0xde, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x10,
+        ];
+        let mut carry = 0u16;
+        for index in 0..32 {
+            let sum = signature[32 + index] as u16 + ORDER[index] as u16 + carry;
+            signature[32 + index] = sum as u8;
+            carry = sum >> 8;
+        }
+        assert_eq!(carry, 0);
+    }
 
     #[test]
     fn spki_pem_round_trips_and_verifies_the_rfc8032_empty_message() {
@@ -284,6 +392,138 @@ mod tests {
         assert_eq!(
             PublicKey::from_hex("aa"),
             Err(VerifyError::PublicKeyLength { got: 1 })
+        );
+    }
+
+    #[test]
+    fn invalid_pem_blocks_are_rejected() {
+        assert_eq!(
+            PublicKey::from_spki_pem("not a pem block"),
+            Err(VerifyError::PemFraming)
+        );
+        assert_eq!(
+            PublicKey::from_spki_pem(
+                "-----BEGIN PUBLIC KEY-----\n!!!!\n-----END PUBLIC KEY-----\n"
+            ),
+            Err(VerifyError::PemBase64)
+        );
+        assert_eq!(
+            PublicKey::from_spki_pem(
+                "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA\n-----END PUBLIC KEY-----\n"
+            ),
+            Err(VerifyError::PemDer)
+        );
+        let mixed = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----\n";
+        assert_eq!(
+            PublicKey::from_spki_pem(mixed),
+            Err(VerifyError::PemFraming)
+        );
+    }
+
+    #[test]
+    fn malleable_and_corrupted_signatures_are_rejected() {
+        let key = PublicKey::from_hex(PUBLIC_HEX).expect("hex");
+        let mut signature = decode_hex(SIGNATURE_HEX).expect("sig");
+        add_group_order(&mut signature);
+        assert_eq!(
+            key.verify(b"", &signature),
+            Err(VerifyError::SignatureRejected)
+        );
+
+        let mut flipped = decode_hex(SIGNATURE_HEX).expect("sig");
+        flipped[0] ^= 0x80;
+        assert_eq!(
+            key.verify(b"", &flipped),
+            Err(VerifyError::SignatureRejected)
+        );
+
+        assert_eq!(
+            key.verify(b"", &[0u8; 63]),
+            Err(VerifyError::SignatureLength { got: 63 })
+        );
+        assert_eq!(
+            key.verify(b"", &[0u8; 64]),
+            Err(VerifyError::SignatureRejected)
+        );
+    }
+
+    #[test]
+    fn small_order_public_key_fails_closed() {
+        let mut identity = [0u8; 32];
+        identity[0] = 1;
+        match PublicKey::from_hex(&encode_hex(&identity)) {
+            Err(VerifyError::InvalidPublicKey) => {}
+            Ok(key) => {
+                let signature = decode_hex(SIGNATURE_HEX).expect("sig");
+                assert_eq!(
+                    key.verify(b"", &signature),
+                    Err(VerifyError::SignatureRejected)
+                );
+            }
+            Err(other) => panic!("unexpected identity key error: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn rfc8032_test_key_guard_fails_closed() {
+        let test_key = PublicKey::from_hex(PUBLIC_HEX).expect("hex");
+        assert!(test_key.is_rfc8032_test_key());
+        assert_eq!(
+            test_key.reject_rfc8032_test_key(),
+            Err(VerifyError::Rfc8032TestKey)
+        );
+        let signature = decode_hex(SIGNATURE_HEX).expect("sig");
+        assert_eq!(
+            test_key.verify_rejecting_rfc8032_test_key(b"", &signature),
+            Err(VerifyError::Rfc8032TestKey)
+        );
+        test_key.verify(b"", &signature).expect("fixture path");
+
+        let other = PublicKey::from_hex(OTHER_PUBLIC_HEX).expect("other");
+        assert!(!other.is_rfc8032_test_key());
+        other.reject_rfc8032_test_key().expect("other key");
+    }
+
+    #[test]
+    fn domain_tag_framing_and_replay_are_checked() {
+        let key = PublicKey::from_hex(PUBLIC_HEX).expect("hex");
+        let payload = b"bosun-core";
+        assert_eq!(
+            frame_domain_payload(b"", payload),
+            Err(VerifyError::EmptyDomainTag)
+        );
+        let long_tag = vec![b'a'; 256];
+        assert_eq!(
+            frame_domain_payload(&long_tag, payload),
+            Err(VerifyError::DomainTagLength { got: 256 })
+        );
+
+        let tag_a = b"bosun.alpha";
+        let tag_b = b"bosun.beta";
+        let framed = frame_domain_payload(tag_a, payload).expect("frame");
+        assert_eq!(framed[0], tag_a.len() as u8);
+        assert_eq!(&framed[1..1 + tag_a.len()], tag_a);
+        assert_eq!(framed[1 + tag_a.len()], 0x00);
+        assert_eq!(&framed[2 + tag_a.len()..], payload);
+
+        let signature = signing_key().sign(&framed);
+        key.verify_domain(tag_a, payload, &signature.to_bytes())
+            .expect("same domain");
+        assert_eq!(
+            key.verify_domain(tag_b, payload, &signature.to_bytes()),
+            Err(VerifyError::SignatureRejected)
+        );
+        assert_eq!(
+            key.verify(payload, &signature.to_bytes()),
+            Err(VerifyError::SignatureRejected)
+        );
+        assert_eq!(
+            key.verify_domain(b"", payload, &signature.to_bytes()),
+            Err(VerifyError::EmptyDomainTag)
+        );
+        assert_eq!(
+            key.verify_domain(&long_tag, payload, &signature.to_bytes()),
+            Err(VerifyError::DomainTagLength { got: 256 })
         );
     }
 }

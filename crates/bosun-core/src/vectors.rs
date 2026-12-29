@@ -244,6 +244,18 @@ fn verify_ed25519(vector: &EdVector) -> Result<(), VectorError> {
     let signature = decode_hex(&vector.signature_hex).map_err(|err| ed_err(vector, err))?;
     key.verify(&message, &signature)
         .map_err(|err| ed_err(vector, err))?;
+    if key.is_rfc8032_test_key() {
+        match key.verify_rejecting_rfc8032_test_key(&message, &signature) {
+            Err(VerifyError::Rfc8032TestKey) => {}
+            Ok(()) => {
+                return Err(ed_reason(
+                    vector,
+                    "RFC 8032 test key was accepted by the reject guard",
+                ));
+            }
+            Err(err) => return Err(ed_err(vector, err)),
+        }
+    }
     let mut tampered = signature;
     let last = tampered.len() - 1;
     tampered[last] ^= 0x01;
