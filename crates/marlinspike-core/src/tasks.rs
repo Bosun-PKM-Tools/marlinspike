@@ -5,11 +5,13 @@
 //! offset so indentation, tags, wikilinks, and EOF newlines stay identical.
 
 use marlinspike_ast::{parse, SyntaxKind};
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// Trice task checkbox states. Every marker is three ASCII bytes so toggles
 /// never shift surrounding source.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TaskState {
     /// `[ ]` pending — `TASK_UNCHECKED`.
     Unchecked,
