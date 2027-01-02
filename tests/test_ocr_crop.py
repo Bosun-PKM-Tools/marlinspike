@@ -2,10 +2,29 @@ import unittest
 import io
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from PIL import Image
-import fitz  # PyMuPDF
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from marlinspike.utils.ocr import crop_image_and_ocr, crop_pdf_and_ocr
+
+
+def _add_text_page(writer: PdfWriter, text: str, width: int = 300, height: int = 300, x: int = 50, y: int = 250):
+    page = writer.add_blank_page(width=width, height=height)
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    font_ref = writer._add_object(font)
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref})}
+    )
+    stream = DecodedStreamObject()
+    stream.set_data(f"BT /F1 12 Tf {x} {y} Td ({text}) Tj ET".encode("latin-1"))
+    page[NameObject("/Contents")] = writer._add_object(stream)
 
 class TestOCRCrop(unittest.TestCase):
     def setUp(self):
@@ -19,17 +38,16 @@ class TestOCRCrop(unittest.TestCase):
 
         # Create a dummy PDF with one page having text and one page scanned
         self.pdf_path = self.dir_path / "test_doc.pdf"
-        doc = fitz.open()
-        
+        writer = PdfWriter()
+
         # Page 1: Vector text page
-        page1 = doc.new_page(width=300, height=300)
-        page1.insert_text((50, 50), "Hello Crop Text", fontsize=12)
-        
+        _add_text_page(writer, "Hello Crop Text", width=300, height=300, x=50, y=250)
+
         # Page 2: Blank page (triggers scanned fallback)
-        page2 = doc.new_page(width=300, height=300)
-        
-        doc.save(str(self.pdf_path))
-        doc.close()
+        writer.add_blank_page(width=300, height=300)
+
+        with open(self.pdf_path, "wb") as f:
+            writer.write(f)
 
     def tearDown(self):
         self.temp_dir.cleanup()

@@ -31,7 +31,7 @@ jobs:
     - name: License and import denylist guard
       env:
         PYTHONPATH: src
-      run: python -m pytest tests/test_license_denylist.py -q
+      run: python -m pytest tests/test_pdf_license_denylist.py -q
 
     - name: Install Tesseract OCR (Ubuntu)
       if: matrix.os == 'ubuntu-latest'
