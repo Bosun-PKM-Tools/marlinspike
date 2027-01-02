@@ -3,7 +3,8 @@ import io
 from pathlib import Path
 from typing import List, Union
 from PIL import Image
-import fitz  # PyMuPDF
+from pypdf import PdfReader, PdfWriter
+
 
 def parse_page_ranges(range_str: str, total_pages: int) -> List[int]:
     """
@@ -15,13 +16,13 @@ def parse_page_ranges(range_str: str, total_pages: int) -> List[int]:
         start_str, end_str = range_str.split('-', 1)
         start_str = start_str.strip()
         end_str = end_str.strip()
-        
+
         start = int(start_str) if start_str else 1
         end = int(end_str) if end_str else total_pages
-        
+
         start = max(1, start)
         end = min(total_pages, end)
-        
+
         for p in range(start, end + 1):
             pages.append(p - 1)
     else:
@@ -30,18 +31,22 @@ def parse_page_ranges(range_str: str, total_pages: int) -> List[int]:
             pages.append(p - 1)
     return pages
 
+
 def merge_pdfs(input_paths: List[Union[str, Path]], output_path: Union[str, Path]):
     """
     Merges multiple PDFs into one output PDF.
     """
-    doc = fitz.open()
-    for path in input_paths:
-        if not os.path.exists(path):
-            raise FileNotFoundError(f"Input file not found: {path}")
-        with fitz.open(path) as sub_doc:
-            doc.insert_pdf(sub_doc)
-    doc.save(str(output_path))
-    doc.close()
+    writer = PdfWriter()
+    try:
+        for path in input_paths:
+            if not os.path.exists(path):
+                raise FileNotFoundError(f"Input file not found: {path}")
+            writer.append(str(path))
+        with open(output_path, "wb") as out_f:
+            writer.write(out_f)
+    finally:
+        writer.close()
+
 
 def split_pdf(input_path: Union[str, Path], ranges_str: str, output_prefix: str):
     """
@@ -50,25 +55,27 @@ def split_pdf(input_path: Union[str, Path], ranges_str: str, output_prefix: str)
     """
     if not os.path.exists(input_path):
         raise FileNotFoundError(f"Input file not found: {input_path}")
-        
-    doc = fitz.open(input_path)
-    total_pages = len(doc)
-    
+
+    reader = PdfReader(str(input_path))
+    total_pages = len(reader.pages)
+
     parts = [p.strip() for p in ranges_str.split(',') if p.strip()]
     for part in parts:
         pages = parse_page_ranges(part, total_pages)
         if not pages:
             continue
-            
-        new_doc = fitz.open()
-        for p in pages:
-            new_doc.insert_pdf(doc, from_page=p, to_page=p)
-            
-        out_filename = f"{output_prefix}_{part.replace(' ', '_')}.pdf"
-        new_doc.save(out_filename)
-        new_doc.close()
-        
-    doc.close()
+
+        writer = PdfWriter()
+        try:
+            for p in pages:
+                writer.add_page(reader.pages[p])
+
+            out_filename = f"{output_prefix}_{part.replace(' ', '_')}.pdf"
+            with open(out_filename, "wb") as out_f:
+                writer.write(out_f)
+        finally:
+            writer.close()
+
 
 def extract_pages(input_path: Union[str, Path], pages_str: str, output_path: Union[str, Path]):
     """
@@ -76,15 +83,15 @@ def extract_pages(input_path: Union[str, Path], pages_str: str, output_path: Uni
     """
     if not os.path.exists(input_path):
         raise FileNotFoundError(f"Input file not found: {input_path}")
-        
-    doc = fitz.open(input_path)
-    total_pages = len(doc)
-    
+
+    reader = PdfReader(str(input_path))
+    total_pages = len(reader.pages)
+
     selected_pages = []
     parts = [p.strip() for p in pages_str.split(',') if p.strip()]
     for part in parts:
         selected_pages.extend(parse_page_ranges(part, total_pages))
-        
+
     # Deduplicate and sort while preserving order
     seen = set()
     ordered_pages = []
@@ -92,18 +99,20 @@ def extract_pages(input_path: Union[str, Path], pages_str: str, output_path: Uni
         if p not in seen:
             seen.add(p)
             ordered_pages.append(p)
-            
+
     if not ordered_pages:
-        doc.close()
         raise ValueError("No valid pages specified for extraction.")
-        
-    new_doc = fitz.open()
-    for p in ordered_pages:
-        new_doc.insert_pdf(doc, from_page=p, to_page=p)
-        
-    new_doc.save(str(output_path))
-    new_doc.close()
-    doc.close()
+
+    writer = PdfWriter()
+    try:
+        for p in ordered_pages:
+            writer.add_page(reader.pages[p])
+
+        with open(output_path, "wb") as out_f:
+            writer.write(out_f)
+    finally:
+        writer.close()
+
 
 def compress_pdf(input_path: Union[str, Path], output_path: Union[str, Path], max_dim: int = 1500, quality: int = 75):
     """
@@ -111,43 +120,32 @@ def compress_pdf(input_path: Union[str, Path], output_path: Union[str, Path], ma
     """
     if not os.path.exists(input_path):
         raise FileNotFoundError(f"Input file not found: {input_path}")
-        
-    doc = fitz.open(input_path)
-    
-    for page in doc:
-        image_list = page.get_images()
-        for img in image_list:
-            xref = img[0]
+
+    writer = PdfWriter(clone_from=str(input_path))
+    try:
+        for page in writer.pages:
+            for img in page.images:
+                try:
+                    with Image.open(io.BytesIO(img.data)) as img_pil:
+                        width, height = img_pil.size
+                        if width > max_dim or height > max_dim:
+                            if width > height:
+                                new_width = max_dim
+                                new_height = int(height * (max_dim / width))
+                            else:
+                                new_height = max_dim
+                                new_width = int(width * (max_dim / height))
+                            resized = img_pil.resize((new_width, new_height), Image.Resampling.LANCZOS)
+                            img.replace(resized, quality=quality)
+                except Exception:
+                    # Ignore errors for non-replaceable or corrupted images
+                    pass
             try:
-                base_image = doc.extract_image(xref)
-                image_bytes = base_image["image"]
-                image_ext = base_image["ext"]
-                
-                # Load with PIL
-                img_pil = Image.open(io.BytesIO(image_bytes))
-                width, height = img_pil.size
-                
-                # Check if image needs downscaling
-                if width > max_dim or height > max_dim:
-                    if width > height:
-                        new_width = max_dim
-                        new_height = int(height * (max_dim / width))
-                    else:
-                        new_height = max_dim
-                        new_width = int(width * (max_dim / height))
-                    img_pil = img_pil.resize((new_width, new_height), Image.Resampling.LANCZOS)
-                    
-                    # Compress and save
-                    out_buf = io.BytesIO()
-                    save_fmt = "JPEG" if image_ext.lower() in ["jpg", "jpeg", "png"] else img_pil.format or "JPEG"
-                    img_pil.save(out_buf, format=save_fmt, quality=quality)
-                    compressed_bytes = out_buf.getvalue()
-                    
-                    # Replace image on page
-                    page.replace_image(xref, stream=compressed_bytes)
-            except Exception as e:
-                # Log or ignore errors for non-replaceable or corrupted images
+                page.compress_content_streams()
+            except Exception:
                 pass
-                
-    doc.save(str(output_path), garbage=4, deflate=True)
-    doc.close()
+
+        with open(output_path, "wb") as out_f:
+            writer.write(out_f)
+    finally:
+        writer.close()

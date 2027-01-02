@@ -29,7 +29,7 @@ Workspace crates:
 
 The Rowan CST parser keeps full whitespace and comment fidelity. Edits are offset-addressed surgery on the green tree. `marlinspike-core` rewrites `.bosun/state.json` atomically after a successful patch.
 
-Python package `marlinspike` 0.3.0 (`marlinspike = marlinspike.cli:main`) carries importers and parsers: Evernote ENEX, Joplin JEX, Roam, Logseq, Apple Notes, Day One, Simplenote, Bear, Keep, ChatGPT, Claude, Cursor, and Airtable. Attachment and office-document readers use `markdownify`, `python-dateutil`, Pillow, PyMuPDF, `python-docx`, `openpyxl`, `pytesseract`, and `cryptography`. The React/Vite app under `web/` is a local dashboard. It is not the mutation core, and it is not the public site.
+Python package `marlinspike` 0.3.0 (`marlinspike = marlinspike.cli:main`) carries importers and parsers: Evernote ENEX, Joplin JEX, Roam, Logseq, Apple Notes, Day One, Simplenote, Bear, Keep, ChatGPT, Claude, Cursor, and Airtable. Attachment and office-document readers use `markdownify`, `python-dateutil`, Pillow, `pypdf`, `pypdfium2`, `pdfplumber`, `python-docx`, `openpyxl`, `pytesseract`, and `cryptography`. The React/Vite app under `web/` is a local dashboard. It is not the mutation core, and it is not the public site.
 
 ## CLI / API Surface
 

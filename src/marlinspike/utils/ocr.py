@@ -11,6 +11,7 @@ DEFAULT_TESSERACT_PATH = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 if os.path.exists(DEFAULT_TESSERACT_PATH):
     pytesseract.pytesseract.tesseract_cmd = DEFAULT_TESSERACT_PATH
 
+
 def extract_text_from_image(
     image_input: Union[str, Path, bytes, Image.Image],
     lang: str = "eng",
@@ -22,7 +23,7 @@ def extract_text_from_image(
     """
     if tesseract_cmd:
         pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
-        
+
     img = None
     should_close = False
     if isinstance(image_input, (str, Path)):
@@ -35,13 +36,14 @@ def extract_text_from_image(
         img = image_input
     else:
         raise TypeError("image_input must be a file path, bytes, or PIL Image object.")
-        
+
     try:
         text = pytesseract.image_to_string(img, lang=lang, config=config)
         return text.strip()
     finally:
         if should_close and img is not None:
             img.close()
+
 
 def extract_text_from_pdf(
     pdf_input: Union[str, Path, bytes],
@@ -55,25 +57,30 @@ def extract_text_from_pdf(
     """
     if tesseract_cmd:
         pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
-        
-    import fitz  # PyMuPDF
-    
-    if isinstance(pdf_input, bytes):
-        doc = fitz.open(stream=pdf_input, filetype="pdf")
-    else:
-        doc = fitz.open(pdf_input)
-        
+
+    import pypdfium2 as pdfium
+
+    source = str(pdf_input) if isinstance(pdf_input, Path) else pdf_input
+    doc = pdfium.PdfDocument(source)
     pages_text = []
-    for i, page in enumerate(doc):
-        pix = page.get_pixmap(dpi=dpi)
-        img_bytes = pix.tobytes("png")
-        img = Image.open(io.BytesIO(img_bytes))
-        
-        page_text = pytesseract.image_to_string(img, lang=lang, config=config)
-        pages_text.append(f"--- Page {i + 1} ---\n{page_text.strip()}")
-        
-    doc.close()
+    try:
+        scale = dpi / 72.0
+        for i in range(len(doc)):
+            page = doc[i]
+            bitmap = page.render(scale=scale)
+            img = bitmap.to_pil()
+            try:
+                page_text = pytesseract.image_to_string(img, lang=lang, config=config)
+            finally:
+                img.close()
+                bitmap.close()
+                page.close()
+            pages_text.append(f"--- Page {i + 1} ---\n{page_text.strip()}")
+    finally:
+        doc.close()
+
     return "\n\n".join(pages_text).strip()
+
 
 def extract_text(
     file_input: Union[str, Path, bytes],
@@ -86,17 +93,15 @@ def extract_text(
     Sniffs the input file type and extracts text from it using OCR.
     Handles both images and scanned PDFs.
     """
-    # Detect format
     fmt = None
     if isinstance(file_input, bytes):
         fmt = sniff_format_from_bytes(file_input)
     elif isinstance(file_input, (str, Path)):
         fmt = sniff_file_format(file_input)
-        
+
     if fmt == "pdf":
         return extract_text_from_pdf(file_input, lang=lang, config=config, dpi=dpi, tesseract_cmd=tesseract_cmd)
     else:
-        # Fallback to image OCR
         return extract_text_from_image(file_input, lang=lang, config=config, tesseract_cmd=tesseract_cmd)
 
 
@@ -152,33 +157,34 @@ def crop_pdf_and_ocr(
     First tries direct vector text extraction within the box.
     Falls back to rendering the page to an image, cropping, and running Tesseract OCR.
     """
-    import fitz  # PyMuPDF
+    if tesseract_cmd:
+        pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
 
-    if isinstance(pdf_input, bytes):
-        doc = fitz.open(stream=pdf_input, filetype="pdf")
-    else:
-        doc = fitz.open(pdf_input)
+    import pdfplumber
+    import pypdfium2 as pdfium
 
-    try:
-        if page_num < 0 or page_num >= len(doc):
-            raise IndexError(f"Page number {page_num} is out of range (0-{len(doc)-1}).")
+    x, y, w, h = box
+    plumber_source = io.BytesIO(pdf_input) if isinstance(pdf_input, bytes) else str(pdf_input)
+    with pdfplumber.open(plumber_source) as pdf:
+        if page_num < 0 or page_num >= len(pdf.pages):
+            raise IndexError(f"Page number {page_num} is out of range (0-{len(pdf.pages) - 1}).")
 
-        page = doc[page_num]
-        x, y, w, h = box
-        rect = fitz.Rect(x, y, x + w, y + h)
-
-        # 1. Attempt direct embedded text extraction inside rect clip
-        text = page.get_text("text", clip=rect).strip()
+        page = pdf.pages[page_num]
+        cropped_page = page.crop((x, y, x + w, y + h), strict=False)
+        text = (cropped_page.extract_text() or "").strip()
         if text:
             return text
 
-        # 2. Fallback: Render page to image, crop, and run Tesseract OCR
-        # Scale coordinates from 72 DPI (PDF points) to target rendering DPI
+    # Fallback: Render page to image, crop, and run Tesseract OCR
+    # Scale coordinates from 72 DPI (PDF points) to target rendering DPI
+    pdfium_source = str(pdf_input) if isinstance(pdf_input, Path) else pdf_input
+    doc = pdfium.PdfDocument(pdfium_source)
+    try:
+        page = doc[page_num]
         scale = dpi / 72.0
-        pix = page.get_pixmap(dpi=dpi)
-        img_bytes = pix.tobytes("png")
-        
-        with Image.open(io.BytesIO(img_bytes)) as img:
+        bitmap = page.render(scale=scale)
+        img = bitmap.to_pil()
+        try:
             cropped_img = img.crop((
                 int(x * scale),
                 int(y * scale),
@@ -186,6 +192,9 @@ def crop_pdf_and_ocr(
                 int((y + h) * scale)
             ))
             return pytesseract.image_to_string(cropped_img, lang=lang, config=config).strip()
+        finally:
+            img.close()
+            bitmap.close()
+            page.close()
     finally:
         doc.close()
-

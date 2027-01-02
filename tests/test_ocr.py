@@ -2,9 +2,8 @@ import unittest
 import io
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from PIL import Image, ImageDraw
-import fitz  # PyMuPDF
 from marlinspike.utils.ocr import extract_text_from_image, extract_text_from_pdf, extract_text
 
 class TestOCR(unittest.TestCase):
@@ -29,11 +28,7 @@ class TestOCR(unittest.TestCase):
 
         # Create a scanned PDF containing the same image
         self.pdf_path = self.dir_path / "scanned.pdf"
-        doc = fitz.open()
-        page = doc.new_page(width=200, height=60)
-        page.insert_image(page.rect, stream=self.img_bytes)
-        doc.save(str(self.pdf_path))
-        doc.close()
+        self.img.save(self.pdf_path, "PDF", resolution=72.0)
         
         self.pdf_bytes = self.pdf_path.read_bytes()
 
